@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.GradeCode;
 
 /**
  * A request to promote a person on a date. It is not checked yet.
@@ -14,6 +15,6 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
  *        assignment. Only a request with a job title or a head flag may name one.
  * @param head true or false to set whether the person leads the org unit, or null to keep it
  */
-public record PromotionRequest(LocalDate validFrom, String grade, String jobTitle, AssignmentId assignmentId,
+public record PromotionRequest(LocalDate validFrom, GradeCode grade, String jobTitle, AssignmentId assignmentId,
         Boolean head) {
 }

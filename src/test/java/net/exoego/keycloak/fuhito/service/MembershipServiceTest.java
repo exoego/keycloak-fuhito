@@ -109,7 +109,8 @@ class MembershipServiceTest {
 
     private PeriodOfServiceId employUser(String userId, String staffNumber, String employmentType, String grade) {
         return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
-                LocalDate.parse("2026-04-01"), null, staffNumber, employmentType, grade, null,
+                LocalDate.parse("2026-04-01"), null, staffNumber, TestCodes.employmentTypeCode(employmentType),
+                TestCodes.gradeCode(grade), null,
                 employmentType == null ? null : new BigDecimal("50"), null, null, null)).periodOfService().id();
     }
 
@@ -349,8 +350,8 @@ class MembershipServiceTest {
         assertEquals("Ward", doctor.orgUnit().version().names().primaryValue().name());
         assertNull(doctor.orgUnitPath());
         Member nurse = spring.get(1);
-        assertEquals("part-time", nurse.employmentType());
-        assertEquals("g2", nurse.grade());
+        assertEquals(TestCodes.employmentTypeCode("part-time"), nurse.employmentType());
+        assertEquals(TestCodes.gradeCode("g2"), nurse.grade());
         assertEquals(new BigDecimal("50"), nurse.terms().workPercent());
     }
 
@@ -375,9 +376,9 @@ class MembershipServiceTest {
         assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), "nurse", null, true, 2);
         assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), "physician", "director", true, 1);
         assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 3);
-        periodsOfService.changeTerms(nursePeriodOfService, new TermsChange(LocalDate.parse("2026-10-01"), "part-time",
-                "g2", "ON_LEAVE",
-                null, null));
+        periodsOfService.changeTerms(nursePeriodOfService,
+                new TermsChange(LocalDate.parse("2026-10-01"), TestCodes.employmentTypeCode("part-time"),
+                TestCodes.gradeCode("g2"), "ON_LEAVE", null, null));
 
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
                 new MemberQuery(LocalDate.parse("2026-04-01"), false, "nurse", null, null, null, null))));

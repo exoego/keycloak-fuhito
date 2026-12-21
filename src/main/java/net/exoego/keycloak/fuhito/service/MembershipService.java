@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -292,7 +293,7 @@ public class MembershipService {
                 .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
         Map<OrgUnitId, OrgUnitId> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.of(
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.of(
                 rows.stream().flatMap(row -> Stream.of(row.jobTitleId(), row.occupationId(), row.kindId())),
                 periodsOfServiceById.values().stream().map(periodOfService -> periodOfService.employer()
                 .externalEmployerId()),
@@ -306,9 +307,12 @@ public class MembershipService {
             EmploymentTerms terms = termsByPeriodOfService.get(row.periodOfServiceId());
             PeriodOfService periodOfService = periodsOfServiceById.get(row.periodOfServiceId());
             boolean seconded = periodOfService.secondedTo(legalEntities.get(row.orgUnitId()));
-            members.add(new Member(row, periodOfService, code.apply(periodOfService.employer().externalEmployerId()),
-                    terms, code.apply(row.jobTitleId()), code.apply(row.occupationId()), code.apply(row.kindId()),
-                    code.apply(terms.employmentTypeId()), code.apply(terms.gradeId()),
+            members.add(new Member(row, periodOfService,
+                    codes.anyCodeOf(periodOfService.employer().externalEmployerId()), terms,
+                    codes.anyCodeOf(row.jobTitleId()), codes.anyCodeOf(row.occupationId()),
+                    codes.anyCodeOf(row.kindId()),
+                    codes.codeOf(CodeKind.EMPLOYMENT_TYPE, terms.employmentTypeId()),
+                    codes.codeOf(CodeKind.GRADE, terms.gradeId()),
                     unitOf.apply(row.orgUnitId()), pathOf == null ? null : pathOf.apply(row.orgUnitId()), seconded,
                     places.get(i)));
         }

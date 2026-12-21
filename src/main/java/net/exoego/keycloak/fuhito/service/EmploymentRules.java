@@ -11,10 +11,12 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -42,12 +44,11 @@ final class EmploymentRules {
             TermsChange values, EmploymentTerms current) {
         EmploymentStatus status = Checks.optionalEnum("status", EmploymentStatus.class, values.status(),
                 EmploymentStatus.ACTIVE);
-        RefItem employmentType = usableItem(RefKind.EMPLOYMENT_TYPE, values.employmentType(),
+        RefItem employmentType = usableItem(values.employmentType(),
                 current == null ? null : current.employmentTypeId());
-        RefItem grade = usableItem(RefKind.GRADE, values.grade(), current == null ? null : current.gradeId());
-        RefItem leaveReason = usableItem(RefKind.LEAVE_REASON, values.leaveReason(),
-                current == null ? null : current.leaveReasonId());
-        requireLeave(status, leaveReason == null ? null : values.leaveReason());
+        RefItem grade = usableItem(values.grade(), current == null ? null : current.gradeId());
+        RefItem leaveReason = usableItem(values.leaveReason(), current == null ? null : current.leaveReasonId());
+        requireLeave(status, values.leaveReason());
         requireContractEnd(values.contractEndDate(), period.from());
         return new EmploymentTerms(termsId, periodOfServiceId, period, idOf(employmentType), idOf(grade), status,
                 idOf(leaveReason), Checks.optionalPercent("workPercent", values.workPercent()),
@@ -62,6 +63,10 @@ final class EmploymentRules {
 
     RefItem usableItem(RefKind kind, String code, RefItemId currentId) {
         return code == null ? null : requireUsable(kind, code, refItems.findByCode(kind, code), currentId);
+    }
+
+    RefItem usableItem(RefItemCode<?> code, RefItemId currentId) {
+        return code == null ? null : requireUsable(code.refKind(), code.value(), refItems.findByCode(code), currentId);
     }
 
     static RefItem requireUsable(RefKind kind, String code, Optional<RefItem> found, RefItemId currentId) {
@@ -112,7 +117,22 @@ final class EmploymentRules {
      * @param leaveReason the leave reason, or null
      * @throws FuhitoException when the terms have a leave reason and are not on leave
      */
-    static void requireLeave(EmploymentStatus status, String leaveReason) {
+    static void requireLeave(EmploymentStatus status, LeaveReasonCode leaveReason) {
+        requireLeaveOf(status, leaveReason);
+    }
+
+    /**
+     * Requires that only stored terms with the status {@code ON_LEAVE} have a leave reason.
+     *
+     * @param status the status of the terms
+     * @param leaveReasonId the ID of the leave reason, or null
+     * @throws FuhitoException when the terms have a leave reason and are not on leave
+     */
+    static void requireLeave(EmploymentStatus status, RefItemId leaveReasonId) {
+        requireLeaveOf(status, leaveReasonId);
+    }
+
+    private static void requireLeaveOf(EmploymentStatus status, Object leaveReason) {
         if (leaveReason != null && status != EmploymentStatus.ON_LEAVE) {
             throw FuhitoException.invalidValue("period_of_service.leave_reason_not_on_leave",
                     Map.of("leaveReason", leaveReason, "status", status.name()));

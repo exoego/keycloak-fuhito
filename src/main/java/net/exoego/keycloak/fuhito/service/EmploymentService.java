@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
@@ -460,15 +461,17 @@ public class EmploymentService {
 
     private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService,
             Map<PeriodOfServiceId, List<EmploymentTerms>> terms) {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, Stream.concat(
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)
                         .flatMap(t -> Stream.of(t.employmentTypeId(), t.gradeId(), t.leaveReasonId()))));
         return periodsOfService.stream()
-                .map(e -> new PeriodOfServiceView(e, code.apply(e.employer().externalEmployerId()),
-                        code.apply(e.endReasonId()), terms.getOrDefault(e.id(), List.of()).stream()
-                                .map(t -> new PeriodOfServiceView.TermsView(t, code.apply(t.employmentTypeId()),
-                                        code.apply(t.gradeId()), code.apply(t.leaveReasonId())))
+                .map(e -> new PeriodOfServiceView(e, codes.anyCodeOf(e.employer().externalEmployerId()),
+                        codes.anyCodeOf(e.endReasonId()), terms.getOrDefault(e.id(), List.of()).stream()
+                                .map(t -> new PeriodOfServiceView.TermsView(t,
+                                        codes.codeOf(CodeKind.EMPLOYMENT_TYPE, t.employmentTypeId()),
+                                        codes.codeOf(CodeKind.GRADE, t.gradeId()),
+                                        codes.codeOf(CodeKind.LEAVE_REASON, t.leaveReasonId())))
                                 .toList()))
                 .toList();
     }

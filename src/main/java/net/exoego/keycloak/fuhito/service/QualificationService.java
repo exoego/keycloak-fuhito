@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -290,11 +290,10 @@ public class QualificationService {
     }
 
     private List<QualificationView> toViews(List<Qualification> qualifications) {
-        Map<RefItemId, String> codes = refItems.codesOf(qualifications.stream()
-                .map(Qualification::kindId)
-                .collect(Collectors.toSet()));
+        Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems,
+                qualifications.stream().map(Qualification::kindId));
         return qualifications.stream()
-                .map(qualification -> new QualificationView(qualification, codes.get(qualification.kindId())))
+                .map(qualification -> new QualificationView(qualification, code.apply(qualification.kindId())))
                 .toList();
     }
 }

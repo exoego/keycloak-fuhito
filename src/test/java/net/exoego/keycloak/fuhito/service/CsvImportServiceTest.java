@@ -24,6 +24,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -410,7 +411,7 @@ class CsvImportServiceTest {
         assertEquals("N-001", periodOfService.periodOfService().staffNumber());
         var terms = periodOfService.terms().get(1);
         assertEquals("ON_LEAVE", terms.terms().status().name());
-        assertEquals("part-time", terms.employmentType());
+        assertEquals(TestCodes.employmentTypeCode("part-time"), terms.employmentType());
         assertEquals(0, new BigDecimal("50").compareTo(terms.terms().workPercent()));
         assertEquals("2028-03-31", terms.terms().contractEndDate().toString());
         var old = assignments.getAssignment(storedAssignmentId("import", "A1"));
@@ -568,7 +569,8 @@ class CsvImportServiceTest {
         var terms = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import",
                 "E1"))
                 .terms();
-        assertEquals(Arrays.asList(null, "parental", null), terms.stream().map(t -> t.leaveReason()).toList());
+        assertEquals(Arrays.asList(null, "parental", null),
+                terms.stream().map(t -> t.leaveReason()).map(RefItemCode::textOf).toList());
     }
 
     @Test

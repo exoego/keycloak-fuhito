@@ -61,6 +61,7 @@ public class FuhitoException extends RuntimeException {
             case KeycloakId id -> id.value();
             case SourceSystem system -> system.value();
             case ExternalId id -> id.value();
+            case RefItemCode<?> code -> code.value();
             default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
         }));
         return Map.copyOf(texts);

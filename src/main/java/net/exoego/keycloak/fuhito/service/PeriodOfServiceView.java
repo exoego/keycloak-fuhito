@@ -2,6 +2,9 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.List;
 
+import net.exoego.keycloak.fuhito.domain.EmploymentTypeCode;
+import net.exoego.keycloak.fuhito.domain.GradeCode;
+import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 
@@ -24,6 +27,7 @@ public record PeriodOfServiceView(PeriodOfService periodOfService, String extern
      * @param grade the code of the grade, or null
      * @param leaveReason the code of the leave reason, or null
      */
-    public record TermsView(EmploymentTerms terms, String employmentType, String grade, String leaveReason) {
+    public record TermsView(EmploymentTerms terms, EmploymentTypeCode employmentType, GradeCode grade,
+            LeaveReasonCode leaveReason) {
     }
 }

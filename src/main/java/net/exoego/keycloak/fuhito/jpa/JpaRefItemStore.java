@@ -126,18 +126,19 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Map<RefItemId, String> codesOf(Collection<RefItemId> ids) {
-        Map<RefItemId, String> codes = new HashMap<>();
+    public Map<RefItemId, ItemCode> codesOf(Collection<RefItemId> ids) {
+        Map<RefItemId, ItemCode> codes = new HashMap<>();
         if (ids.isEmpty()) {
             return codes;
         }
         em.createQuery("""
-                        select r.id, r.code from RefItemEntity r
+                        select r.id, r.kind, r.code from RefItemEntity r
                         where r.realmId = :realmId and %s""".formatted(ManyIds.isOneOf("r.id", "ids")), Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList()
-                .forEach(row -> codes.put(new RefItemId((String) row[0]), (String) row[1]));
+                .forEach(row -> codes.put(new RefItemId((String) row[0]),
+                new ItemCode((String) row[1], (String) row[2])));
         return codes;
     }
 

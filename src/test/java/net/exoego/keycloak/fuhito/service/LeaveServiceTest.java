@@ -11,6 +11,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +45,9 @@ class LeaveServiceTest {
         }
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"),
-                LocalDate.parse("2028-04-01"), null, "part-time",
-                "g1", "SUSPENDED", null, new BigDecimal("50"), LocalDate.parse("2028-03-31"), Map.of("shift", "night"),
+                LocalDate.parse("2028-04-01"), null, TestCodes.employmentTypeCode("part-time"),
+                TestCodes.gradeCode("g1"), "SUSPENDED", null, new BigDecimal("50"), LocalDate.parse("2028-03-31"),
+                Map.of("shift", "night"),
                 null, null,
                 null)).periodOfService().id();
     }
@@ -68,8 +70,8 @@ class LeaveServiceTest {
         assertEquals(List.of("2026-04-01 SUSPENDED", "2026-10-01 ON_LEAVE", "2027-01-01 SUSPENDED"), statusesOf(view));
         // Every other value of the terms stays, during the leave and after it.
         for (TermsView terms : view.terms()) {
-            assertEquals("part-time", terms.employmentType());
-            assertEquals("g1", terms.grade());
+            assertEquals(TestCodes.employmentTypeCode("part-time"), terms.employmentType());
+            assertEquals(TestCodes.gradeCode("g1"), terms.grade());
             assertEquals(new BigDecimal("50"), terms.terms().workPercent());
             assertEquals(LocalDate.of(2028, 3, 31), terms.terms().contractEndDate());
             assertEquals(Map.of("shift", "night"), terms.terms().attributes());
@@ -84,7 +86,7 @@ class LeaveServiceTest {
         PeriodOfServiceView back = service.endLeave(periodOfService, LocalDate.parse("2027-02-01"));
 
         assertEquals(List.of("2026-04-01 SUSPENDED", "2026-10-01 ON_LEAVE", "2027-02-01 ACTIVE"), statusesOf(back));
-        assertEquals("g1", back.terms().getLast().grade());
+        assertEquals(TestCodes.gradeCode("g1"), back.terms().getLast().grade());
         assertEquals(EmploymentStatus.ACTIVE, back.terms().getLast().terms().status());
     }
 
@@ -106,10 +108,11 @@ class LeaveServiceTest {
     @Test
     void aReasonHoldsForTheLeaveOnly() {
         PeriodOfServiceView view = service.startLeave(periodOfService, LocalDate.parse("2026-10-01"),
-                LocalDate.parse("2027-01-01"), "parental");
+                LocalDate.parse("2027-01-01"), TestCodes.leaveReasonCode("parental"));
 
-        assertEquals(Arrays.asList(null, "parental", null), view.terms().stream().map(TermsView::leaveReason).toList());
-        service.startLeave(periodOfService, LocalDate.parse("2027-06-01"), null, "parental");
+        assertEquals(Arrays.asList(null, "parental", null),
+                view.terms().stream().map(TermsView::leaveReason).map(RefItemCode::textOf).toList());
+        service.startLeave(periodOfService, LocalDate.parse("2027-06-01"), null, TestCodes.leaveReasonCode("parental"));
         assertEquals(null, service.endLeave(periodOfService,
                 LocalDate.parse("2027-09-01")).terms().getLast().leaveReason());
     }
@@ -118,9 +121,12 @@ class LeaveServiceTest {
     void aReasonNeedsALeave() {
         assertEquals("ref_item.unknown",
                 errorCodeOf(() -> service.startLeave(periodOfService, LocalDate.parse("2026-10-01"), null,
-                "sabbatical")));
+                TestCodes.leaveReasonCode("sabbatical"))));
         assertEquals("period_of_service.leave_reason_not_on_leave", errorCodeOf(() -> periodsOfService.changeTerms(
-                periodOfService, new TermsChange(LocalDate.parse("2026-10-01"), null, null, "ACTIVE", "parental", null,
+                periodOfService,
+                new TermsChange(LocalDate.parse("2026-10-01"), null, null, "ACTIVE",
+                TestCodes.leaveReasonCode("parental"),
+                null,
                 null))));
         assertEquals(1, periodsOfService.getPeriodOfService(periodOfService).terms().size());
     }
