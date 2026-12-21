@@ -68,5 +68,14 @@ public enum RefKind {
     /**
      * An employer outside the realm, for example a staffing agency or a contractor.
      */
-    EXTERNAL_EMPLOYER
+    EXTERNAL_EMPLOYER;
+
+    /**
+     * Gives the code of the kind, which is its name.
+     *
+     * @return the code
+     */
+    public RefKindCode kindCode() {
+        return new RefKindCode(name());
+    }
 }

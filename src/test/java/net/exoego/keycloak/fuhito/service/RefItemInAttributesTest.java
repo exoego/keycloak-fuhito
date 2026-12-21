@@ -21,14 +21,15 @@ class RefItemInAttributesTest {
     private final RefItemService service = new RefItemService(store, definitions, kind -> true);
 
     private RefItem createItem(String kind, String code) {
-        return service.createItem(kind, code, "en", englishNames(code), null, null, RefItemService.Marks.NONE);
+        return service.createItem(TestIds.refKindCode(kind), code, "en", englishNames(code), null, null,
+                RefItemService.Marks.NONE);
     }
 
     @Test
     void anItemWhoseCodeAnAttributeOfItsKindHasStays() {
         RefItem site = createItem("site", "tokyo");
         definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
-                "site", true, null, null);
+                TestIds.refKindCode("site"), true, null, null);
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.deleteItem(site.id()));
@@ -46,9 +47,9 @@ class RefItemInAttributesTest {
         definitions.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null,
                 null, null, null);
         definitions.createDefinition(AttributeDefinition.Target.PERSON, "region", AttributeDefinition.Type.REF_ITEM,
-                "region", null, null, null);
+                TestIds.refKindCode("region"), null, null, null);
         definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
-                "site", true, null, null);
+                TestIds.refKindCode("site"), true, null, null);
         store.attributeValues.add(List.of("PERSON", "note", "tokyo"));
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
@@ -62,7 +63,7 @@ class RefItemInAttributesTest {
     void anItemThatNoValueHasGoes() {
         RefItem site = createItem("site", "osaka");
         definitions.createDefinition(AttributeDefinition.Target.PERSON, "site", AttributeDefinition.Type.REF_ITEM,
-                "site", null, null, null);
+                TestIds.refKindCode("site"), null, null, null);
         store.attributeValues.add(List.of("PERSON", "site", "tokyo"));
 
         service.deleteItem(site.id());

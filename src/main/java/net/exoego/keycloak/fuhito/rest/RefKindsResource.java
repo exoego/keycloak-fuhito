@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import jakarta.ws.rs.Consumes;
@@ -16,7 +17,9 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
@@ -97,7 +100,8 @@ public class RefKindsResource {
             var kind = toRepresentation(externalIds.createWithId(IdKind.REF_KIND,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createKind(body.code(), body.primaryLanguage(), body.names()), view -> view.id()));
+                    () -> service.createKind(RefKindCode.ofOptionalField("code", body.code()), body.primaryLanguage(),
+                            body.names()), view -> view.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), pathOf(kind.code()), kind);
             return Response.status(Response.Status.CREATED).entity(kind).build();
         });
@@ -127,13 +131,13 @@ public class RefKindsResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(code), () -> {
             Checks.fixedValue("code", code, body.code());
-            RealmKindService.View stored = service.getKind(code);
+            RealmKindService.View stored = service.getKind(kindOf(code));
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(stored), RefKindRepresentation.READ_ONLY);
             var kind = toRepresentation(externalIds.writeWithId(stored.id(),
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.renameKind(code, body.primaryLanguage(), body.names())));
+                    () -> service.renameKind(kindOf(code), body.primaryLanguage(), body.names())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, pathOf(code), kind);
             return kind;
         });
@@ -160,7 +164,7 @@ public class RefKindsResource {
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(code), () -> {
-            service.deleteKind(code);
+            service.deleteKind(kindOf(code));
             context.recordChange(Change.DELETE, RESOURCE_TYPE, code, pathOf(code), null);
             return Response.noContent().build();
         });
@@ -183,6 +187,14 @@ public class RefKindsResource {
     }
 
     private long currentVersion(String code) {
-        return service.getKind(code).version();
+        return service.getKind(kindOf(code)).version();
+    }
+
+    // A code in another form fails as an unknown code does, as an ID of a path does.
+    private static RefKindCode kindOf(String code) {
+        if (!Checks.isCode(code)) {
+            throw FuhitoException.notFound("ref_kind.not_found", Map.of("code", code));
+        }
+        return new RefKindCode(code);
     }
 }

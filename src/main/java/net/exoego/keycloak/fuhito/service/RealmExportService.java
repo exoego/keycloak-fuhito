@@ -48,6 +48,7 @@ import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -175,8 +176,8 @@ public class RealmExportService {
         requireFreeIds(document);
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("ref-kinds", writeEach("ref-kinds", document.refKinds(), k -> stores.refKinds().insertNew(
-                new RealmKind(k.id(), k.code(), RefKindName.checkedNames(k.primaryLanguage(), k.names()),
-                        versionOrFirst(k.version())))));
+                new RealmKind(k.id(), RefKindCode.ofStored(k.code()),
+                RefKindName.checkedNames(k.primaryLanguage(), k.names()), versionOrFirst(k.version())))));
         counts.put("ref-items", writeEach("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", writeEach("attribute-definitions", document.attributeDefinitions(),
                 d -> stores.attributeDefinitions().insertNew(toDefinition(d))));
@@ -306,9 +307,9 @@ public class RealmExportService {
     }
 
     private void restoreRefItem(RealmExport.Item i) {
-        RefItem item = new RefItem(i.id(), i.kind(), i.code(), null, i.displayOrder(), i.attributes(),
-                i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(), versionOrFirst(i.version()),
-                null, null);
+        RefItem item = new RefItem(i.id(), RefKindCode.ofStored(i.kind()), i.code(), null, i.displayOrder(),
+                i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(),
+                versionOrFirst(i.version()), null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
                 .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),
                         RefItemName.checkedNames(n.primaryLanguage(), n.names())))
@@ -419,7 +420,8 @@ public class RealmExportService {
      */
     static AttributeDefinition toDefinition(RealmExport.Definition d) {
         return new AttributeDefinition(d.id(), AttributeDefinition.Target.valueOf(d.target()), d.name(),
-                AttributeDefinition.Type.valueOf(d.type()), d.refKind(), d.multiple(), d.required(),
+                AttributeDefinition.Type.valueOf(d.type()), RefKindCode.ofStored(d.refKind()), d.multiple(),
+                d.required(),
                 versionOrFirst(d.version()));
     }
 

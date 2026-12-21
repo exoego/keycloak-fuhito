@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -108,12 +109,14 @@ final class SetupImport {
             Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
             report.addWrite(new RefKindWrite(true,
                     match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> kinds.createKind(row.code(), row.primaryLanguage(), names), view -> view.id())));
+                    () -> kinds.createKind(RefKindCode.ofField("code", row.code()), row.primaryLanguage(), names),
+                    view -> view.id())));
             return Outcome.CREATED;
         }
         RefKindId id = stored.get();
         ImportMatch.checkSource(id, null, row.source(), row.externalId());
-        String code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(stored.get()).orElseThrow(), row.code());
+        RefKindCode code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(stored.get()).orElseThrow(),
+                RefKindCode.ofOptionalField("code", row.code()));
         Localized<RefKindName> before = kinds.getKind(code).names();
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
         Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
@@ -135,7 +138,8 @@ final class SetupImport {
             AttributeDefinitionService.Written written = match.createWithId(source,
                     ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> definitions.createDefinition(AttributeDefinition.targetOf(row.target()), row.name(),
-                            AttributeDefinition.typeOf(row.type()), row.refKind(), row.multiple(), row.required(),
+                            AttributeDefinition.typeOf(row.type()),
+                            RefKindCode.ofOptionalField("refKind", row.refKind()), row.multiple(), row.required(),
                             row.fillValue()), each -> each.definition().id());
             report.addWrite(new AttributeDefinitionWrite(true, written.definition()));
             written.values().forEach(report::addWrite);
@@ -149,7 +153,8 @@ final class SetupImport {
         ImportMatch.checkFixed(row, id, "type", before.type().name(), row.type());
         // A definition with no kind or with no list has null, so a row that clears one of these may give the stored
         // value.
-        checkFixed(id, "refKind", before.refKind(), row.givenOr("refKind", row.refKind(), before.refKind()));
+        checkFixed(id, "refKind", before.refKind(),
+                row.givenOr("refKind", RefKindCode.ofOptionalField("refKind", row.refKind()), before.refKind()));
         checkFixed(id, "multiple", before.multiple(),
                 Boolean.TRUE.equals(row.givenOr("multiple", row.multiple(), before.multiple())));
         boolean required = Boolean.TRUE.equals(row.givenOr("required", row.required(), before.required()));
@@ -207,7 +212,7 @@ final class SetupImport {
                     row.rollup());
             Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> refItemService.createItem( Checks.requiredValue("kind", row.kind()), row.code(),
+                    () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()), row.code(),
                     row.primaryLanguage(), names, row.displayOrder(), Merged.mergeAttributes(row, row.attributes(),
                     null, rules, Target.REF_ITEM), marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
                     created -> created.id());
@@ -216,7 +221,8 @@ final class SetupImport {
         }
         RefItem before = refItems.findById(stored.get(), date).orElseThrow();
         ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
-        ImportMatch.checkFixed(row, before.id(), "kind", before.kind(), row.kind());
+        ImportMatch.checkFixed(row, before.id(), "kind", before.kind(),
+                RefKindCode.ofOptionalField("kind", row.kind()));
         ImportMatch.checkFixed(row, before.id(), "code", before.code(), row.code());
         String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
                 before.names().primaryLanguage());

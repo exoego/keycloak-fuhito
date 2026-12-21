@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
@@ -37,7 +38,7 @@ public class RealmKindService {
      * @param version the number that each write of the kind counts up, or null for a fixed kind, which never
      *        changes
      */
-    public record View(RefKindId id, String code, Localized<RefKindName> names, boolean fixed, Long version) {
+    public record View(RefKindId id, RefKindCode code, Localized<RefKindName> names, boolean fixed, Long version) {
 
         static View ofKind(RealmKind kind) {
             return new View(kind.id(), kind.code(), kind.names(), false, kind.version());
@@ -68,7 +69,7 @@ public class RealmKindService {
      */
     public List<View> listKinds() {
         List<View> kinds = new ArrayList<>(Arrays.stream(RefKind.values())
-                .map(kind -> new View(null, kind.name(), null, true, null))
+                .map(kind -> new View(null, kind.kindCode(), null, true, null))
                 .toList());
         store.listAll().forEach(kind -> kinds.add(View.ofKind(kind)));
         return kinds;
@@ -83,9 +84,9 @@ public class RealmKindService {
      * @return the new kind
      * @throws FuhitoException when a value is bad, or the code is a fixed kind or taken
      */
-    public View createKind(String code, String primaryLanguage, Map<String, RefKindName> names) {
-        Checks.requiredCode("code", code);
-        if (!Checks.fitsColumn(code, MAX_CODE_LENGTH)) {
+    public View createKind(RefKindCode code, String primaryLanguage, Map<String, RefKindName> names) {
+        Checks.requiredValue("code", code);
+        if (!Checks.fitsColumn(code.value(), MAX_CODE_LENGTH)) {
             throw FuhitoException.invalidValue("invalid.code", Map.of("field", "code"));
         }
         requireNotFixed(code);
@@ -104,8 +105,9 @@ public class RealmKindService {
      * @param code the code of a kind that a realm adds
      * @throws FuhitoException when it is
      */
-    static void requireNotFixed(String code) {
-        if (Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code.toUpperCase(Locale.ROOT)))) {
+    static void requireNotFixed(RefKindCode code) {
+        String upper = code.value().toUpperCase(Locale.ROOT);
+        if (Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(upper))) {
             throw FuhitoException.dataConflict("ref_kind.code_taken", Map.of("code", code));
         }
     }
@@ -116,7 +118,7 @@ public class RealmKindService {
      * @param code the code
      * @return the kind, or empty for a fixed kind or an unknown code
      */
-    public Optional<View> findKind(String code) {
+    public Optional<View> findKind(RefKindCode code) {
         return store.findByCode(code).map(View::ofKind);
     }
 
@@ -128,7 +130,7 @@ public class RealmKindService {
      * @return the code, or empty when the realm added no kind with the ID
      */
     // sloplint-allow(slop/passthrough-wrapper): the callers would get the store, whose writes skip the checks here
-    public Optional<String> codeOf(RefKindId id) {
+    public Optional<RefKindCode> codeOf(RefKindId id) {
         return store.codeOf(id);
     }
 
@@ -139,7 +141,7 @@ public class RealmKindService {
      * @return the kind
      * @throws FuhitoException when the realm added no such kind
      */
-    public View getKind(String code) {
+    public View getKind(RefKindCode code) {
         return findKind(code).orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
     }
 
@@ -152,7 +154,7 @@ public class RealmKindService {
      * @return the changed kind
      * @throws FuhitoException when a name is bad, or the realm added no such kind
      */
-    public View renameKind(String code, String primaryLanguage, Map<String, RefKindName> names) {
+    public View renameKind(RefKindCode code, String primaryLanguage, Map<String, RefKindName> names) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
         store.updateExisting(
@@ -166,7 +168,7 @@ public class RealmKindService {
      * @param code the code
      * @throws FuhitoException when the realm added no such kind, the kind has items, or a definition has it
      */
-    public void deleteKind(String code) {
+    public void deleteKind(RefKindCode code) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
         if (!items.listByKind(code, true).isEmpty()) {
@@ -188,8 +190,8 @@ public class RealmKindService {
      * @param code the code
      * @return true when items can have it as their kind
      */
-    public boolean isKnown(String code) {
-        return Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code))
+    public boolean isKnown(RefKindCode code) {
+        return Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf)
                 || store.findByCode(code).isPresent();
     }
 }

@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 
 /**
  * Storage of the reference items of one realm.
@@ -28,7 +29,7 @@ public interface RefItemStore {
      * @param includeInactive true to also return inactive items
      * @return the items
      */
-    List<RefItem> listByKind(String kind, boolean includeInactive);
+    List<RefItem> listByKind(RefKindCode kind, boolean includeInactive);
 
     /**
      * Lists every item of a fixed kind, ordered by display order and then by code.
@@ -38,7 +39,7 @@ public interface RefItemStore {
      * @return the items
      */
     default List<RefItem> listByKind(RefKind kind, boolean includeInactive) {
-        return listByKind(kind.name(), includeInactive);
+        return listByKind(kind.kindCode(), includeInactive);
     }
 
     /**
@@ -50,7 +51,7 @@ public interface RefItemStore {
      * @return the items
      */
     default List<RefItem> listByKind(RefKind kind, boolean includeInactive, LocalDate date) {
-        return listPage(kind.name(), includeInactive, date, 0, Integer.MAX_VALUE);
+        return listPage(kind.kindCode(), includeInactive, date, 0, Integer.MAX_VALUE);
     }
 
     /**
@@ -63,17 +64,17 @@ public interface RefItemStore {
      * @param max the largest number of items to return
      * @return the items of the page
      */
-    List<RefItem> listPage(String kind, boolean includeInactive, LocalDate date, int first, int max);
+    List<RefItem> listPage(RefKindCode kind, boolean includeInactive, LocalDate date, int first, int max);
 
     /**
-     * Counts the items that {@link #listPage(String, boolean, LocalDate, int, int)} lists on all pages together. Every
-     * item has names on every date, so the count has no date.
+     * Counts the items that {@link #listPage(RefKindCode, boolean, LocalDate, int, int)} lists on all pages
+     * together. Every item has names on every date, so the count has no date.
      *
      * @param kind the code of a fixed kind or of a kind of the realm
      * @param includeInactive true to also count inactive items
      * @return the number of items
      */
-    long countByKind(String kind, boolean includeInactive);
+    long countByKind(RefKindCode kind, boolean includeInactive);
 
     /**
      * Finds an item by ID.
@@ -111,7 +112,7 @@ public interface RefItemStore {
      * @param kind the kind of the item
      * @param code the code of the item
      */
-    record ItemCode(String kind, String code) {
+    record ItemCode(RefKindCode kind, String code) {
     }
 
     /**
@@ -130,7 +131,7 @@ public interface RefItemStore {
      * @param code the code
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findByCode(String kind, String code);
+    Optional<RefItem> findByCode(RefKindCode kind, String code);
 
     /**
      * Finds an item of a fixed kind by its code, which knows its kind.
@@ -139,7 +140,7 @@ public interface RefItemStore {
      * @return the item, or empty when the realm has no such item
      */
     default Optional<RefItem> findByCode(RefItemCode<?> code) {
-        return findByCode(code.refKind().name(), code.value());
+        return findByCode(code.refKind().kindCode(), code.value());
     }
 
     /**
@@ -150,7 +151,7 @@ public interface RefItemStore {
      * @param date the date of the names
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findByCode(String kind, String code, LocalDate date);
+    Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date);
 
     /**
      * Lists every period of the names of an item.

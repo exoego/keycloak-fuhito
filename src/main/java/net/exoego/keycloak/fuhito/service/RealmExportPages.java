@@ -34,6 +34,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.AnyResourceId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -93,12 +94,13 @@ public final class RealmExportPages {
     public ExportPage readPage(String list, String afterId, int max) {
         return switch (Checks.requiredValue("list", list)) {
             case "ref-kinds" -> toPage(export.refKinds().readPage(afterId, max), kind -> kind.id().value(),
-                    kind -> new RealmExport.ExportRefKind(kind.id(), kind.version(), kind.code(),
+                    kind -> new RealmExport.ExportRefKind(kind.id(), kind.version(), kind.code().value(),
                             kind.names().primaryLanguage(), kind.names().byLanguage()));
             case "ref-items" -> refItems(export.refItems().readPage(afterId, max));
             case "attribute-definitions" -> toPage(export.attributeDefinitions().readPage(afterId, max),
                     d -> d.id().value(), d -> new RealmExport.Definition(d.id(),
-                            d.version(), d.target().name(), d.name(), d.type().name(), d.refKind(), d.multiple(),
+                            d.version(), d.target().name(), d.name(), d.type().name(), RefKindCode.textOf(d.refKind()),
+                            d.multiple(),
                             d.required()));
             case "hierarchies" -> toPage(export.otherHierarchies().readPage(afterId, max), h -> h.id().value(),
                     h -> new RealmExport.HierarchyRow(h.id(), h.version(), h.code().value(), h.name()));
@@ -144,7 +146,7 @@ public final class RealmExportPages {
                                 n.names().primaryLanguage(), n.names().byLanguage()),
                         Collectors.toList())));
         return new ExportPage(items.stream()
-                .map(i -> new RealmExport.Item(i.id(), i.version(), i.kind(), i.code(),
+                .map(i -> new RealmExport.Item(i.id(), i.version(), i.kind().value(), i.code(),
                         i.displayOrder(), i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(),
                         i.rollup(), names.get(i.id())))
                 .toList(), items.getLast().id().value());

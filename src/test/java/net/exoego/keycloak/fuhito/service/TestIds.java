@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
@@ -231,6 +232,16 @@ final class TestIds {
      */
     static HierarchyCode hierarchyCode(String code) {
         return code == null ? null : new HierarchyCode(code);
+    }
+
+    /**
+     * Makes the code of a kind from its text.
+     *
+     * @param code the text, or null
+     * @return the code, or null for no text
+     */
+    static RefKindCode refKindCode(String code) {
+        return code == null ? null : new RefKindCode(code);
     }
 
     /**

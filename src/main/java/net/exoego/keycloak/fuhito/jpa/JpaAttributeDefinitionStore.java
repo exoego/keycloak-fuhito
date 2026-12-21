@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
 
 /**
@@ -84,13 +85,14 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
 
     private static void copyToEntity(AttributeDefinition definition, AttributeDefinitionEntity entity) {
         entity.type = definition.type().name();
-        entity.refKind = definition.refKind();
+        entity.refKind = RefKindCode.textOf(definition.refKind());
         entity.multiple = definition.multiple();
         entity.required = definition.required();
     }
 
     static AttributeDefinition toDomain(AttributeDefinitionEntity e) {
         return new AttributeDefinition(new AttributeDefinitionId(e.id), AttributeDefinition.Target.valueOf(e.target),
-                e.name, AttributeDefinition.Type.valueOf(e.type), e.refKind, e.multiple, e.required, e.version);
+                e.name, AttributeDefinition.Type.valueOf(e.type), RefKindCode.ofStored(e.refKind), e.multiple,
+                e.required, e.version);
     }
 }

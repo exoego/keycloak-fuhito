@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
@@ -41,25 +42,26 @@ public class JpaRealmKindStore implements RealmKindStore {
     }
 
     @Override
-    public Optional<RealmKind> findByCode(String code) {
+    public Optional<RealmKind> findByCode(RefKindCode code) {
         return withNames(em, realmId, em.createQuery(
                         "select k from RealmKindEntity k where k.realmId = :realmId and k.code = :code",
                         RealmKindEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("code", code)
+                .setParameter("code", code.value())
                 .getResultList())
                 .stream()
                 .findFirst();
     }
 
     @Override
-    public Optional<String> codeOf(RefKindId id) {
+    public Optional<RefKindCode> codeOf(RefKindId id) {
         return em.createQuery("select k.code from RealmKindEntity k where k.realmId = :realmId and k.id = :id",
                         String.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("id", id.value())
                 .getResultList().stream()
-                .findFirst();
+                .findFirst()
+                .map(RefKindCode::ofStored);
     }
 
     @Override
@@ -67,7 +69,7 @@ public class JpaRealmKindStore implements RealmKindStore {
         RealmKindEntity entity = new RealmKindEntity();
         entity.id = kind.id().value();
         entity.realmId = realmId.value();
-        entity.code = kind.code();
+        entity.code = kind.code().value();
         entity.version = kind.version();
         entity.counted = true;
         em.persist(entity);
@@ -106,7 +108,7 @@ public class JpaRealmKindStore implements RealmKindStore {
         Map<String, Localized<RefKindName>> names = RefKindNames.readByIds(em, realmId,
                 entities.stream().map(e -> e.id).toList());
         return entities.stream()
-                .map(e -> new RealmKind(new RefKindId(e.id), e.code, names.get(e.id), e.version))
+                .map(e -> new RealmKind(new RefKindId(e.id), RefKindCode.ofStored(e.code), names.get(e.id), e.version))
                 .toList();
     }
 }

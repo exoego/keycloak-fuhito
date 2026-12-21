@@ -18,7 +18,7 @@ public record RefKindWrite(boolean isCreation, RealmKindService.View state) impl
 
     @Override
     public String resourceId() {
-        return state.code();
+        return state.code().value();
     }
 
     @Override

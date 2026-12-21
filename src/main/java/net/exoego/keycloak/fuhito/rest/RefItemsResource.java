@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
@@ -87,7 +88,8 @@ public class RefItemsResource {
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> toRepresentations(service.listItems(kind, includeInactive,
+        return Calls.runOperation(context,
+                () -> toRepresentations(service.listItems(RefKindCode.ofOptionalField("kind", kind), includeInactive,
                 limit.checkedDate(asOf), Page.ofRequest(first, max)).stream().map(limit::withinLimit).toList()));
     }
 
@@ -106,7 +108,9 @@ public class RefItemsResource {
             @Parameter(description = "True to also count inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive) {
         context.requireReadStructure();
-        return Calls.runOperation(context, () -> new CountRepresentation(service.countItems(kind, includeInactive)));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.countItems(RefKindCode.ofOptionalField("kind", kind),
+                includeInactive)));
     }
 
     @GET
@@ -171,9 +175,9 @@ public class RefItemsResource {
             var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createItem(body.kind(), body.code(), body.primaryLanguage(),
-                            body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
-                            !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
+                    () -> service.createItem(RefKindCode.ofOptionalField("kind", body.kind()), body.code(),
+                    body.primaryLanguage(), body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
+                    !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
         });
@@ -206,7 +210,7 @@ public class RefItemsResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> {
             RefItem stored = service.getItem(id);
-            Checks.fixedValue("kind", stored.kind(), body.kind());
+            Checks.fixedValue("kind", stored.kind(), RefKindCode.ofOptionalField("kind", body.kind()));
             Checks.fixedValue("code", stored.code(), body.code());
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),

@@ -12,6 +12,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 
 import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
@@ -62,23 +63,26 @@ final class RestoreKinds {
     static void checkDocument(RealmExport document) {
         Set<String> codes = new HashSet<>();
         for (RealmExport.ExportRefKind kind : orEmpty(document.refKinds())) {
-            checkRule("ref-kinds", kind.id(), "code", () -> RealmKindService.requireNotFixed(kind.code()));
+            checkRule("ref-kinds", kind.id(), "code",
+                    () -> RealmKindService.requireNotFixed(RefKindCode.ofField("code", kind.code())));
             codes.add(kind.code());
         }
-        Predicate<String> known = code -> codes.contains(code)
-                || Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code));
+        Predicate<RefKindCode> known = code -> codes.contains(code.value())
+                || Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf);
         for (RealmExport.Item item : orEmpty(document.refItems())) {
-            checkRule("ref-items", item.id(), "kind", () -> RefItemService.knownKind(item.kind(), known));
+            checkRule("ref-items", item.id(), "kind",
+                    () -> RefItemService.knownKind(RefKindCode.ofField("kind", item.kind()), known));
             try {
-                RefItemMarks.requireAllowed(item.kind(), item.code(), new RefItemService.Marks(item.legalEntity(),
-                        item.actingHead(), item.lateral(), item.rollup()));
+                RefItemMarks.requireAllowed(RefKindCode.ofStored(item.kind()), item.code(),
+                        new RefItemService.Marks(item.legalEntity(), item.actingHead(), item.lateral(), item.rollup()));
             } catch (FuhitoException e) {
                 throw brokenRule("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);
             }
         }
         for (RealmExport.Definition definition : orEmpty(document.attributeDefinitions())) {
             checkRule("attribute-definitions", definition.id(), "refKind", () -> AttributeDefinitionService
-                    .requireRefKind(AttributeDefinition.Type.valueOf(definition.type()), definition.refKind(), known));
+                    .requireRefKind(AttributeDefinition.Type.valueOf(definition.type()),
+                            RefKindCode.ofOptionalField("refKind", definition.refKind()), known));
         }
         new RestoreKinds(document).requireItems(document);
     }

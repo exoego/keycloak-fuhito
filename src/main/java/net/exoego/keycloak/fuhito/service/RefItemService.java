@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 import static net.exoego.keycloak.fuhito.domain.ExtensionId.randomId;
@@ -38,7 +39,7 @@ public class RefItemService {
 
     private final RefItemStore store;
     private final AttributeRules attributeRules;
-    private final Predicate<String> knownKinds;
+    private final Predicate<RefKindCode> knownKinds;
     private final Today today;
 
     /**
@@ -57,7 +58,7 @@ public class RefItemService {
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
     public RefItemService(RefItemStore store, AttributeRules attributeRules) {
-        this(store, attributeRules, code -> Arrays.stream(RefKind.values()).anyMatch(kind -> kind.name().equals(code)));
+        this(store, attributeRules, code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf));
     }
 
     /**
@@ -67,7 +68,7 @@ public class RefItemService {
      * @param attributeRules the check of free attributes against the definitions of the realm
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      */
-    public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<String> knownKinds) {
+    public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<RefKindCode> knownKinds) {
         this(store, attributeRules, knownKinds, Today.ofClock(Clock.systemUTC()));
     }
 
@@ -79,7 +80,7 @@ public class RefItemService {
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      * @param today what today is for the realm
      */
-    public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<String> knownKinds,
+    public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<RefKindCode> knownKinds,
             Today today) {
         this.store = store;
         this.attributeRules = attributeRules;
@@ -105,7 +106,7 @@ public class RefItemService {
      * @return the items of the page, ordered by display order and then by code
      */
     public List<RefItem> listItems(RefKind kind, boolean includeInactive, Page page) {
-        return listItems(Checks.requiredValue("kind", kind).name(), includeInactive, null, page);
+        return listItems(Checks.requiredValue("kind", kind).kindCode(), includeInactive, null, page);
     }
 
     /**
@@ -118,21 +119,21 @@ public class RefItemService {
      * @return the items of the page, ordered by display order and then by code
      * @throws FuhitoException when the kind is unknown
      */
-    public List<RefItem> listItems(String kind, boolean includeInactive, LocalDate asOf, Page page) {
+    public List<RefItem> listItems(RefKindCode kind, boolean includeInactive, LocalDate asOf, Page page) {
         return store.listPage(knownKind(kind, knownKinds), includeInactive, dateOrToday(asOf), page.first(),
                 page.max());
     }
 
     /**
-     * Counts the items that {@link #listItems(String, boolean, LocalDate, Page)} lists on all pages together. Every
-     * item has names on every date, so the count is the same for every date.
+     * Counts the items that {@link #listItems(RefKindCode, boolean, LocalDate, Page)} lists on all pages together.
+     * Every item has names on every date, so the count is the same for every date.
      *
      * @param kind the code of the kind
      * @param includeInactive true to also count inactive items
      * @return the number of items
      * @throws FuhitoException when the kind is unknown
      */
-    public long countItems(String kind, boolean includeInactive) {
+    public long countItems(RefKindCode kind, boolean includeInactive) {
         return store.countByKind(knownKind(kind, knownKinds), includeInactive);
     }
 
@@ -144,7 +145,7 @@ public class RefItemService {
      * @return the same code
      * @throws FuhitoException when the kind is missing or unknown
      */
-    static String knownKind(String kind, Predicate<String> knownKinds) {
+    static RefKindCode knownKind(RefKindCode kind, Predicate<RefKindCode> knownKinds) {
         Checks.requiredValue("kind", kind);
         if (!knownKinds.test(kind)) {
             throw FuhitoException.invalidValue("invalid.kind", Map.of("value", kind));
@@ -272,8 +273,8 @@ public class RefItemService {
      */
     public RefItem createItem(RefKind kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
-        return createItem(Checks.requiredValue("kind", kind).name(), code, primaryLanguage, names, displayOrder,
-                attributes, marks);
+        return createItem(Checks.requiredValue("kind", kind).kindCode(), code, primaryLanguage, names,
+                displayOrder, attributes, marks);
     }
 
     /**
@@ -290,7 +291,7 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKindCode kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
         return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
     }
@@ -312,7 +313,7 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(String kind, String code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKindCode kind, String code, String primaryLanguage, Map<String, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks, boolean active, LocalDate validFrom) {
         knownKind(kind, knownKinds);
         Checks.requiredCode("code", code);
@@ -426,7 +427,7 @@ public class RefItemService {
         store.deleteById(id);
     }
 
-    private RefItem buildItem(RefItemId id, String kind, String code, String primaryLanguage,
+    private RefItem buildItem(RefItemId id, RefKindCode kind, String code, String primaryLanguage,
             Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
         RefItemMarks.requireAllowed(kind, code, marks);

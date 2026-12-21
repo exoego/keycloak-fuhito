@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.RealmKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 
 /**
@@ -24,7 +25,7 @@ public interface RealmKindStore {
      * @param code the code
      * @return the kind, or empty when the realm has none with the code
      */
-    Optional<RealmKind> findByCode(String code);
+    Optional<RealmKind> findByCode(RefKindCode code);
 
     /**
      * Finds the code of a kind by its ID. It reads only the code, so a lock of the kind can come after it.
@@ -32,7 +33,7 @@ public interface RealmKindStore {
      * @param id the ID
      * @return the code, or empty when the realm has no kind with the ID
      */
-    Optional<String> codeOf(RefKindId id);
+    Optional<RefKindCode> codeOf(RefKindId id);
 
     /**
      * Stores a new kind.

@@ -49,7 +49,7 @@ class CodeKindTest {
             assertEquals(code, new ObjectMapper().readValue("\"c-1\"", code.getClass()));
             assertEquals(code, kind.codeOf(new RefItem(new RefItemId(ID), kind.refKind(), "c-1", null, 1, Map.of(),
                     true)));
-            assertThrows(IllegalArgumentException.class, () -> kind.codeOf(kind.refKind().name(), "a b"));
+            assertThrows(IllegalArgumentException.class, () -> kind.codeOf(kind.refKind().kindCode(), "a b"));
         }
         assertEquals(Set.of(RefKind.values()), kinds);
         assertEquals(new HashSet<>(Arrays.asList(RefItemCode.class.getPermittedSubclasses())), types);

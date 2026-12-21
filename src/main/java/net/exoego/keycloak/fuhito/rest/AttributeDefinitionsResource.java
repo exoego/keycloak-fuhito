@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
@@ -130,7 +131,8 @@ public class AttributeDefinitionsResource {
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.createDefinition(AttributeDefinition.targetOf(body.target()), body.name(),
-                            AttributeDefinition.typeOf(body.type()), body.refKind(), body.multiple(),
+                            AttributeDefinition.typeOf(body.type()),
+                            RefKindCode.ofOptionalField("refKind", body.refKind()), body.multiple(),
                             body.required(), body.fillValue()),
                     each -> each.definition().id());
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(true, written.definition())));
@@ -174,8 +176,9 @@ public class AttributeDefinitionsResource {
             Written written = externalIds.writeWithId(id,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.replaceDefinition(id, AttributeDefinition.typeOf(body.type()), body.refKind(),
-                            body.multiple(), body.required(), body.fillValue()));
+                    () -> service.replaceDefinition(id, AttributeDefinition.typeOf(body.type()),
+                            RefKindCode.ofOptionalField("refKind", body.refKind()), body.multiple(), body.required(),
+                            body.fillValue()));
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(false, written.definition())));
             writes.addAll(written.values());
             Writes.recordAll(context, externalIds, writes);
