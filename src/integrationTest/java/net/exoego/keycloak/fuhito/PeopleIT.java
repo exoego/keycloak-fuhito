@@ -49,7 +49,7 @@ class PeopleIT {
         JsonNode person = createdBody(api.postJson("/people", """
                 {"primaryLanguage": "ja", "names": {
                   "ja": {"name": "山田 太郎", "phoneticName": "やまだ たろう"},
-                  "EN-us": {"name": "Taro Yamada"}},
+                  "en-US": {"name": "Taro Yamada"}},
                  "attributes": {"派遣元": "A社"}, "externalId": "P-1", "source": "hr"}
                 """));
         String id = person.get("id").asText();
@@ -60,7 +60,7 @@ class PeopleIT {
         assertEquals("やまだ たろう", person.get("phoneticName").asText());
         assertEquals("RECORD", person.get("nameSource").asText());
         assertEquals("ja", person.get("primaryLanguage").asText());
-        assertEquals("Taro Yamada", person.get("names").get("EN-us").get("name").asText());
+        assertEquals("Taro Yamada", person.get("names").get("en-US").get("name").asText());
         assertEquals("A社", person.get("attributes").get("派遣元").asText());
         assertEquals(List.of("hr=P-1"), Api.externalIds(person));
         assertFalse(person.has("externalId"));

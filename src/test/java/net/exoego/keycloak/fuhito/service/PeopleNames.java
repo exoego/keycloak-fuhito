@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.PersonName;
@@ -16,9 +17,9 @@ final class PeopleNames {
      * Makes the names of a request with only a name, in the language {@code ja}.
      *
      * @param name the name
-     * @return the names by language tag
+     * @return the names by language
      */
-    static Map<String, PersonName> japaneseNames(String name) {
-        return Map.of("ja", new PersonName(name, null));
+    static Map<Locale, PersonName> japaneseNames(String name) {
+        return Map.of(Locale.forLanguageTag("ja"), new PersonName(name, null));
     }
 }

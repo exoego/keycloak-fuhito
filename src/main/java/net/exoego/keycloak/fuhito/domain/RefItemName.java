@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -34,7 +35,7 @@ public record RefItemName(
      * @return the checked names
      * @throws FuhitoException when a name or a tag is missing or bad, or no name has the primary language
      */
-    public static Localized<RefItemName> checkedNames(String primaryLanguage, Map<String, RefItemName> names) {
+    public static Localized<RefItemName> checkedNames(Locale primaryLanguage, Map<Locale, RefItemName> names) {
         return Localized.checkedValues(primaryLanguage, names, (field, name) -> name.checkedAt(field));
     }
 }

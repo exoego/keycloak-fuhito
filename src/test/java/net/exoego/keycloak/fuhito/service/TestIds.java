@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -253,6 +254,16 @@ final class TestIds {
      */
     static AnyRefItemCode anyRefItemCode(String code) {
         return code == null ? null : new AnyRefItemCode(code);
+    }
+
+    /**
+     * Makes a language from its tag.
+     *
+     * @param tag the tag, or null
+     * @return the language, or null for no tag
+     */
+    static Locale languageOf(String tag) {
+        return tag == null ? null : Locale.forLanguageTag(tag);
     }
 
     /**

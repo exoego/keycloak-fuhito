@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -323,19 +322,15 @@ class RestoreCheckTest {
     }
 
     @Test
-    void aLanguageTagIsStoredAsTheDocumentHasIt() {
-        assertDoesNotThrow(() -> checkDocument(personExport("JA", Map.of("JA", new PersonName("Hanako", null)))));
-        assertDoesNotThrow(() -> checkDocument(personExport("en-us",
-                Map.of("en-us", new PersonName("Hanako Yamada", null)))));
-        assertDoesNotThrow(() -> checkDocument(personExport("iw", Map.of("iw", new PersonName("Hanako", null)))));
+    void aLanguageTagIsInTheFormThatJavaGivesBack() {
+        assertDoesNotThrow(() -> checkDocument(personExport("en-US",
+                Map.of("en-US", new PersonName("Hanako Yamada", null)))));
         assertBroken(namesExport(null, null, "JA"), "ref-item-names", ITEM_NAMES, "primaryLanguage",
-                "invalid.primary_language");
-        assertBroken(personExport("ja", Map.of("JA", new PersonName("Hanako", null))), "people", PERSON,
+                "invalid.language_tag");
+        assertBroken(personExport("ja", Map.of("iw", new PersonName("Hanako", null))), "people", PERSON, "names",
+                "invalid.language_tag");
+        assertBroken(personExport("en", Map.of("ja", new PersonName("Hanako", null))), "people", PERSON,
                 "primaryLanguage", "invalid.primary_language");
-        Map<String, PersonName> twice = new LinkedHashMap<>();
-        twice.put("ja", new PersonName("花子", null));
-        twice.put("JA", new PersonName("Hanako", null));
-        assertBroken(personExport("ja", twice), "people", PERSON, "names.JA", "invalid.duplicate_language");
     }
 
     // The reader of a document takes an ID of a type of ID only in the form that the extension makes.

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -37,7 +38,7 @@ public record PersonName(
      * @return the checked names, or null when the request has no primary language and no names
      * @throws FuhitoException when a name or a tag is bad, or no names have the primary language
      */
-    public static Localized<PersonName> checkedNames(String primaryLanguage, Map<String, PersonName> names) {
+    public static Localized<PersonName> checkedNames(Locale primaryLanguage, Map<Locale, PersonName> names) {
         if (primaryLanguage == null && (names == null || names.isEmpty())) {
             return null;
         }

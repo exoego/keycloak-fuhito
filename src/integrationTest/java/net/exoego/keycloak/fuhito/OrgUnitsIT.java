@@ -301,7 +301,7 @@ class OrgUnitsIT {
                 {"primaryLanguage": "ja", "validFrom": "2026-04-01", "names": {
                   "ja": {"name": "営業部", "shortName": "営業", "phoneticName": "えいぎょうぶ"},
                   "en": {"name": "Sales Division", "shortName": "Sales"},
-                  "EN-gb": {"name": "Sales Department"}}}
+                  "en-GB": {"name": "Sales Department"}}}
                 """));
         String id = sales.get("id").asText();
         String on = "?asOf=2026-04-01";
@@ -311,9 +311,9 @@ class OrgUnitsIT {
                 sales.get("shortName").asText(), sales.get("phoneticName").asText()));
         assertEquals("ja", sales.get("primaryLanguage").asText());
         assertEquals(3, sales.get("names").size());
-        assertEquals("Sales Department", sales.get("names").get("EN-gb").get("name").asText());
-        // The first language of Accept-Language gives the names of that tag in any case, else of that language with
-        // no region.
+        assertEquals("Sales Department", sales.get("names").get("en-GB").get("name").asText());
+        // The first language of Accept-Language gives the names of that language, else of that language with no
+        // region.
         Api en = ja.withAcceptLanguage("en-US, ja;q=0.5");
         JsonNode english = Api.jsonBody(en.sendGet("/org-units/" + id + on));
         assertEquals("Sales Division", english.get("name").asText());

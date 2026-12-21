@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -181,7 +182,7 @@ final class Writes {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList());
-        String language = context.nameLanguage();
+        Locale language = context.nameLanguage();
         return writes.stream().map(write -> toChangeRecord(ids, write, language)).toList();
     }
 
@@ -210,7 +211,7 @@ final class Writes {
     }
 
     private static ChangeRecord toChangeRecord(ExternalIdLists ids, Write write,
-            String language) {
+            Locale language) {
         Object representation = switch (write) {
             case RefItemWrite item -> RefItemRepresentation.ofItem(item.state(),
                     ids, language);

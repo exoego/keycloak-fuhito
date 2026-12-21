@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
@@ -179,7 +181,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     // One row of a version is primary, the one of its primary language. So the other rows have the other languages.
     @Override
-    public Set<String> otherLanguagesOn(LocalDate date) {
+    public Set<Locale> otherLanguagesOn(LocalDate date) {
         return Set.copyOf(em.createQuery("""
                         select distinct n.language from OrgUnitVersionNameEntity n
                         join OrgUnitVersionEntity v on v.id = n.versionId
@@ -187,7 +189,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         String.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
-                .getResultList());
+                .getResultList().stream()
+                .map(LanguageTags::ofStored)
+                .toList());
     }
 
     @Override

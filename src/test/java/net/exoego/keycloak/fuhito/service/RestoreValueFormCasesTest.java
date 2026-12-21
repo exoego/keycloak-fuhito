@@ -59,16 +59,16 @@ class RestoreValueFormCasesTest {
                         changeAt("/refKinds/0", withNames("{\"ja\": {\"name\": \" 拠点\"}}")))));
     }
 
-    // primaryLanguage is the same text as a key, as in a write.
+    // A language tag is in the form that Java gives back, as in a write.
     @Test
-    void aPrimaryLanguageInAnotherCaseThanItsKeyFailsTheRestoreAndNothingIsWritten() {
-        String primary = "invalid.primary_language";
+    void aLanguageTagInAnotherFormFailsTheRestoreAndNothingIsWritten() {
+        String tag = "invalid.language_tag";
         assertEachBreaks(List.of(
-                brokenBy("ref-kinds", "k-1", "primaryLanguage", primary,
+                brokenBy("ref-kinds", "k-1", "primaryLanguage", tag,
                         changeAt("/refKinds/0", "{\"primaryLanguage\": \"JA\"}")),
-                brokenBy("people", "p-1", "primaryLanguage", primary,
+                brokenBy("people", "p-1", "names", tag,
                         changeAt("/people/0", withNames("{\"JA\": {\"name\": \"山田\"}}"))),
-                brokenBy("org-unit-versions", "v-1", "primaryLanguage", primary, changeAt("/orgUnits/0/versions/0",
+                brokenBy("org-unit-versions", "v-1", "names", tag, changeAt("/orgUnits/0/versions/0",
                         "{\"primaryLanguage\": \"en-US\", \"names\": {\"en-us\": {\"name\": \"Head office\"}}}"))));
     }
 

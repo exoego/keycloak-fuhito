@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
@@ -17,6 +18,6 @@ import net.exoego.keycloak.fuhito.domain.UserId;
  * @param externalId the ID in the system that the source names, or null to keep the IDs as they are
  * @param source the name of the system. A new person keeps it as the system that made it.
  */
-public record PersonValues(UserId userId, String primaryLanguage, Map<String, PersonName> names,
+public record PersonValues(UserId userId, Locale primaryLanguage, Map<Locale, PersonName> names,
         Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 }

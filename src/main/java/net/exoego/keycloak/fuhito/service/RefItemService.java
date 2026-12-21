@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -254,7 +255,7 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public RefItem createItem(RefKind kind, AnyRefItemCode code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, Locale primaryLanguage, Map<Locale, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes) {
         return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, Marks.NONE);
     }
@@ -272,7 +273,7 @@ public class RefItemService {
      * @return the new item
      * @throws FuhitoException when a value is bad, the code is taken, or the kind cannot have a mark
      */
-    public RefItem createItem(RefKind kind, AnyRefItemCode code, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, Locale primaryLanguage, Map<Locale, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Marks marks) {
         return createItem(Checks.requiredValue("kind", kind).kindCode(), code, primaryLanguage, names,
                 displayOrder, attributes, marks);
@@ -292,8 +293,8 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
-            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks) {
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
+            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks) {
         return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
     }
 
@@ -314,8 +315,8 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
-            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks,
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
+            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks,
             boolean active, LocalDate validFrom) {
         knownKind(kind, knownKinds);
         Checks.requiredValue("code", code);
@@ -343,7 +344,7 @@ public class RefItemService {
      * @return the changed item
      * @throws FuhitoException when the item does not exist or a value is bad
      */
-    public RefItem updateItem(RefItemId id, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem updateItem(RefItemId id, Locale primaryLanguage, Map<Locale, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Boolean active) {
         return updateItem(id, primaryLanguage, names, displayOrder, attributes, active, Marks.ofItem(requireStored(id)),
                 null);
@@ -366,7 +367,7 @@ public class RefItemService {
      * @throws FuhitoException when the item does not exist, a value is bad, the kind cannot have a mark, or a mark
      *         that cannot change is in use
      */
-    public RefItem updateItem(RefItemId id, String primaryLanguage, Map<String, RefItemName> names,
+    public RefItem updateItem(RefItemId id, Locale primaryLanguage, Map<Locale, RefItemName> names,
             Integer displayOrder, Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
         LocalDate from = validFrom;
         RefItem current = requireStored(id);
@@ -417,8 +418,7 @@ public class RefItemService {
         if (store.isInUse(id)) {
             throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id));
         }
-        attributeRules.ofRefKind(item.kind()).stream()
-                .filter(definition -> store.isInAttribute(item, definition))
+        attributeRules.ofRefKind(item.kind()).stream().filter(definition -> store.isInAttribute(item, definition))
                 .findFirst()
                 .ifPresent(definition -> {
                     throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id,
@@ -427,8 +427,8 @@ public class RefItemService {
         store.deleteById(id);
     }
 
-    private RefItem buildItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, String primaryLanguage,
-            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
+    private RefItem buildItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
+            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
         RefItemMarks.requireAllowed(kind, code, marks);
         return new RefItem(id, kind, code, RefItemName.checkedNames(primaryLanguage, names),

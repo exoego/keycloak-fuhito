@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -20,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 
 /**
@@ -224,12 +224,12 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
     }
 
     // The primary language of the cell, or else the stored one, which places the cells of the primary names.
-    String primaryLanguage(Supplier<Optional<String>> stored) {
+    String primaryLanguage(Supplier<Optional<Locale>> stored) {
         String language = textOf("primaryLanguage");
         if (language == null && CsvImportService.UNIT_NAMES.stream().anyMatch(field -> !isBlank(field))) {
-            language = stored.get().orElse(null);
+            language = stored.get().map(Locale::toLanguageTag).orElse(null);
         }
-        return language == null ? null : Checks.languageTag("primaryLanguage", language);
+        return language == null ? null : LanguageTags.ofField("primaryLanguage", language).toLanguageTag();
     }
 
     // The columns with no language set the primary names. A column like "name:en" sets the names of one
@@ -240,19 +240,14 @@ record CsvRowCells(Map<String, String> values, Map<String, String> headers, List
         Map<String, T> result = new LinkedHashMap<>();
         Set<String> removed = new HashSet<>();
         Map<String, String> others = new LinkedHashMap<>();
-        Map<String, String> texts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        if (!given.isEmpty() && primaryLanguage != null) {
-            texts.put(primaryLanguage, primaryLanguage);
-        }
         values.forEach((column, value) -> {
             int colon = column.indexOf(':');
             if (colon < 0 || value.isEmpty() || column.startsWith(CsvImportService.ATTRIBUTE_COLUMN)) {
                 return;
             }
             String field = column.substring(0, colon);
-            String language = Checks.languageTag(column, column.substring(colon + 1));
-            if (!texts.computeIfAbsent(language, text -> language).equals(language)
-                    || (language.equals(primaryLanguage) && given.contains(field))) {
+            String language = LanguageTags.ofField(column, column.substring(colon + 1)).toLanguageTag();
+            if (language.equals(primaryLanguage) && given.contains(field)) {
                 throw FuhitoException.invalidValue("invalid.duplicate_language",
                         Map.of("field", headers.get(column), "value", language));
             }

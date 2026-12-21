@@ -54,7 +54,7 @@ class RestoreChoiceCasesTest {
                         changeAt("/people/0", "{\"primaryLanguage\": null}")),
                 brokenBy("org-unit-versions", "v-1", "primaryLanguage", "invalid.language_tag",
                         changeAt("/orgUnits/0/versions/0", "{\"primaryLanguage\": \"x_y\"}")),
-                brokenBy("people", "p-1", "names.JA", "invalid.duplicate_language",
+                brokenBy("people", "p-1", "names", "invalid.language_tag",
                         changeAt("/people/0", "{\"names\": {\"ja\": {\"name\": \"山田\"}, "
                                 + "\"JA\": {\"name\": \"山田\"}}}")),
                 brokenBy("ref-item-names", "n-1", "names", "invalid.required",

@@ -33,10 +33,10 @@ public record ImportPersonRow(
                 + "of `names`, also after the merge. So a row that changes the case of the key of the primary "
                 + "language gives `primaryLanguage` too.")
         String primaryLanguage,
-        @Schema(description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A person with no "
-                + "user needs them. They merge with the stored names by language, with case ignored, and by field, "
-                + "and take the key of the row. Two keys that differ only in case, such as `ja` and `JA`, fail "
-                + "with `invalid.duplicate_language`.")
+        @Schema(description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A person with no user "
+                + "needs them. A tag is in the form that `java.util.Locale.toLanguageTag()` gives back, such as "
+                + "`en-US` and not `en-us`, or `he` and not `iw`. Another form fails with `invalid.language_tag`. "
+                + "They merge with the stored names by language and by field.")
         Map<String, PersonName> names,
         @Schema(description = "Free values of the person.")
         Map<String, Object> attributes,

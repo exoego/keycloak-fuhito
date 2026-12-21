@@ -3,9 +3,11 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -48,7 +50,7 @@ final class OrgUnitNames {
         names.byLanguage().forEach((language, name) -> {
             OrgUnitVersionNameEntity row = new OrgUnitVersionNameEntity();
             row.versionId = versionId;
-            row.language = language;
+            row.language = language.toLanguageTag();
             row.realmId = realmId.value();
             row.primary = language.equals(names.primaryLanguage());
             row.name = name.name();
@@ -78,13 +80,14 @@ final class OrgUnitNames {
     }
 
     private static Map<String, Localized<OrgUnitName>> toNames(List<OrgUnitVersionNameEntity> rows) {
-        Map<String, Map<String, OrgUnitName>> byVersion = new HashMap<>();
-        Map<String, String> primary = new HashMap<>();
+        Map<String, Map<Locale, OrgUnitName>> byVersion = new HashMap<>();
+        Map<String, Locale> primary = new HashMap<>();
         for (OrgUnitVersionNameEntity row : rows) {
             byVersion.computeIfAbsent(row.versionId, id -> new HashMap<>())
-                    .put(row.language, new OrgUnitName(row.name, row.shortName, row.phoneticName));
+                    .put(LanguageTags.ofStored(row.language),
+                    new OrgUnitName(row.name, row.shortName, row.phoneticName));
             if (row.primary) {
-                primary.put(row.versionId, row.language);
+                primary.put(row.versionId, LanguageTags.ofStored(row.language));
             }
         }
         Map<String, Localized<OrgUnitName>> result = new HashMap<>();

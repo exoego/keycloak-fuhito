@@ -37,10 +37,10 @@ public record ImportRefItemRow(
                 + "of `names`, also after the merge. So a row that changes the case of the key of the primary "
                 + "language gives `primaryLanguage` too.")
         String primaryLanguage,
-        @Schema(description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. They merge with the "
-                + "stored names of the date by language, with case ignored, and take the key of the row. `null` "
-                + "for a language removes its names. Two keys that differ only in case, such as `ja` and `JA`, "
-                + "fail with `invalid.duplicate_language`.")
+        @Schema(description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A tag is in the form that "
+                + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` and not "
+                + "`iw`. Another form fails with `invalid.language_tag`. They merge with the stored names of the date "
+                + "by language. `null` for a language removes its names.")
         Map<String, RefItemName> names,
         @Schema(description = "The position in lists.", defaultValue = "0")
         Integer displayOrder,

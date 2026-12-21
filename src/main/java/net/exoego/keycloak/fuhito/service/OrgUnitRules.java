@@ -10,11 +10,11 @@ import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
+import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -60,8 +60,7 @@ final class OrgUnitRules {
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
                 details.code(),
-                Localized.checkedValues(details.primaryLanguage(), details.names(),
-                        (field, name) -> name.checkedAt(field)),
+                OrgUnitName.checkedNames(details.primaryLanguage(), details.names()),
                 unitType == null ? null : unitType.id(),
                 idOf(details.workLocation(), current == null ? null : current.workLocationId()),
                 idOf(details.costCenter(), current == null ? null : current.costCenterId()),

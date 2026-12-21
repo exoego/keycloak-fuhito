@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -194,7 +195,7 @@ public class OrgUnitReadService {
      * @param asOf the date, or null for today
      * @return the languages
      */
-    public Set<String> otherLanguages(LocalDate asOf) {
+    public Set<Locale> otherLanguages(LocalDate asOf) {
         return store.otherLanguagesOn(dateOrToday(asOf, null));
     }
 

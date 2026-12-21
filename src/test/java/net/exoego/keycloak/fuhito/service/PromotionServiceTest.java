@@ -67,11 +67,10 @@ class PromotionServiceTest {
             refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
                     TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
-        OrgUnitId ward = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,
-                LocalDate.parse("2026-04-01"),
-                null, null, null, null)).unit().id();
-        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Committee"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId ward = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"), null,
+                null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
+                jaNames("Committee"), null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"), null,
                 TestIds.staffNumber("N-1"), TestCodes.employmentTypeCode("part-time"), TestCodes.gradeCode("g1"),

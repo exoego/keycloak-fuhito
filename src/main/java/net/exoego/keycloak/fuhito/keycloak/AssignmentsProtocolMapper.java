@@ -164,12 +164,11 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         boolean status = Boolean.parseBoolean(mappingModel.getConfig().get(INCLUDE_STATUS));
         String name = claimName(mappingModel);
         Locale locale = session.getContext().resolveLocale(userSession.getUser());
-        String language = locale == null ? null : locale.toLanguageTag();
         try {
             // An error of the database rolls its transaction back. In the one of the login, the client would get a
             // token whose session is not stored.
             var claim = KeycloakModelUtils.runJobInTransactionWithResult(session.getKeycloakSessionFactory(),
-                    own -> claimEntries(own, userSession, language, staffNumber, status));
+                    own -> claimEntries(own, userSession, locale, staffNumber, status));
             int bytes = Unchecked.runIo(() -> JsonSerialization.writeValueAsBytes(claim)).length;
             if (bytes > maxBytes) {
                 LOG.warnf("A token of the user with the ID %s has no claim %s, because it would have %d bytes and the"
@@ -201,7 +200,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
     }
 
     private static List<Map<String, Object>> claimEntries(KeycloakSession own, UserSessionModel userSession,
-            String language, boolean staffNumber, boolean status) {
+            Locale language, boolean staffNumber, boolean status) {
         EntityManager em = own.getProvider(JpaConnectionProvider.class).getEntityManager();
         RealmId realmId = new RealmId(userSession.getRealm().getId());
         var orgUnits = new JpaOrgUnitStore(em, realmId);
@@ -213,7 +212,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
                 .toList();
     }
 
-    private static Map<String, Object> claimEntry(Member member, String language, boolean staffNumber,
+    private static Map<String, Object> claimEntry(Member member, Locale language, boolean staffNumber,
             boolean status) {
         Map<String, Object> entry = new LinkedHashMap<>();
         var row = member.assignment();

@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
@@ -9,6 +10,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
@@ -65,9 +67,9 @@ public record OrgUnitRepresentation(
                 maxLength = 64)
         String primaryLanguage,
         @Schema(
-                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A write stores each tag "
-                        + "as sent, such as `en-us`, and a read gives it so. Two keys that differ only in case, such "
-                        + "as `ja` and `JA`, fail with `invalid.duplicate_language`.")
+                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A tag is in the form that "
+                        + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` "
+                        + "and not `iw`. Another form fails with 400 and `invalid.language_tag`.")
         Map<String, OrgUnitName> names,
         @Schema(description = "The code of the unit type.")
         String unitType,
@@ -187,14 +189,15 @@ public record OrgUnitRepresentation(
     static final List<String> READ_ONLY = List.of("id", "name", "shortName", "phoneticName", "legalEntity",
             "lateral", "rollup", "validTo", "externalIds", "keycloakOrganizationId", "timeZone", "dayStart");
 
-    static OrgUnitRepresentation ofState(OrgUnitState state, ExternalIdLists ids, String language) {
+    static OrgUnitRepresentation ofState(OrgUnitState state, ExternalIdLists ids, Locale language) {
         var unit = state.unit();
         var version = state.version();
         var period = version.period();
         var places = state.places();
         OrgUnitName read = version.names().valueIn(language);
         return new OrgUnitRepresentation(unit.id(), unit.version(), OrgUnitCode.textOf(version.code()), read.name(),
-                read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
+                read.shortName(), read.phoneticName(), LanguageTags.textOf(version.names().primaryLanguage()),
+                LanguageTags.keysAsText(version.names().byLanguage()),
                 RefItemCode.textOf(state.unitType()), RefItemCode.textOf(places.workLocation()),
                 RefItemCode.textOf(places.costCenter()),
                 RefItemCode.textOf(places.effectiveWorkLocation()),
@@ -208,14 +211,18 @@ public record OrgUnitRepresentation(
     }
 
     OrgUnitChange toChange() {
-        return new OrgUnitChange(validFrom, OrgUnitCode.ofOptionalField("code", code), primaryLanguage, names,
+        return new OrgUnitChange(validFrom, OrgUnitCode.ofOptionalField("code", code),
+                LanguageTags.ofOptionalField("primaryLanguage", primaryLanguage),
+                LanguageTags.keysOfField("names", names),
                 CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), displayOrder, attributes);
     }
 
     NewOrgUnit toNewOrgUnit() {
-        return new NewOrgUnit(OrgUnitCode.ofOptionalField("code", code), primaryLanguage, names,
+        return new NewOrgUnit(OrgUnitCode.ofOptionalField("code", code),
+                LanguageTags.ofOptionalField("primaryLanguage", primaryLanguage),
+                LanguageTags.keysOfField("names", names),
                 CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), parentId, validFrom, displayOrder,

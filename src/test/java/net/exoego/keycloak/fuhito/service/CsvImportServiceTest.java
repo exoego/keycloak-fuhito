@@ -142,8 +142,8 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(result));
         assertEquals(new Counts(2, 0, 0), result.report().countsByList().get("refItems"));
         RefItem nurse = refItems.findByCode(TestCodes.occupationCode("nurse")).orElseThrow();
-        assertEquals(new Localized<>("ja", Map.of("ja", new RefItemName("看護師"), "en", new RefItemName("Nurse"))),
-                nurse.names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new RefItemName("看護師"),
+                TestIds.languageOf("en"), new RefItemName("Nurse"))), nurse.names());
         assertEquals(2, nurse.displayOrder());
         assertFalse(refItems.findByCode(TestCodes.occupationCode("old")).orElseThrow().active());
     }
@@ -180,7 +180,7 @@ class CsvImportServiceTest {
         RefItem item = refItems.findByCode(TestCodes.jobTitleCode("chief")).orElseThrow();
         assertEquals(List.of("null 主任 Chief", "2027-04-01 主任 Senior Chief"), refItems.namesOf(item.id()).stream()
                 .map(n -> n.validFrom() + " " + n.names().primaryValue().name() + " "
-                        + n.names().byLanguage().get("en").name())
+                        + n.names().byLanguage().get(TestIds.languageOf("en")).name())
                 .toList());
     }
 
@@ -196,7 +196,7 @@ class CsvImportServiceTest {
                 "externalId,name,name:en\nC,主任,#CLEAR\n");
 
         assertEquals(List.of(), errorsOf(result));
-        assertEquals(Localized.ofLanguage("ja", new RefItemName("主任")),
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new RefItemName("主任")),
                 refItems.findByCode(TestCodes.jobTitleCode("chief")).orElseThrow().names());
     }
 
@@ -204,13 +204,13 @@ class CsvImportServiceTest {
     void aBlankCellKeepsTheStoredValueAndClearRemovesIt() {
         createItem(RefKind.UNIT_TYPE, "ward");
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), """
-                外部ID,主言語,名称,略称,よみがな,名称:EN,略称:EN,組織種別,親の外部ID,表示順
+                外部ID,主言語,名称,略称,よみがな,名称:en,略称:en,組織種別,親の外部ID,表示順
                 H,ja,X病院,X,えっくす,X Hospital,,,,1
-                W,JA,1病棟,1病,いちびょうとう,Ward 1,W1,ward,H,5
+                W,ja,1病棟,1病,いちびょうとう,Ward 1,W1,ward,H,5
                 """);
 
         CsvImportService.Result result = loadCsv("orgUnits", LocalDate.parse("2027-04-01"), """
-                externalId,name,name:en,name:zh-hant,shortName,phoneticName:en,unitType,parentExternalId,displayOrder
+                externalId,name,name:en,name:zh-Hant,shortName,phoneticName:en,unitType,parentExternalId,displayOrder
                 W,東病棟,,東病房,#CLEAR,ward one,#CLEAR,,
                 H,,,,,,,,
                 """);
@@ -218,10 +218,9 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(result));
         assertEquals(new Counts(0, 1, 1), result.report().countsByList().get("orgUnits"));
         OrgUnitState ward = unitOn("W", LocalDate.parse("2027-04-01"));
-        // A column matches a stored tag in any case, and the names take the tag of the column.
-        assertEquals(new Localized<>("JA", Map.of("JA", new OrgUnitName("東病棟", null, "いちびょうとう"),
-                "en", new OrgUnitName("Ward 1", "W1", "ward one"), "zh-hant", new OrgUnitName("東病房", null, null))),
-                ward.version().names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new OrgUnitName("東病棟",
+                null, "いちびょうとう"), TestIds.languageOf("en"), new OrgUnitName("Ward 1", "W1", "ward one"),
+                TestIds.languageOf("zh-Hant"), new OrgUnitName("東病房", null, null))), ward.version().names());
         assertNull(ward.unitType());
         assertEquals(unitOn("H", LocalDate.parse("2027-04-01")).unit().id(), ward.parentId());
         assertEquals(5, ward.version().displayOrder());
@@ -230,15 +229,15 @@ class CsvImportServiceTest {
         // Clearing the parent makes the unit a root. Clearing the name of a language removes that language.
         loadCsv("orgUnits", LocalDate.parse("2028-04-01"), "外部ID,親の外部ID,名称:en,よみがな:zh-Hant\nW,#CLEAR,#CLEAR,#CLEAR\n");
         assertNull(unitOn("W", LocalDate.parse("2028-04-01")).parentId());
-        assertEquals(new Localized<>("JA", Map.of("JA", new OrgUnitName("東病棟", null, "いちびょうとう"),
-                "zh-Hant", new OrgUnitName("東病房", null, null))), unitOn("W",
-                LocalDate.parse("2028-04-01")).version().names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new OrgUnitName("東病棟",
+                null, "いちびょうとう"), TestIds.languageOf("zh-Hant"), new OrgUnitName("東病房", null, null))),
+                unitOn("W", LocalDate.parse("2028-04-01")).version().names());
 
         // The columns with no language set the names of the primary language.
         loadCsv("orgUnits", LocalDate.parse("2029-04-01"), "外部ID,主言語,名称\nW,zh-Hant,東翼病房\n");
-        assertEquals(new Localized<>("zh-Hant", Map.of("JA", new OrgUnitName("東病棟", null, "いちびょうとう"),
-                "zh-Hant", new OrgUnitName("東翼病房", null, null))), unitOn("W",
-                LocalDate.parse("2029-04-01")).version().names());
+        assertEquals(new Localized<>(TestIds.languageOf("zh-Hant"), Map.of(TestIds.languageOf("ja"),
+                new OrgUnitName("東病棟", null, "いちびょうとう"), TestIds.languageOf("zh-Hant"), new OrgUnitName("東翼病房", null,
+                null))), unitOn("W", LocalDate.parse("2029-04-01")).version().names());
 
         assertEquals(List.of("line 2 row 0 invalid.language_tag", "line 3 row 1 invalid.language_tag"),
                 errorsOf(loadCsv("orgUnits", LocalDate.parse("2030-04-01"), "外部ID,主言語,名称:x_y\nW,ja,West\nH,x_y,\n")));
@@ -253,21 +252,20 @@ class CsvImportServiceTest {
                 """);
         Localized<OrgUnitName> stored = unitOn("U", LocalDate.parse("2026-04-01")).version().names();
 
-        // A stored unit keeps its primary language when the cell is blank. A column with the primary language in
-        // another case fails too.
+        // A stored unit keeps its primary language when the cell is blank.
         CsvImportService.Result twice = loadCsv("orgUnits", LocalDate.parse("2027-04-01"), """
-                外部ID,主言語,名称,略称,よみがな,名称:JA,略称:ja,よみがな:ja
+                外部ID,主言語,名称,略称,よみがな,名称:ja,略称:ja,よみがな:ja
                 U,,販売部,,,営業部,,
                 V,,,経理,,,経理課,
                 N1,ja,人事部,#CLEAR,,,人事,
-                N2,JA,総務部,,#CLEAR,,,#CLEAR
+                N2,ja,総務部,,#CLEAR,,,#CLEAR
                 """);
         CsvImportService.Result inTheRow = loadCsv("orgUnits", LocalDate.parse("2027-04-01"),
                 "externalId,primaryLanguage,name,name:en\nU,en,Sales,Sales Division\n");
 
         assertEquals(List.of("line 2 row 0 invalid.duplicate_language", "line 3 row 1 invalid.duplicate_language",
                 "line 4 row 2 invalid.duplicate_language", "line 5 row 3 invalid.duplicate_language"), errorsOf(twice));
-        assertEquals(List.of(Map.of("field", "名称:JA", "value", "JA"), Map.of("field", "略称:ja", "value", "ja"),
+        assertEquals(List.of(Map.of("field", "名称:ja", "value", "ja"), Map.of("field", "略称:ja", "value", "ja"),
                 Map.of("field", "略称:ja", "value", "ja"), Map.of("field", "よみがな:ja", "value", "ja")),
                 twice.errors().stream().map(e -> e.error().messageParams()).toList());
         assertEquals(List.of("line 2 row 0 invalid.duplicate_language"), errorsOf(inTheRow));
@@ -281,9 +279,9 @@ class CsvImportServiceTest {
                 U,,#CLEAR,,販売部,,#CLEAR
                 V,経理部,,,,経理課,
                 """)));
-        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("販売部", null, null)),
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new OrgUnitName("販売部", null, null)),
                 unitOn("U", LocalDate.parse("2027-04-01")).version().names());
-        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("経理部", "経理課", "けいり")),
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new OrgUnitName("経理部", "経理課", "けいり")),
                 unitOn("V", LocalDate.parse("2027-04-01")).version().names());
         assertEquals(stored, unitOn("U", LocalDate.parse("2026-04-01")).version().names());
     }
@@ -322,54 +320,45 @@ class CsvImportServiceTest {
 
         // #CLEAR of a language alone removes it, and a name alone sets it. Other languages may do either.
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2027-04-01"), """
-                externalId,shortName,name:en,shortName:en,phoneticName:en,name:zh-Hant,shortName:zh-hant
+                externalId,shortName,name:en,shortName:en,phoneticName:en,name:zh-Hant,shortName:zh-Hant
                 U,営業課,#CLEAR,,,,營業
                 """)));
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2027-04-01"), """
                 externalId,phoneticName,name:en,phoneticName:en
                 P,やまだ たろう,#CLEAR,
                 """)));
-        assertEquals(new Localized<>("ja", Map.of("ja", new OrgUnitName("営業部", "営業課", null),
-                "zh-hant", new OrgUnitName("營業部", "營業", null))), unitOn("U",
-                LocalDate.parse("2027-04-01")).version().names());
-        assertEquals(Localized.ofLanguage("ja", new PersonName("山田", "やまだ たろう")),
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new OrgUnitName("営業部",
+                "営業課", null), TestIds.languageOf("zh-Hant"), new OrgUnitName("營業部", "營業", null))),
+                unitOn("U", LocalDate.parse("2027-04-01")).version().names());
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new PersonName("山田", "やまだ たろう")),
                 personStore.findById(person).orElseThrow().names());
     }
 
     // The columns with no language have the text of primaryLanguage, which may be the stored one.
     @Test
-    void aRowWithOneLanguageInTwoTextsFails() {
+    void aTagInAnotherFormThanTheOneThatJavaGivesBackFails() {
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "externalId,primaryLanguage,name\nU,ja,営業部\n");
 
-        assertEquals("invalid.duplicate_language name:JA JA",
-                rowError("orgUnits", "外部ID,名称:ja,name:JA\nU,営業,販売\n"));
-        assertEquals("invalid.duplicate_language shortName:ja ja",
-                rowError("orgUnits", "externalId,name:JA,shortName:ja\nU,営業,販売\n"));
-        assertEquals("invalid.duplicate_language shortName:JA JA",
-                rowError("orgUnits", "externalId,name,shortName:JA\nU,営業部,営業\n"));
-        assertEquals("invalid.duplicate_language 略称:EN EN",
-                rowError("orgUnits", "外部ID,主言語,名称,略称:EN\nU,en,Sales,S\n"));
-        assertEquals("invalid.duplicate_language phoneticName:en-US en-US",
-                rowError("people", """
-                        externalId,primaryLanguage,name,phoneticName:en-us,name:en-us,phoneticName:en-US
-                        P,ja,山田,x,y,z
-                        """));
-        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("営業部", null, null)), unitOn("U",
-                LocalDate.parse("2027-04-01")).version()
-                .names());
+        assertEquals("invalid.language_tag name:JA JA", rowError("orgUnits", "外部ID,名称:ja,name:JA\nU,営業,販売\n"));
+        assertEquals("invalid.language_tag shortName:EN EN", rowError("orgUnits", "外部ID,主言語,名称,略称:EN\nU,en,Sales,S\n"));
+        assertEquals("invalid.language_tag phoneticName:en-us en-us",
+                rowError("people", "externalId,primaryLanguage,name,phoneticName:en-us\nP,ja,山田,x\n"));
+        assertEquals("invalid.language_tag primaryLanguage JA",
+                rowError("orgUnits", "externalId,primaryLanguage,name\nU,JA,販売部\n"));
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new OrgUnitName("営業部", null, null)), unitOn("U",
+                LocalDate.parse("2027-04-01")).version().names());
 
         // Each row fills the columns of one text.
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2027-04-01"), """
-                externalId,primaryLanguage,name,name:ja,name:JA,shortName:ja
-                U,,,,,営業
-                V,en,Planning,,企画部,
+                externalId,primaryLanguage,name,name:ja,shortName:ja
+                U,,,,営業
+                V,en,Planning,企画部,
                 """)));
-        assertEquals(Localized.ofLanguage("ja", new OrgUnitName("営業部", "営業", null)), unitOn("U",
-                LocalDate.parse("2027-04-01")).version()
-                .names());
-        assertEquals(new Localized<>("en", Map.of("en", new OrgUnitName("Planning", null, null),
-                "JA", new OrgUnitName("企画部", null, null))), unitOn("V",
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new OrgUnitName("営業部", "営業", null)), unitOn("U",
                 LocalDate.parse("2027-04-01")).version().names());
+        assertEquals(new Localized<>(TestIds.languageOf("en"), Map.of(TestIds.languageOf("en"),
+                new OrgUnitName("Planning", null, null), TestIds.languageOf("ja"), new OrgUnitName("企画部", null, null))),
+                unitOn("V", LocalDate.parse("2027-04-01")).version().names());
     }
 
     // The error of the only row of a file on 2027-04-01, with its field and value.
@@ -442,12 +431,13 @@ class CsvImportServiceTest {
 
     @Test
     void aBlankParentKeepsAParentThatHasNoExternalIdOfTheSource() {
-        OrgUnitId hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Hospital"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Hospital"),
+                null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
-        OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Clinic"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, externalId("X"), sourceSystem("hr"))).unit().id();
-        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Not the parent"), null, null,
+        OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Clinic"),
+                null, null, LocalDate.parse("2026-04-01"), null, null, externalId("X"),
+                sourceSystem("hr"))).unit().id();
+        orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Not the parent"), null, null,
                 LocalDate.parse("2026-04-01"),
                 null, null, externalId("X"), sourceSystem("sheet")));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
@@ -581,9 +571,8 @@ class CsvImportServiceTest {
         new AttributeDefinitionService(definitions, values,
                 refItems).createDefinition(AttributeDefinition.Target.ORG_UNIT, "open",
                 AttributeDefinition.Type.BOOLEAN, null, null, null, null);
-        orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("1病棟"), null, null, LocalDate.parse("2026-04-01"),
-                null,
-                Map.of("note", "kept"), externalId("W"), sourceSystem("import")));
+        orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("1病棟"), null, null,
+                LocalDate.parse("2026-04-01"), null, Map.of("note", "kept"), externalId("W"), sourceSystem("import")));
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
                 外部ID,attributes.beds,attributes.open
@@ -749,8 +738,8 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"), "外部ID,よみがな\nP1,やまだ\n")));
 
         var person = personStore.findById(storedPersonId("import", "P1")).orElseThrow();
-        assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
-                "en", new PersonName("Hanako Yamada", null))), person.names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new PersonName("山田 花子",
+                "やまだ"), TestIds.languageOf("en"), new PersonName("Hanako Yamada", null))), person.names());
         assertEquals(person.id(),
                 periodOfServiceStore.findById(storedPeriodOfServiceId("import", "E1"))
                         .orElseThrow().personId());
@@ -761,8 +750,8 @@ class CsvImportServiceTest {
         // A column of a language sets the names of that language. #CLEAR in its name removes the language.
         assertEquals(List.of(), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
                 "外部ID,名称:en,名称:zh-Hant,よみがな:zh-Hant\nP1,#CLEAR,山田花子,shān tián\n")));
-        assertEquals(new Localized<>("ja", Map.of("ja", new PersonName("山田 花子", "やまだ"),
-                "zh-Hant", new PersonName("山田花子", "shān tián"))),
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new PersonName("山田 花子",
+                "やまだ"), TestIds.languageOf("zh-Hant"), new PersonName("山田花子", "shān tián"))),
                 personStore.findById(person.id()).orElseThrow().names());
         // The names of a new person need the primary language.
         assertEquals(List.of("line 2 row 0 invalid.required"), errorsOf(loadCsv("people", LocalDate.parse("2026-04-01"),
@@ -784,7 +773,7 @@ class CsvImportServiceTest {
         assertEquals(new Counts(0, 1, 0), result.report().countsByList().get("people"));
         var renamed = personStore.findById(person).orElseThrow();
         // A blank cell keeps what is stored, also for a row of another system.
-        assertEquals(Localized.ofLanguage("ja", new PersonName("山田 華子", "やまだ")), renamed.names());
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("ja"), new PersonName("山田 華子", "やまだ")), renamed.names());
         assertEquals(sourceSystem("import"), renamed.source());
     }
 

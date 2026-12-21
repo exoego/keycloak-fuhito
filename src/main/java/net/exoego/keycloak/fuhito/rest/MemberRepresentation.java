@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.rest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
@@ -115,18 +116,18 @@ public record MemberRepresentation(
             @Schema(description = "The name of the org unit on the date, in the language of the request.")
             String name) {
 
-        static PathEntry ofState(OrgUnitState state, String language) {
+        static PathEntry ofState(OrgUnitState state, Locale language) {
             return new PathEntry(state.unit().id().value(), state.version().names().valueIn(language).name());
         }
     }
 
     // The assignments that end on the start of every member of a list are read with one query.
-    static List<MemberRepresentation> ofMembers(List<Member> members, String language, MembershipService membership) {
+    static List<MemberRepresentation> ofMembers(List<Member> members, Locale language, MembershipService membership) {
         Map<AssignmentId, List<Assignment>> endedOnStart = membership.endedOnStart(members);
         return members.stream().map(member -> ofMember(member, language, endedOnStart)).toList();
     }
 
-    private static MemberRepresentation ofMember(Member member, String language,
+    private static MemberRepresentation ofMember(Member member, Locale language,
             Map<AssignmentId, List<Assignment>> endedOnStart) {
         var row = member.assignment();
         var terms = member.terms();

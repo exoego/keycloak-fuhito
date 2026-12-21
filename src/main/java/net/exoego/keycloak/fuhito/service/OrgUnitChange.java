@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
@@ -23,8 +24,8 @@ import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
  * @param displayOrder the position among siblings, or null for 0
  * @param attributes free values, or null
  */
-public record OrgUnitChange(LocalDate validFrom, OrgUnitCode code, String primaryLanguage, Map<String,
-        OrgUnitName> names, UnitTypeCode unitType, WorkLocationCode workLocation, CostCenterCode costCenter,
+public record OrgUnitChange(LocalDate validFrom, OrgUnitCode code, Locale primaryLanguage,
+        Map<Locale, OrgUnitName> names, UnitTypeCode unitType, WorkLocationCode workLocation, CostCenterCode costCenter,
         Integer displayOrder, Map<String, Object> attributes) {
 
     /**
@@ -38,7 +39,7 @@ public record OrgUnitChange(LocalDate validFrom, OrgUnitCode code, String primar
      * @param displayOrder the position among siblings, or null for 0
      * @param attributes free values, or null
      */
-    public OrgUnitChange(LocalDate validFrom, OrgUnitCode code, String primaryLanguage, Map<String, OrgUnitName> names,
+    public OrgUnitChange(LocalDate validFrom, OrgUnitCode code, Locale primaryLanguage, Map<Locale, OrgUnitName> names,
             UnitTypeCode unitType, Integer displayOrder, Map<String, Object> attributes) {
         this(validFrom, code, primaryLanguage, names, unitType, null, null, displayOrder, attributes);
     }

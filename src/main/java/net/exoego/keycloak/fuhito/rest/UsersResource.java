@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import jakarta.ws.rs.DELETE;
@@ -308,7 +309,7 @@ public class UsersResource {
             @QueryParam("includePath") boolean includePath) {
         UserId userId = new UserId(userText);
         context.requireRead();
-        String language = context.nameLanguage();
+        Locale language = context.nameLanguage();
         return Calls.runOperation(context,
                 () -> MemberRepresentation.ofMembers(membership.assignmentsOf(userId, asOf, includePath), language,
                         membership));

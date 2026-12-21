@@ -21,8 +21,8 @@ class RefItemInAttributesTest {
     private final RefItemService service = new RefItemService(store, definitions, kind -> true);
 
     private RefItem createItem(String kind, String code) {
-        return service.createItem(TestIds.refKindCode(kind), TestIds.anyRefItemCode(code), "en", englishNames(code),
-                null, null, RefItemService.Marks.NONE);
+        return service.createItem(TestIds.refKindCode(kind), TestIds.anyRefItemCode(code), TestIds.languageOf("en"),
+                englishNames(code), null, null, RefItemService.Marks.NONE);
     }
 
     @Test

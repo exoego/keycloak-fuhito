@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.domain;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ class RefItemPeriodTest {
     }
 
     private static Localized<RefItemName> englishName(String name) {
-        return Localized.ofLanguage("en", new RefItemName(name));
+        return Localized.ofLanguage(Locale.forLanguageTag("en"), new RefItemName(name));
     }
 
     private static RefItemPeriod periodNamed(LocalDate from, LocalDate to, String name) {
@@ -60,8 +61,9 @@ class RefItemPeriodTest {
     @Test
     void changesTheEndOrTheNamesAndKeepsTheRest() {
         RefItemPeriod period = periodNamed(APRIL, null, "a");
-        Localized<RefItemName> renamed = new Localized<>("ja", Map.of("ja", new RefItemName("部長"),
-                "en", new RefItemName("Manager")));
+        Localized<RefItemName> renamed = new Localized<>(Locale.forLanguageTag("ja"),
+                Map.of(Locale.forLanguageTag("ja"), new RefItemName("部長"), Locale.forLanguageTag("en"),
+                new RefItemName("Manager")));
 
         assertEquals(new RefItemPeriod(periodId("a"), ITEM, APRIL, OCTOBER, englishName("a")),
                 period.endingAt(OCTOBER));
@@ -83,13 +85,14 @@ class RefItemPeriodTest {
     void anItemTakesTheNamesAndTheirDates() {
         RefItem item = new RefItem(ITEM, RefKind.JOB_TITLE, new AnyRefItemCode("chief"), englishName("Chief"), 0,
                 Map.of(), true);
-        Localized<RefItemName> head = new Localized<>("ja", Map.of("ja", new RefItemName("部長"),
-                "en", new RefItemName("Head")));
+        Localized<RefItemName> head = new Localized<>(Locale.forLanguageTag("ja"),
+                Map.of(Locale.forLanguageTag("ja"), new RefItemName("部長"), Locale.forLanguageTag("en"),
+                new RefItemName("Head")));
 
         RefItem renamed = item.withNames(new RefItemPeriod(periodId("n"), ITEM, APRIL, OCTOBER, head));
 
         assertEquals(head, renamed.names());
-        assertEquals("Head", renamed.names().valueIn("en").name());
+        assertEquals("Head", renamed.names().valueIn(Locale.forLanguageTag("en")).name());
         assertEquals(APRIL, renamed.validFrom());
         assertEquals(OCTOBER, renamed.validTo());
         assertEquals(new AnyRefItemCode("chief"), renamed.code());

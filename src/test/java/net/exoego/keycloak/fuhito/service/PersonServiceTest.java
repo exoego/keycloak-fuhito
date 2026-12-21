@@ -67,11 +67,12 @@ class PersonServiceTest {
 
     private static PersonValues linkedPerson(String userId, String name) {
         return name == null ? new PersonValues(userId(userId), null, null, null, null, null)
-                : new PersonValues(userId(userId), "ja", japaneseNames(name), null, null, null);
+                : new PersonValues(userId(userId), TestIds.languageOf("ja"), japaneseNames(name), null, null, null);
     }
 
     private static PersonValues withIds(String name, String externalId, String source) {
-        return new PersonValues(null, "ja", japaneseNames(name), null, externalId(externalId), sourceSystem(source));
+        return new PersonValues(null, TestIds.languageOf("ja"), japaneseNames(name), null, externalId(externalId),
+                sourceSystem(source));
     }
 
     private FuhitoException failureOf(Runnable call) {
@@ -80,21 +81,23 @@ class PersonServiceTest {
 
     @Test
     void createsAPersonWithNoUserAndEveryValue() {
-        PersonView view = service.createPerson(new PersonValues(null, "JA", Map.of("JA",
-                new PersonName("山田 太郎", "やまだ たろう"), "en", new PersonName("Taro Yamada", null)),
+        PersonView view = service.createPerson(new PersonValues(null, TestIds.languageOf("ja"),
+                Map.of(TestIds.languageOf("ja"), new PersonName("山田 太郎", "やまだ たろう"), TestIds.languageOf("en"),
+                        new PersonName("Taro Yamada", null)),
                 Map.of("派遣元", "A社"), externalId("P-1"), sourceSystem("hr")));
 
         Person person = view.person();
         assertEquals(36, person.id().value().length());
         assertNull(person.userId());
-        assertEquals(new Localized<>("JA", Map.of("JA", new PersonName("山田 太郎", "やまだ たろう"), "en",
-                new PersonName("Taro Yamada", null))), person.names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"),
+                new PersonName("山田 太郎", "やまだ たろう"), TestIds.languageOf("en"), new PersonName("Taro Yamada", null))),
+                person.names());
         assertEquals(Map.of("派遣元", "A社"), person.attributes());
         assertEquals(Optional.of(person.id().value()),
                 externalIds.idOf(ExternalIdRow.ResourceKind.PERSON, "hr", "P-1"));
         assertEquals(sourceSystem("hr"), person.source());
         assertEquals(new PersonName("山田 太郎", "やまだ たろう"), view.namesFor(null));
-        assertEquals(new PersonName("Taro Yamada", null), view.namesFor("en-US"));
+        assertEquals(new PersonName("Taro Yamada", null), view.namesFor(TestIds.languageOf("en-US")));
         assertEquals(NameSource.RECORD, view.nameSource());
         assertEquals(view, service.getPerson(person.id()));
     }
@@ -104,7 +107,7 @@ class PersonServiceTest {
         PersonView view = service.createPerson(linkedPerson("taro", null));
 
         assertNull(view.person().names());
-        assertEquals(new PersonName("Taro Yamada", null), view.namesFor("ja"));
+        assertEquals(new PersonName("Taro Yamada", null), view.namesFor(TestIds.languageOf("ja")));
         assertEquals(NameSource.KEYCLOAK, view.nameSource());
         assertEquals(Map.of(), view.person().attributes());
         // A request with no languages has no names either.
@@ -116,7 +119,7 @@ class PersonServiceTest {
     void theNameOfTheRecordWinsOverTheNameOfKeycloak() {
         PersonView view = service.createPerson(linkedPerson("taro", "山田 太郎"));
 
-        assertEquals("山田 太郎", view.namesFor("en").name());
+        assertEquals("山田 太郎", view.namesFor(TestIds.languageOf("en")).name());
         assertEquals(NameSource.RECORD, view.nameSource());
     }
 
@@ -130,16 +133,18 @@ class PersonServiceTest {
 
     @Test
     void replacesTheNamesAndTheLinkAndAddsTheIdOfAnotherSystem() {
-        PersonId id = service.createPerson(new PersonValues(null, "ja", japaneseNames("山田 太郎"), Map.of("a", 1),
-                externalId("P-1"), sourceSystem("hr")))
+        PersonId id = service.createPerson(new PersonValues(null, TestIds.languageOf("ja"), japaneseNames("山田 太郎"),
+                Map.of("a", 1), externalId("P-1"), sourceSystem("hr")))
                 .person().id();
 
         // The person gets an account later.
-        PersonView changed = service.replacePerson(id, new PersonValues(userId("taro"), "en",
-                Map.of("en", new PersonName("Taro", "やまだ")), null, externalId("E-9"), sourceSystem("payroll"))).view();
+        PersonView changed = service.replacePerson(id, new PersonValues(userId("taro"), TestIds.languageOf("en"),
+                Map.of(TestIds.languageOf("en"), new PersonName("Taro", "やまだ")), null, externalId("E-9"),
+                sourceSystem("payroll"))).view();
 
         assertEquals(userId("taro"), changed.person().userId());
-        assertEquals(Localized.ofLanguage("en", new PersonName("Taro", "やまだ")), changed.person().names());
+        assertEquals(Localized.ofLanguage(TestIds.languageOf("en"), new PersonName("Taro", "やまだ")),
+                changed.person().names());
         assertEquals(NameSource.RECORD, changed.nameSource());
         assertEquals(Map.of(), changed.person().attributes());
         assertEquals(Optional.of(id.value()), externalIds.idOf(ExternalIdRow.ResourceKind.PERSON, "hr", "P-1"));
@@ -264,16 +269,16 @@ class PersonServiceTest {
         assertEquals("person.user_taken",
                 failureOf(() -> service.replacePerson(other, linkedPerson("taro", "X"))).errorCode());
         assertEquals("external_id.taken", failureOf(() -> service.createPerson(withIds("X", "P-1", "hr"))).errorCode());
-        assertEquals("invalid.language_tag", failureOf(() -> service.createPerson(new PersonValues(null, "ja",
-                Map.of("ja", new PersonName("X", null), "not a tag", new PersonName("X", null)), null, null,
-                null))).errorCode());
         assertEquals("invalid.required", failureOf(() -> service.createPerson(new PersonValues(null, null,
                 japaneseNames("X"), null, null, null))).errorCode());
         assertEquals("invalid.primary_language",
                 failureOf(() -> service.createPerson(
-                        new PersonValues(userId("hanako"), "en", Map.of(), null, null, null))).errorCode());
-        assertEquals("invalid.name", failureOf(() -> service.createPerson(new PersonValues(null, "ja",
-                Map.of("ja", new PersonName("X", "x".repeat(256))), null, null, null))).errorCode());
+                        new PersonValues(userId("hanako"), TestIds.languageOf("en"), Map.of(), null, null,
+                        null))).errorCode());
+        assertEquals("invalid.name",
+                failureOf(() -> service.createPerson(new PersonValues(null, TestIds.languageOf("ja"),
+                Map.of(TestIds.languageOf("ja"), new PersonName("X", "x".repeat(256))), null, null,
+                null))).errorCode());
         assertEquals("person.not_found",
                 failureOf(() -> service.replacePerson(personId("nope"), namedPerson("X"))).errorCode());
     }
@@ -324,7 +329,7 @@ class PersonServiceTest {
         assertEquals(Optional.empty(),
                 externalIds.findByExternalId(ExternalIdRow.ResourceKind.PERSON, sourceSystem("payroll"),
                 externalId("X-9")));
-        assertEquals("山田 太郎", service.getPerson(id).person().names().byLanguage().get("ja").name());
+        assertEquals("山田 太郎", service.getPerson(id).person().names().byLanguage().get(TestIds.languageOf("ja")).name());
     }
 
     @Test

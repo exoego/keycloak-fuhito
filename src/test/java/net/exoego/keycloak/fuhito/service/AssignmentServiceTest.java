@@ -79,9 +79,8 @@ class AssignmentServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
-                LocalDate.parse("2026-04-01"),
-                null, null, null, null)).unit().id();
+        return orgUnitService.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null,
+                parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }
 
     private RefItem createItem(RefKind kind, String code, boolean active) {
@@ -192,8 +191,8 @@ class AssignmentServiceTest {
         AssignmentId old = service.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), LocalDate.parse("2030-04-01"), null, null, null, null, null, null, null,
                 null, null, null, null)).view().assignmentId();
-        OrgUnitId late = orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Late"), null, null,
-                LocalDate.parse("2029-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId late = orgUnitService.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Late"),
+                null, null, LocalDate.parse("2029-04-01"), null, null, null, null)).unit().id();
 
         assertEquals("assignment.same_org_unit", assertThrows(FuhitoException.class,
                 () -> service.moveAssignment(old, new MoveRequest(ward, LocalDate.parse("2027-04-01"), null, null,
@@ -316,8 +315,8 @@ class AssignmentServiceTest {
 
     @Test
     void rejectsAnOrgUnitThatDoesNotCoverThePeriod() {
-        OrgUnitId later = orgUnitService.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
-                LocalDate.parse("2027-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId later = orgUnitService.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Later"),
+                null, null, LocalDate.parse("2027-04-01"), null, null, null, null)).unit().id();
         OrgUnitId ending = createUnit("Ending", null);
         orgUnitService.endOrgUnit(ending, LocalDate.parse("2027-04-01"));
 
@@ -830,7 +829,8 @@ class AssignmentServiceTest {
     }
 
     private void giveUnit(OrgUnitId id, String name, LocalDate validFrom, String workLocation, String costCenter) {
-        orgUnitService.changeDetails(id, new OrgUnitChange(validFrom, null, "ja", jaNames(name), null,
+        orgUnitService.changeDetails(id,
+                new OrgUnitChange(validFrom, null, TestIds.languageOf("ja"), jaNames(name), null,
                 TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter), null, null));
     }
 

@@ -2,8 +2,10 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -48,10 +50,10 @@ public record RefItemRepresentation(
                 + "`names`.", maxLength = 64)
         String primaryLanguage,
         @Schema(
-                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A read gives the names "
-                        + "of its date. A write stores each tag as sent, such as `en-us`, and a read gives it so. Two "
-                        + "keys that differ only in case, such as `ja` and `JA`, fail with "
-                        + "`invalid.duplicate_language`.")
+                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A read gives the names of "
+                        + "its date. A tag is in the form that `java.util.Locale.toLanguageTag()` gives back, such as "
+                        + "`en-US` and not `en-us`, or `he` and not `iw`. Another form fails with 400 and "
+                        + "`invalid.language_tag`.")
         Map<String, RefItemName> names,
         @Schema(description = "The position in lists, lowest first.", defaultValue = "0")
         Integer displayOrder,
@@ -121,9 +123,10 @@ public record RefItemRepresentation(
         return new RefItemService.Marks(legalEntity, actingHead, lateral, rollup);
     }
 
-    static RefItemRepresentation ofItem(RefItem item, ExternalIdLists ids, String language) {
+    static RefItemRepresentation ofItem(RefItem item, ExternalIdLists ids, Locale language) {
         return new RefItemRepresentation(item.id(), item.version(), item.kind().value(), item.code().value(),
-                item.names().valueIn(language).name(), item.names().primaryLanguage(), item.names().byLanguage(),
+                item.names().valueIn(language).name(), LanguageTags.textOf(item.names().primaryLanguage()),
+                LanguageTags.keysAsText(item.names().byLanguage()),
                 item.displayOrder(), item.attributes(), item.active(),
                 item.legalEntity() ? Boolean.TRUE : null, item.actingHead() ? Boolean.TRUE : null,
                 item.lateral() ? Boolean.TRUE : null, item.rollup() ? Boolean.TRUE : null,

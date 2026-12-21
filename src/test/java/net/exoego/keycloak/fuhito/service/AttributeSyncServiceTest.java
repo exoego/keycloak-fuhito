@@ -109,7 +109,7 @@ class AttributeSyncServiceTest {
     }
 
     private static NewOrgUnit newUnit(String code, String name, OrgUnitId parentId) {
-        return new NewOrgUnit(TestIds.orgUnitCode(code), "ja", jaNames(name), null, parentId,
+        return new NewOrgUnit(TestIds.orgUnitCode(code), TestIds.languageOf("ja"), jaNames(name), null, parentId,
                 LocalDate.parse("2020-04-01"), null, null, null, null);
     }
 
@@ -792,8 +792,8 @@ class AttributeSyncServiceTest {
 
         // 1:00 on June 15 in New York. The lab opens that day in Los Angeles, where it is still June 14.
         clock = Clock.offset(clock, Duration.ofHours(2));
-        OrgUnitId lab = orgUnits.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("lab"), "ja", jaNames("Lab"), null,
-                null, LocalDate.parse("2026-06-15"), null, null, null, null)).unit().id();
+        OrgUnitId lab = orgUnits.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("lab"), TestIds.languageOf("ja"),
+                jaNames("Lab"), null, null, LocalDate.parse("2026-06-15"), null, null, null, null)).unit().id();
         orgUnits.setTime(lab, BusinessDay.unitZoneOf("America/Los_Angeles"), null);
         attributes.remove("alice");
         setAttributes("bob", "lab", null, null, null);

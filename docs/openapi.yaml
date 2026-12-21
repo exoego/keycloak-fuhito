@@ -2067,10 +2067,10 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/OrgUnitName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ They merge with the stored names by language, with case ignored, and\
-            \ by field, and take the key of the row. `null` for a language removes\
-            \ its names. Two keys that differ only in case, such as `ja` and `JA`,\
-            \ fail with `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with `invalid.language_tag`. They merge with the stored names\
+            \ by language and by field. `null` for a language removes its names."
         unitType:
           type: string
           description: The code of the unit type.
@@ -2312,10 +2312,10 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/PersonName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ A person with no user needs them. They merge with the stored names by\
-            \ language, with case ignored, and by field, and take the key of the row.\
-            \ Two keys that differ only in case, such as `ja` and `JA`, fail with\
-            \ `invalid.duplicate_language`."
+            \ A person with no user needs them. A tag is in the form that `java.util.Locale.toLanguageTag()`\
+            \ gives back, such as `en-US` and not `en-us`, or `he` and not `iw`. Another\
+            \ form fails with `invalid.language_tag`. They merge with the stored names\
+            \ by language and by field."
         attributes:
           type: object
           additionalProperties: {}
@@ -2427,10 +2427,10 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/RefItemName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ They merge with the stored names of the date by language, with case\
-            \ ignored, and take the key of the row. `null` for a language removes\
-            \ its names. Two keys that differ only in case, such as `ja` and `JA`,\
-            \ fail with `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with `invalid.language_tag`. They merge with the stored names\
+            \ of the date by language. `null` for a language removes its names."
         displayOrder:
           type: integer
           format: int32
@@ -2510,9 +2510,10 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/RefKindName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ They merge with the stored names by language, with case ignored, and\
-            \ take the key of the row. `null` for a language removes its names. Two\
-            \ keys that differ only in case, such as `ja` and `JA`, fail with `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with `invalid.language_tag`. They merge with the stored names\
+            \ by language. `null` for a language removes its names."
     ImportReport:
       required:
       - dryRun
@@ -3072,9 +3073,9 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/OrgUnitName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ A write stores each tag as sent, such as `en-us`, and a read gives it\
-            \ so. Two keys that differ only in case, such as `ja` and `JA`, fail with\
-            \ `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with 400 and `invalid.language_tag`."
         unitType:
           type: string
           description: The code of the unit type.
@@ -3621,11 +3622,11 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/PersonName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ A write stores each tag as sent, such as `en-us`, and a read gives it\
-            \ so. A person with no linked user needs them. A person with a linked\
-            \ user can have none, and a response then has the name of the user in\
-            \ `name`. Two keys that differ only in case, such as `ja` and `JA`, fail\
-            \ with `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with 400 and `invalid.language_tag`. A person with no linked user\
+            \ needs them. A person with a linked user can have none, and a response\
+            \ then has the name of the user in `name`."
         attributes:
           type: object
           additionalProperties: {}
@@ -3928,9 +3929,9 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/RefItemName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ A read gives the names of its date. A write stores each tag as sent,\
-            \ such as `en-us`, and a read gives it so. Two keys that differ only in\
-            \ case, such as `ja` and `JA`, fail with `invalid.duplicate_language`."
+            \ A read gives the names of its date. A tag is in the form that `java.util.Locale.toLanguageTag()`\
+            \ gives back, such as `en-US` and not `en-us`, or `he` and not `iw`. Another\
+            \ form fails with 400 and `invalid.language_tag`."
         displayOrder:
           type: integer
           format: int32
@@ -4147,9 +4148,9 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/RefKindName"
           description: "The names by language tag, such as `ja`, `en`, or `zh-Hant`.\
-            \ A write stores each tag as sent, such as `en-us`, and a read gives it\
-            \ so. A fixed kind has none. Two keys that differ only in case, such as\
-            \ `ja` and `JA`, fail with `invalid.duplicate_language`."
+            \ A tag is in the form that `java.util.Locale.toLanguageTag()` gives back,\
+            \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
+            \ fails with 400 and `invalid.language_tag`. A fixed kind has none."
         fixed:
           type: boolean
           description: True for a kind that every realm has. A write of a stored kind
@@ -4316,9 +4317,10 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/OrgUnitName"
-          description: "The names by language tag, for a create or a change. A write\
-            \ stores each tag as sent. Two keys that differ only in case, such as\
-            \ `ja` and `JA`, fail with `invalid.duplicate_language`."
+          description: "The names by language tag, for a create or a change. A tag\
+            \ is in the form that `java.util.Locale.toLanguageTag()` gives back, such\
+            \ as `en-US` and not `en-us`, or `he` and not `iw`. Another form fails\
+            \ with `invalid.language_tag`."
         unitType:
           type: string
           description: "The code of the unit type, for a create or a change."

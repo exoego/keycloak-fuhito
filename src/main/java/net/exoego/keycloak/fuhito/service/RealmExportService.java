@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
+import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
@@ -178,7 +179,8 @@ public class RealmExportService {
         Map<String, Integer> counts = new LinkedHashMap<>();
         counts.put("ref-kinds", writeEach("ref-kinds", document.refKinds(), k -> stores.refKinds().insertNew(
                 new RealmKind(k.id(), RefKindCode.ofStored(k.code()),
-                RefKindName.checkedNames(k.primaryLanguage(), k.names()), versionOrFirst(k.version())))));
+                Localized.ofDocument(k.primaryLanguage(), k.names(), RefKindName::checkedNames),
+                versionOrFirst(k.version())))));
         counts.put("ref-items", writeEach("ref-items", document.refItems(), this::restoreRefItem));
         counts.put("attribute-definitions", writeEach("attribute-definitions", document.attributeDefinitions(),
                 d -> stores.attributeDefinitions().insertNew(toDefinition(d))));
@@ -199,7 +201,7 @@ public class RealmExportService {
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
             stores.people().insertNew(new Person(p.id(), users.get(p.username()),
-                    PersonName.checkedNames(p.primaryLanguage(), p.names()), p.attributes(),
+                    Localized.ofDocument(p.primaryLanguage(), p.names(), PersonName::checkedNames), p.attributes(),
                     SourceSystem.ofStored(p.source()),
                     versionOrFirst(p.version())));
             if (p.maskedAt() != null) {
@@ -313,7 +315,7 @@ public class RealmExportService {
                 versionOrFirst(i.version()), null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
                 .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),
-                        RefItemName.checkedNames(n.primaryLanguage(), n.names())))
+                        Localized.ofDocument(n.primaryLanguage(), n.names(), RefItemName::checkedNames)))
                 .toList());
     }
 
@@ -331,7 +333,7 @@ public class RealmExportService {
         for (RealmExport.Unit u : units) {
             u.versions().forEach(v -> store.insertVersion(new OrgUnitVersion(v.id(), u.id(),
                     new ValidPeriod(v.validFrom(), v.validTo()), OrgUnitCode.ofStored(v.code()),
-                    Localized.checkedValues(v.primaryLanguage(), v.names(), (field, name) -> name.checkedAt(field)),
+                    Localized.ofDocument(v.primaryLanguage(), v.names(), OrgUnitName::checkedNames),
                     v.unitTypeId(), v.workLocationId(),
                     v.costCenterId(), v.displayOrder(), v.attributes())));
             longWrite.rowDone();

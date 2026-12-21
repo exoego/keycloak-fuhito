@@ -82,7 +82,7 @@ class ReportingLineServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
     }
@@ -239,7 +239,7 @@ class ReportingLineServiceTest {
     void aLateralUnitGivesNoManager() {
         refItems.insertItem(MarkedItems.lateralType(itemId("committee"), "committee", "Committee"));
         orgUnitStore.refItems = refItems;
-        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Safety"),
+        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Safety"),
                 TestCodes.unitTypeCode("committee"), hospital, LocalDate.parse("2026-04-01"), null, null, null,
                 null)).unit().id();
         assignToUnit(employUser("idle"), committee, true);
@@ -257,7 +257,7 @@ class ReportingLineServiceTest {
         refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
-        OrgUnitId kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Kanto"),
+        OrgUnitId kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Kanto"),
                 TestCodes.unitTypeCode("region"), null, LocalDate.parse("2026-04-01"), null, null, null,
                 null)).unit().id();
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.

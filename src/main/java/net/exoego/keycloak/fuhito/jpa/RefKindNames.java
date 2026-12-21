@@ -3,9 +3,11 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
@@ -43,7 +45,7 @@ final class RefKindNames {
         names.byLanguage().forEach((language, name) -> {
             RefKindNameEntity row = new RefKindNameEntity();
             row.kindId = kindId;
-            row.language = language;
+            row.language = language.toLanguageTag();
             row.realmId = realmId.value();
             row.primary = language.equals(names.primaryLanguage());
             row.name = name.name();
@@ -82,12 +84,13 @@ final class RefKindNames {
     }
 
     private static Map<String, Localized<RefKindName>> toNames(List<RefKindNameEntity> rows) {
-        Map<String, Map<String, RefKindName>> byKind = new HashMap<>();
-        Map<String, String> primary = new HashMap<>();
+        Map<String, Map<Locale, RefKindName>> byKind = new HashMap<>();
+        Map<String, Locale> primary = new HashMap<>();
         for (RefKindNameEntity row : rows) {
-            byKind.computeIfAbsent(row.kindId, id -> new HashMap<>()).put(row.language, new RefKindName(row.name));
+            byKind.computeIfAbsent(row.kindId, id -> new HashMap<>())
+                    .put(LanguageTags.ofStored(row.language), new RefKindName(row.name));
             if (row.primary) {
-                primary.put(row.kindId, row.language);
+                primary.put(row.kindId, LanguageTags.ofStored(row.language));
             }
         }
         Map<String, Localized<RefKindName>> result = new HashMap<>();

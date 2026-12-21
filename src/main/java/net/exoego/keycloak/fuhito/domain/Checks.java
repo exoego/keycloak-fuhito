@@ -4,8 +4,6 @@ import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.IllformedLocaleException;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -407,34 +405,6 @@ public final class Checks {
             return Enum.valueOf(type, value);
         } catch (IllegalArgumentException e) {
             throw FuhitoException.invalidValue("invalid.choice", Map.of("field", field, "value", value)).causedBy(e);
-        }
-    }
-
-    /**
-     * Reads a language tag, for example {@code ja}, {@code en-US}, or {@code zh-Hant}. The tag stays as sent, so
-     * {@code JA} stays {@code JA}.
-     *
-     * @param field the name of the field, for the error
-     * @param tag the tag
-     * @return the tag
-     * @throws FuhitoException when the tag is missing, bad, {@code und}, or too long
-     */
-    public static String languageTag(String field, String tag) {
-        FuhitoException bad =
-                FuhitoException.invalidValue("invalid.language_tag",
-                        Map.of("field", field, "value", String.valueOf(tag)));
-        if (tag == null) {
-            throw bad;
-        }
-        try {
-            // An empty tag gives "und", with no exception.
-            if (new Locale.Builder().setLanguageTag(tag).build().toLanguageTag().equals("und")
-                    || !fitsColumn(tag, MAX_LANGUAGE_TAG_LENGTH)) {
-                throw bad;
-            }
-            return tag;
-        } catch (IllformedLocaleException e) {
-            throw bad.causedBy(e);
         }
     }
 }

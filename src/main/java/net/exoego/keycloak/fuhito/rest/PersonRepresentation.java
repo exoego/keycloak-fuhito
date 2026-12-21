@@ -1,10 +1,12 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -60,11 +62,11 @@ public record PersonRepresentation(
                 maxLength = 64)
         String primaryLanguage,
         @Schema(
-                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A write stores each tag "
-                        + "as sent, such as `en-us`, and a read gives it so. A person with no linked user needs "
-                        + "them. A person with a linked user can have none, and a response then has the name of "
-                        + "the user in `name`. Two keys that differ only in case, such as `ja` and `JA`, fail "
-                        + "with `invalid.duplicate_language`.")
+                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A tag is in the form that "
+                        + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` "
+                        + "and not `iw`. Another form fails with 400 and `invalid.language_tag`. A person with no "
+                        + "linked user needs them. A person with a linked user can have none, and a response then has "
+                        + "the name of the user in `name`.")
         Map<String, PersonName> names,
         @Schema(description = "Free values that the realm defines.")
         Map<String, Object> attributes,
@@ -92,21 +94,23 @@ public record PersonRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "nameSource", "phoneticName", "externalIds");
 
-    static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, String language) {
+    static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, Locale language) {
         var p = view.person();
         PersonName read = view.namesFor(language);
         return new PersonRepresentation(p.id(), p.version(), KeycloakId.textOf(p.userId()),
                 read == null ? null : read.name(),
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
-                p.names() == null ? null : p.names().primaryLanguage(),
-                p.names() == null ? Map.of() : p.names().byLanguage(), p.attributes(), null,
+                p.names() == null ? null : LanguageTags.textOf(p.names().primaryLanguage()),
+                p.names() == null ? Map.of() : LanguageTags.keysAsText(p.names().byLanguage()), p.attributes(), null,
                 SourceSystem.textOf(p.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id(), p.source())));
     }
 
     PersonValues toValues() {
-        return new PersonValues(KeycloakId.ofText(userId, UserId::new), primaryLanguage, names, attributes,
+        return new PersonValues(KeycloakId.ofText(userId, UserId::new),
+                LanguageTags.ofOptionalField("primaryLanguage", primaryLanguage),
+                LanguageTags.keysOfField("names", names), attributes,
                 ExternalId.ofOptionalField("externalId", externalId), SourceSystem.ofOptionalField("source", source));
     }
 }

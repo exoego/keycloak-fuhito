@@ -1,11 +1,12 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
-import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -101,31 +102,26 @@ final class Merged {
     }
 
     /**
-     * Merges the names of a row with the stored ones. The names of a language merge field by field. A tag of the row
-     * matches a stored tag with case ignored, and the names take the tag of the row.
+     * Merges the names of a row with the stored ones. The names of a language merge field by field.
      *
      * @param <N> the type of the names of one language
      * @param row the row
      * @param given the names of the row by language tag, or null
-     * @param stored the stored names by language tag, or null for a new thing
+     * @param stored the stored names by language, or null for a new thing
      * @param names merges the names of one language
      * @return the names after the row, or null when there are none
-     * @throws FuhitoException when a tag of the row is bad, or two tags of the row differ only in case
+     * @throws FuhitoException when a tag of the row is bad
      */
-    static <N> Map<String, N> mergeNames(ImportRow row, Map<String, N> given, Map<String, N> stored, Names<N> names) {
+    static <N> Map<Locale, N> mergeNames(ImportRow row, Map<String, N> given, Map<Locale, N> stored,
+            Names<N> names) {
         if (given == null) {
             return row.nullKeys().contains("names") ? null : stored;
         }
-        Localized.checkLanguages(given);
-        Map<String, N> merged = stored == null ? new LinkedHashMap<>() : new LinkedHashMap<>(stored);
-        given.forEach((language, value) -> {
-            N kept = merged.keySet().stream()
-                    .filter(language::equalsIgnoreCase)
-                    .findFirst()
-                    .map(merged::remove)
-                    .orElse(null);
+        Map<Locale, N> merged = stored == null ? new LinkedHashMap<>() : new LinkedHashMap<>(stored);
+        LanguageTags.keysOfField("names", given).forEach((language, value) -> {
+            N kept = merged.remove(language);
             if (value != null) {
-                String path = "names." + language + ".";
+                String path = "names." + language.toLanguageTag() + ".";
                 merged.put(language, names.mergeOneLanguage(value, kept, (field, mine, before) ->
                         mine != null || row.nullKeys().contains(path + field) ? mine : before));
             }

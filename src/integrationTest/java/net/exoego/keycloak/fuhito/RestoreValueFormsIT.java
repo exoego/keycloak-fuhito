@@ -34,33 +34,33 @@ class RestoreValueFormsIT {
                 changeAt("/changeOrders/0", "{\"createdAt\": \"" + later + "\"}"))));
     }
 
-    // Locale would give ja, en-US, and he.
+    // Each tag is in the form that Java gives back, and a restore keeps it.
     @Test
     void aLanguageTagComesBackAsTheDocumentHasIt() throws Exception {
         TestRealm target = RestoreKeysIT.targetRealm("restore-tag-forms");
         try {
             ObjectNode document = RestoreKeysIT.baseDocument();
-            RestoreKeysIT.changeAt(document, "/refKinds/0", "{\"primaryLanguage\": \"JA\", \"names\": "
-                    + "{\"JA\": {\"name\": \"拠点\"}}}");
-            RestoreKeysIT.changeAt(document, "/people/0", "{\"primaryLanguage\": \"iw\", \"names\": "
-                    + "{\"iw\": {\"name\": \"ימאדה\"}, \"ja\": {\"name\": \"山田\"}}}");
+            RestoreKeysIT.changeAt(document, "/refKinds/0", "{\"primaryLanguage\": \"ja\", \"names\": "
+                    + "{\"ja\": {\"name\": \"拠点\"}}}");
+            RestoreKeysIT.changeAt(document, "/people/0", "{\"primaryLanguage\": \"he\", \"names\": "
+                    + "{\"he\": {\"name\": \"ימאדה\"}, \"ja\": {\"name\": \"山田\"}}}");
             RestoreKeysIT.changeAt(document, "/orgUnits/0/versions/0",
-                    namesBody("{\"ja\": {\"name\": \"本社\"}, \"en-us\": {\"name\": \"Head office\"}}"));
+                    namesBody("{\"ja\": {\"name\": \"本社\"}, \"en-US\": {\"name\": \"Head office\"}}"));
             HttpResponse<String> restored = target.api.postJson("/restore", JSON.writeValueAsString(document));
             assertEquals(200, restored.statusCode(), restored.body());
 
             ObjectNode export = RealmExportIT.exportRealm(target.api);
-            assertEquals("JA", export.at("/refKinds/0/primaryLanguage").asText());
-            assertEquals("拠点", export.at("/refKinds/0/names/JA/name").asText());
-            assertEquals("iw", export.at("/people/0/primaryLanguage").asText());
-            assertEquals(List.of("iw", "ja"), keysOf(export.at("/people/0/names")));
+            assertEquals("ja", export.at("/refKinds/0/primaryLanguage").asText());
+            assertEquals("拠点", export.at("/refKinds/0/names/ja/name").asText());
+            assertEquals("he", export.at("/people/0/primaryLanguage").asText());
+            assertEquals(List.of("he", "ja"), keysOf(export.at("/people/0/names")));
             JsonNode head = null;
             for (JsonNode unit : export.get("orgUnits")) {
                 if (unit.get("id").asText().equals(uuidOf("u-1"))) {
                     head = unit;
                 }
             }
-            assertEquals(List.of("en-us", "ja"), keysOf(head.at("/versions/0/names")));
+            assertEquals(List.of("en-US", "ja"), keysOf(head.at("/versions/0/names")));
         } finally {
             target.removeRealm();
         }
