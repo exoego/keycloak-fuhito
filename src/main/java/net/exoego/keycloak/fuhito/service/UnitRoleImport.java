@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -13,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -28,7 +30,7 @@ final class UnitRoleImport {
     static final String UNIT_ROLES = "unitRoles";
 
     private record Role(ImportUnitRoleRow row, SourceSystem source, PeriodOfServiceId periodOfServiceId,
-            OrgUnitId orgUnitId, String code, boolean below, Optional<UnitRole> stored) {
+            OrgUnitId orgUnitId, UnitRoleCode code, boolean below, Optional<UnitRole> stored) {
     }
 
     private final UnitRoleService roles;
@@ -86,7 +88,8 @@ final class UnitRoleImport {
                 id -> roles.findUnitRole(id).isPresent()).flatMap(roles::findUnitRole);
         PeriodOfServiceId periodOfServiceId = periodOfServiceId(row, source, stored);
         OrgUnitId orgUnitId = orgUnitId(row, source, stored);
-        String role = row.role() != null ? row.role() : stored.filter(view -> !row.isNull("role"))
+        UnitRoleCode role = row.role() != null ? CodeKind.UNIT_ROLE.ofField("role", row.role())
+                : stored.filter(view -> !row.isNull("role"))
                 .map(UnitRoleService.View::code)
                 .orElseThrow(() -> FuhitoException.invalidValue("invalid.required", Map.of("field", "role")));
         boolean below = row.givesKey("includesDescendants", row.includesDescendants())

@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
@@ -132,9 +133,9 @@ final class PeriodOfServiceEnds {
             List<UnitRole> read = unitRoles.findByPeriodsOfService(ids).stream()
                     .filter(role -> endedRoleIds.contains(role.id()))
                     .toList();
-            Function<RefItemId, String> code = RefItemLookup.codeLookup(refItems, read.stream().map(UnitRole::roleId));
+            CodeLookup codes = RefItemLookup.codeLookupOfKinds(refItems, read.stream().map(UnitRole::roleId));
             read.forEach(role -> others.get(role.periodOfServiceId()).add(new UnitRoleWrite(false, "/end",
-                    new UnitRoleService.View(role, code.apply(role.roleId())))));
+                    new UnitRoleService.View(role, codes.codeOf(CodeKind.UNIT_ROLE, role.roleId())))));
         }
         Map<AssignmentId, List<Assignment>> rowsById = rows.stream()
                 .collect(Collectors.groupingBy(Assignment::assignmentId, LinkedHashMap::new, Collectors.toList()));

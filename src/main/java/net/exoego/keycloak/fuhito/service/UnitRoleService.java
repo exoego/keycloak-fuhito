@@ -5,9 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -40,7 +41,7 @@ public class UnitRoleService {
      * @param role the role
      * @param code the code of the role
      */
-    public record View(UnitRole role, String code) {
+    public record View(UnitRole role, UnitRoleCode code) {
     }
 
     /**
@@ -62,7 +63,7 @@ public class UnitRoleService {
      * @param orgUnitId the ID of the org unit that the role is over. A unit above does not count.
      * @param asOf the date, or null for today of the realm
      */
-    public record UnitRoleQuery(String role, OrgUnitId orgUnitId, LocalDate asOf) {
+    public record UnitRoleQuery(UnitRoleCode role, OrgUnitId orgUnitId, LocalDate asOf) {
     }
 
     /**
@@ -106,7 +107,7 @@ public class UnitRoleService {
      * @throws FuhitoException when a value is bad, the role is not inside the period of service or the life of the org
      *         unit, or the period of service holds the same role over the unit on the same dates already
      */
-    public View addUnitRole(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, String role,
+    public View addUnitRole(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, UnitRoleCode role,
             Boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("periodOfServiceId", periodOfServiceId);
         Checks.requiredValue("orgUnitId", orgUnitId);
@@ -124,10 +125,10 @@ public class UnitRoleService {
         }
         requireInsideOrgUnit(orgUnitId, new ValidPeriod(versions.getFirst().period().from(),
                 versions.getLast().period().to()), period);
-        RefItem item = sources.refItems().findByCode(RefKind.UNIT_ROLE, role)
+        RefItem item = sources.refItems().findByCode(role)
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", RefKind.UNIT_ROLE.name(), "code", role)));
+                        Map.of("kind", role.refKind().name(), "code", role)));
         store.findByPeriodOfService(periodOfServiceId).stream()
                 .filter(other -> other.orgUnitId().equals(orgUnitId) && other.roleId().equals(item.id())
                         && other.period().overlapsPeriod(period))
@@ -139,7 +140,7 @@ public class UnitRoleService {
                 periodOfService.personId(), periodOfService.userId(), orgUnitId, item.id(),
                 Boolean.TRUE.equals(includesDescendants), period, 1);
         store.insertNew(added);
-        return new View(added, item.code());
+        return new View(added, role);
     }
 
     /**
@@ -238,7 +239,7 @@ public class UnitRoleService {
                 .forEach(placed -> unitNames.put(placed.unit().id(), placed.version().names()));
         return roles.stream().map(role -> {
             Optional<RefItem> item = Optional.ofNullable(items.get(role.roleId()));
-            return new Holder(new View(role, item.map(RefItem::code).orElse(null)),
+            return new Holder(new View(role, item.map(CodeKind.UNIT_ROLE::codeOf).orElse(null)),
                     item.map(RefItem::names).orElse(null), unitNames.get(role.orgUnitId()));
         }).toList();
     }
@@ -263,11 +264,11 @@ public class UnitRoleService {
     }
 
     // A filter may name a role that is no longer active, because old rows may still use it.
-    private RefItemId roleId(String role) {
-        return role == null ? null : sources.refItems().findByCode(RefKind.UNIT_ROLE, role)
+    private RefItemId roleId(UnitRoleCode role) {
+        return role == null ? null : sources.refItems().findByCode(role)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", RefKind.UNIT_ROLE.name(), "code", role)));
+                        Map.of("kind", role.refKind().name(), "code", role)));
     }
 
     /**
@@ -313,7 +314,8 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public List<View> listHolders(OrgUnitId orgUnitId, String role, boolean nearest, LocalDate asOf, Page page) {
+    public List<View> listHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf,
+            Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return toViews(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date(), page.first(), page.max()));
@@ -329,7 +331,7 @@ public class UnitRoleService {
      * @return the number of roles
      * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public long countHolders(OrgUnitId orgUnitId, String role, boolean nearest, LocalDate asOf) {
+    public long countHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
         return store.countHoldersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
                 read.date());
@@ -338,7 +340,7 @@ public class UnitRoleService {
     private record OverUnit(RefItemId roleId, LocalDate date) {
     }
 
-    private OverUnit overUnit(OrgUnitId orgUnitId, String role, LocalDate asOf) {
+    private OverUnit overUnit(OrgUnitId orgUnitId, UnitRoleCode role, LocalDate asOf) {
         if (sources.orgUnits().findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
@@ -370,8 +372,7 @@ public class UnitRoleService {
     }
 
     private List<View> toViews(List<UnitRole> roles) {
-        Function<RefItemId, String> code = RefItemLookup.codeLookup(sources.refItems(),
-                roles.stream().map(UnitRole::roleId));
-        return roles.stream().map(role -> new View(role, code.apply(role.roleId()))).toList();
+        CodeLookup codes = RefItemLookup.codeLookupOfKinds(sources.refItems(), roles.stream().map(UnitRole::roleId));
+        return roles.stream().map(role -> new View(role, codes.codeOf(CodeKind.UNIT_ROLE, role.roleId()))).toList();
     }
 }

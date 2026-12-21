@@ -7,6 +7,7 @@ import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -69,7 +70,7 @@ public record UnitRoleRepresentation(
         var role = view.role();
         return new UnitRoleRepresentation(role.id(), role.version(),
                 role.periodOfServiceId(), role.personId(), KeycloakId.textOf(role.userId()),
-                role.orgUnitId(), view.code(), role.includesDescendants(),
+                role.orgUnitId(), RefItemCode.textOf(view.code()), role.includesDescendants(),
                 role.period().from(), role.period().to(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(role.id(), null)));
     }

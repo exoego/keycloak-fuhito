@@ -11,6 +11,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -98,8 +99,8 @@ public class UnitRolesResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(role,
-                    orgUnitId, asOf);
+            UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(
+                    CodeKind.UNIT_ROLE.ofOptionalField("role", role), orgUnitId, asOf);
             String language = context.nameLanguage();
             return Pages.ofEntries(context, service.listUnitRoles(search, Page.ofRequest(first, max), after).stream()
                             .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
@@ -123,8 +124,8 @@ public class UnitRolesResource {
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(role,
-                        orgUnitId, asOf))));
+                () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(
+                        CodeKind.UNIT_ROLE.ofOptionalField("role", role), orgUnitId, asOf))));
     }
 
     @POST
@@ -152,7 +153,8 @@ public class UnitRolesResource {
             var role = toRepresentation(externalIds.createWithId(IdKind.UNIT_ROLE,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(), body.role(),
+                    () -> service.addUnitRole(periodOfServiceId, body.orgUnitId(),
+                            CodeKind.UNIT_ROLE.ofOptionalField("role", body.role()),
                             body.includesDescendants(), body.validFrom(), body.validTo()),
                     view -> view.role().id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, role.id().value(), pathOf(role.id()), role);
