@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
@@ -98,7 +99,7 @@ public interface OrgUnitTreeStore {
      * @param legalEntity true for legal entities only, false for the other units
      * @param roots the roots to keep in the hierarchy of the search, or null for every unit
      */
-    record OrgUnitFilter(String text, String code, RefItemId unitTypeId, Boolean lateral, Boolean rollup,
+    record OrgUnitFilter(String text, OrgUnitCode code, RefItemId unitTypeId, Boolean lateral, Boolean rollup,
             Boolean legalEntity, Roots roots) {
     }
 

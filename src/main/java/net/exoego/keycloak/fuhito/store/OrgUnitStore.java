@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
@@ -67,7 +68,7 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the unit, or empty when no unit has the code on the date
      */
-    Optional<OrgUnit> findUnitByCode(String code, LocalDate date);
+    Optional<OrgUnit> findUnitByCode(OrgUnitCode code, LocalDate date);
 
     /**
      * Lists the details of every org unit that have one of some codes, over all time.
@@ -75,7 +76,7 @@ public interface OrgUnitStore {
      * @param codes the codes
      * @return the details, oldest first
      */
-    List<OrgUnitVersion> versionsWithCodes(Collection<String> codes);
+    List<OrgUnitVersion> versionsWithCodes(Collection<OrgUnitCode> codes);
 
     /**
      * Finds the org unit that is linked to a Keycloak organization.
@@ -114,7 +115,7 @@ public interface OrgUnitStore {
      * @param code the code, or null
      * @param name the primary name
      */
-    record CodeAndName(OrgUnitId id, String code, String name) {
+    record CodeAndName(OrgUnitId id, OrgUnitCode code, String name) {
     }
 
     /**

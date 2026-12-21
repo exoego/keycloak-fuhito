@@ -287,7 +287,7 @@ public class OrgUnitService {
 
         ValidPeriod changed = current.period().from().equals(from) ? current.period()
                 : current.period().splitAt(from).get(1);
-        rules.requireFreeCode(Checks.optionalCode("code", request.code()), id, changed);
+        rules.requireFreeCode(request.code(), id, changed);
         List<OrgUnitRules.Nature> nature = List.of(OrgUnitRules.Nature.ofUnitType(changed, unitType));
         HierarchyId hierarchyId = store.defaultHierarchyId();
         for (OrgUnitLink link : store.parentLinks(hierarchyId, id)) {

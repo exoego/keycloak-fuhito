@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
@@ -191,7 +192,7 @@ public record OrgUnitRepresentation(
         var period = version.period();
         var places = state.places();
         OrgUnitName read = version.names().valueIn(language);
-        return new OrgUnitRepresentation(unit.id(), unit.version(), version.code(), read.name(),
+        return new OrgUnitRepresentation(unit.id(), unit.version(), OrgUnitCode.textOf(version.code()), read.name(),
                 read.shortName(), read.phoneticName(), version.names().primaryLanguage(), version.names().byLanguage(),
                 RefItemCode.textOf(state.unitType()), RefItemCode.textOf(places.workLocation()),
                 RefItemCode.textOf(places.costCenter()),
@@ -205,14 +206,15 @@ public record OrgUnitRepresentation(
     }
 
     OrgUnitChange toChange() {
-        return new OrgUnitChange(validFrom, code, primaryLanguage, names,
+        return new OrgUnitChange(validFrom, OrgUnitCode.ofOptionalField("code", code), primaryLanguage, names,
                 CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), displayOrder, attributes);
     }
 
     NewOrgUnit toNewOrgUnit() {
-        return new NewOrgUnit(code, primaryLanguage, names, CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
+        return new NewOrgUnit(OrgUnitCode.ofOptionalField("code", code), primaryLanguage, names,
+                CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType),
                 CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                 CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), parentId, validFrom, displayOrder,
                 attributes, ExternalId.ofOptionalField("externalId", externalId),

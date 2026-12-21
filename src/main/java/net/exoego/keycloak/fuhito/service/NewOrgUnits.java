@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
@@ -49,7 +50,7 @@ final class NewOrgUnits {
     private final Map<OrgUnitId, Optional<OrgUnit>> units = new HashMap<>();
     private final Map<OrgUnitId, List<OrgUnitVersion>> versions = new HashMap<>();
     private final Map<OrgUnitId, List<OrgUnitLink>> parents = new HashMap<>();
-    private final Map<String, List<OrgUnitVersion>> holders = new HashMap<>();
+    private final Map<OrgUnitCode, List<OrgUnitVersion>> holders = new HashMap<>();
     private final List<OrgUnitState> made = new ArrayList<>();
     private final List<OrgUnitLink> links = new ArrayList<>();
     private final List<ExternalIdRow> rows = new ArrayList<>();
@@ -73,7 +74,7 @@ final class NewOrgUnits {
      * @param unitIds the IDs of the units
      * @param codes the codes
      */
-    void readAhead(Collection<OrgUnitId> unitIds, Collection<String> codes) {
+    void readAhead(Collection<OrgUnitId> unitIds, Collection<OrgUnitCode> codes) {
         List<OrgUnitId> unread = unitIds.stream().distinct().filter(id -> !units.containsKey(id)).toList();
         if (!unread.isEmpty()) {
             unread.forEach(id -> units.put(id, Optional.empty()));
@@ -83,7 +84,7 @@ final class NewOrgUnits {
             Map<OrgUnitId, List<OrgUnitLink>> linked = store.parentLinksOf(hierarchyId(), unread);
             unread.forEach(id -> parents.put(id, linked.getOrDefault(id, List.of())));
         }
-        List<String> unreadCodes = codes.stream().distinct().filter(code -> !holders.containsKey(code)).toList();
+        List<OrgUnitCode> unreadCodes = codes.stream().distinct().filter(code -> !holders.containsKey(code)).toList();
         unreadCodes.forEach(code -> holders.put(code, new ArrayList<>()));
         store.versionsWithCodes(unreadCodes).forEach(version -> holders.get(version.code()).add(version));
     }
@@ -185,7 +186,7 @@ final class NewOrgUnits {
         ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
         OrgUnit unit = new OrgUnit(ExtensionId.randomId(OrgUnitId::new),
                 request.source(), null);
-        String code = Checks.optionalCode("code", request.code());
+        OrgUnitCode code = request.code();
         if (code != null) {
             requireFreeCode(holdersOf(code), code, unit.id(), period);
         }
@@ -218,7 +219,7 @@ final class NewOrgUnits {
         return state;
     }
 
-    private List<OrgUnitVersion> holdersOf(String code) {
+    private List<OrgUnitVersion> holdersOf(OrgUnitCode code) {
         return holders.computeIfAbsent(code, key -> new ArrayList<>(store.versionsWithCodes(List.of(key))));
     }
 

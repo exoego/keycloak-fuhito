@@ -234,6 +234,10 @@ class OrgUnitsIT {
                 + "{\"ja\": {\"name\": \"x\"}}, \"unitType\": \"no pe\", \"validFrom\": \"2026-04-01\"}");
         assertEquals("invalid.code", errorOf(400, malformed));
         assertEquals("unitType", Api.jsonBody(malformed).get("params").get("field").asText());
+        HttpResponse<String> badCode = api.postJson("/org-units", "{\"code\": \"no pe\", \"primaryLanguage\": \"ja\", "
+                + "\"names\": {\"ja\": {\"name\": \"x\"}}, \"validFrom\": \"2026-04-01\"}");
+        assertEquals("invalid.code", errorOf(400, badCode));
+        assertEquals("code", Api.jsonBody(badCode).get("params").get("field").asText());
         assertEquals("org_unit.parent_unknown", errorOf(400, api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"x\"}}, \"parentId\": \"" + uuidOf("nope")
                         + "\", \"validFrom\": \"2026-04-01\"}")));

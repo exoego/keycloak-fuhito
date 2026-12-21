@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
@@ -95,13 +96,13 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public Optional<OrgUnit> findUnitByCode(String code, LocalDate date) {
+    public Optional<OrgUnit> findUnitByCode(OrgUnitCode code, LocalDate date) {
         return em.createQuery("""
                         select u from OrgUnitEntity u join OrgUnitVersionEntity v on v.orgUnitId = u.id
                         where u.realmId = :realmId and v.realmId = :realmId and v.code = :code and v.%s"""
                         .formatted(TreeQuery.onDate("v")), OrgUnitEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("code", code)
+                .setParameter("code", code.value())
                 .setParameter("date", date)
                 .getResultList().stream()
                 .findFirst()
@@ -109,7 +110,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     }
 
     @Override
-    public List<OrgUnitVersion> versionsWithCodes(Collection<String> codes) {
+    public List<OrgUnitVersion> versionsWithCodes(Collection<OrgUnitCode> codes) {
         if (codes.isEmpty()) {
             return List.of();
         }
@@ -118,7 +119,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                         order by v.validFrom, v.orgUnitId""".formatted(ManyIds.isOneOf("v.code", "codes")),
                         OrgUnitVersionEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("codes", ManyIds.arrayOf(codes))
+                .setParameter("codes", ManyIds.arrayOf(codes.stream().map(OrgUnitCode::value).toList()))
                 .getResultList());
     }
 
@@ -170,7 +171,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
                 .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
-                .map(row -> new CodeAndName(new OrgUnitId((String) row[0]), (String) row[1], (String) row[2]))
+                .map(row -> new CodeAndName(new OrgUnitId((String) row[0]),
+                        OrgUnitCode.ofStored((String) row[1]), (String) row[2]))
                 .toList();
     }
 
@@ -372,7 +374,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     private static void copyToEntity(OrgUnitVersion version, OrgUnitVersionEntity entity) {
         entity.validFrom = version.period().from();
         entity.validTo = version.period().to();
-        entity.code = version.code();
+        entity.code = OrgUnitCode.textOf(version.code());
         entity.unitTypeId = ExtensionId.textOf(version.unitTypeId());
         entity.workLocationId = ExtensionId.textOf(version.workLocationId());
         entity.costCenterId = ExtensionId.textOf(version.costCenterId());
@@ -552,7 +554,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     private static OrgUnitVersion toDomain(OrgUnitVersionEntity e, Localized<OrgUnitName> names) {
         return new OrgUnitVersion(new OrgUnitVersionId(e.id), new OrgUnitId(e.orgUnitId),
-                new ValidPeriod(e.validFrom, e.validTo), e.code,
+                new ValidPeriod(e.validFrom, e.validTo), OrgUnitCode.ofStored(e.code),
                 names, StoredIds.refItemId(e.unitTypeId), StoredIds.refItemId(e.workLocationId),
                 StoredIds.refItemId(e.costCenterId), e.displayOrder, e.attributes);
     }

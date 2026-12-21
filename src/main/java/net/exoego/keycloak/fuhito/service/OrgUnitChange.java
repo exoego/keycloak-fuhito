@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
@@ -22,9 +23,9 @@ import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
  * @param displayOrder the position among siblings, or null for 0
  * @param attributes free values, or null
  */
-public record OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
-        UnitTypeCode unitType, WorkLocationCode workLocation, CostCenterCode costCenter, Integer displayOrder,
-        Map<String, Object> attributes) {
+public record OrgUnitChange(LocalDate validFrom, OrgUnitCode code, String primaryLanguage, Map<String,
+        OrgUnitName> names, UnitTypeCode unitType, WorkLocationCode workLocation, CostCenterCode costCenter,
+        Integer displayOrder, Map<String, Object> attributes) {
 
     /**
      * Creates the values with no work location and no cost center.
@@ -37,7 +38,7 @@ public record OrgUnitChange(LocalDate validFrom, String code, String primaryLang
      * @param displayOrder the position among siblings, or null for 0
      * @param attributes free values, or null
      */
-    public OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
+    public OrgUnitChange(LocalDate validFrom, OrgUnitCode code, String primaryLanguage, Map<String, OrgUnitName> names,
             UnitTypeCode unitType, Integer displayOrder, Map<String, Object> attributes) {
         this(validFrom, code, primaryLanguage, names, unitType, null, null, displayOrder, attributes);
     }

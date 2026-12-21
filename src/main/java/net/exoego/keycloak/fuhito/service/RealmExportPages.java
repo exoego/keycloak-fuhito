@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitSuccession;
@@ -164,7 +165,8 @@ public final class RealmExportPages {
                 SourceSystem.textOf(unit.source()), BusinessDay.textOf(unit.timeZone()), unit.dayStart(),
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(v.id(), v.period().from(),
-                                v.period().to(), v.code(), v.names().primaryLanguage(), v.names().byLanguage(),
+                                v.period().to(), OrgUnitCode.textOf(v.code()), v.names().primaryLanguage(),
+                                v.names().byLanguage(),
                                 v.unitTypeId(), v.workLocationId(), v.costCenterId(),
                                 v.displayOrder(), v.attributes()))
                         .toList(),

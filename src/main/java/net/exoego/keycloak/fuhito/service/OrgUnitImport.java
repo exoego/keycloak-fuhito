@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
@@ -119,7 +120,7 @@ final class OrgUnitImport {
     // The stored units that the rows name by ID and by an ID of another system, and the codes of the rows.
     private void readAhead() {
         Set<OrgUnitId> named = new HashSet<>();
-        Set<String> codes = new HashSet<>();
+        Set<OrgUnitCode> codes = new HashSet<>();
         for (ImportOrgUnitRow row : rows) {
             if (!EmptyValues.rowPasses(row)) {
                 continue;
@@ -133,8 +134,9 @@ final class OrgUnitImport {
             given.add(row.id());
             given.add(row.parentId());
             given.stream().filter(Objects::nonNull).forEach(named::add);
-            if (row.code() != null) {
-                codes.add(row.code());
+            // A code with a bad form fails in its own row.
+            if (Checks.isCode(row.code())) {
+                codes.add(new OrgUnitCode(row.code()));
             }
         }
         units.readAhead(named, codes);
@@ -275,7 +277,8 @@ final class OrgUnitImport {
             if (succeeds && row.validTo() == null) {
                 throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
             }
-            NewOrgUnit request = new NewOrgUnit(row.code(), row.primaryLanguage(),
+            NewOrgUnit request = new NewOrgUnit(OrgUnitCode.ofOptionalField("code", row.code()),
+                    row.primaryLanguage(),
                     Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES),
                     CodeKind.UNIT_TYPE.ofOptionalField("unitType", row.unitType()),
                     CodeKind.WORK_LOCATION.ofOptionalField("workLocation", row.workLocation()),
@@ -433,7 +436,8 @@ final class OrgUnitImport {
 
     private OrgUnitChange mergeDetails(ImportOrgUnitRow row, OrgUnitState stored) {
         OrgUnitVersion version = stored.version();
-        return new OrgUnitChange(effectiveDate, row.givenOr("code", row.code(), version.code()),
+        return new OrgUnitChange(effectiveDate,
+                row.givenOr("code", OrgUnitCode.ofOptionalField("code", row.code()), version.code()),
                 row.givenOr("primaryLanguage", row.primaryLanguage(), version.names().primaryLanguage()),
                 Merged.mergeNames(row, row.names(), version.names().byLanguage(), Merged.UNIT_NAMES),
                 row.givenCodeOr("unitType", CodeKind.UNIT_TYPE, row.unitType(), stored.unitType()),
@@ -455,7 +459,7 @@ final class OrgUnitImport {
 
     private static boolean sameDetails(OrgUnitChange wanted, OrgUnitState before) {
         var version = before.version();
-        return Objects.equals(Checks.optionalCode("code", wanted.code()), version.code())
+        return Objects.equals(wanted.code(), version.code())
                 && Localized.checkedValues(wanted.primaryLanguage(), wanted.names(),
                         (field, name) -> name.checkedAt(field))
                         .equals(version.names())

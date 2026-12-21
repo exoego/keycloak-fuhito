@@ -9,10 +9,10 @@ import java.util.Set;
 import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
-import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
@@ -59,7 +59,7 @@ final class OrgUnitRules {
     OrgUnitVersion buildVersion(OrgUnitVersionId versionId, OrgUnitId unitId, ValidPeriod period, OrgUnitChange details,
             RefItem unitType, OrgUnitVersion current) {
         return new OrgUnitVersion(versionId, unitId, period,
-                Checks.optionalCode("code", details.code()),
+                details.code(),
                 Localized.checkedValues(details.primaryLanguage(), details.names(),
                         (field, name) -> name.checkedAt(field)),
                 unitType == null ? null : unitType.id(),
@@ -89,14 +89,14 @@ final class OrgUnitRules {
                         Map.of("unitType", code)));
     }
 
-    void requireFreeCode(String code, OrgUnitId unitId, ValidPeriod period) {
+    void requireFreeCode(OrgUnitCode code, OrgUnitId unitId, ValidPeriod period) {
         if (code != null) {
             requireFreeCode(store.versionsWithCodes(List.of(code)), code, unitId, period);
         }
     }
 
     // No two org units have the same code on the same date. One unit keeps its code over many periods.
-    static void requireFreeCode(List<OrgUnitVersion> holders, String code, OrgUnitId unitId,
+    static void requireFreeCode(List<OrgUnitVersion> holders, OrgUnitCode code, OrgUnitId unitId,
             ValidPeriod period) {
         if (holders.stream().anyMatch(v -> !v.orgUnitId().equals(unitId) && v.period().overlapsPeriod(period))) {
             throw FuhitoException.dataConflict("org_unit.code_taken", Map.of("code", code));

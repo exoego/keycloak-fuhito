@@ -18,8 +18,10 @@ import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -257,8 +259,10 @@ public class AttributeSyncService {
                     Map.of("attributes", String.join(", ", editable)));
         }
         // With no setting, the rule for a new period of service takes the only legal entity of the realm.
-        employerId = settings.employerCode() == null ? null : from.orgUnits()
-                .findUnitByCode(settings.employerCode(), today.ofRealm())
+        // A setting that is not a code names no unit.
+        employerId = settings.employerCode() == null ? null : Optional.of(settings.employerCode())
+                .filter(Checks::isCode)
+                .flatMap(code -> from.orgUnits().findUnitByCode(new OrgUnitCode(code), today.ofRealm()))
                 .map(OrgUnit::id)
                 .orElseThrow(() -> FuhitoException.dataConflict("sync.employer_unknown",
                         Map.of("code", settings.employerCode())));
@@ -521,7 +525,7 @@ public class AttributeSyncService {
             matchedOn = today;
             for (OrgUnitStore.CodeAndName unit : from.orgUnits().codesAndNamesOn(today)) {
                 if (unit.code() != null) {
-                    unitByCode.put(unit.code(), unit.id());
+                    unitByCode.put(unit.code().value(), unit.id());
                 }
                 unitsByName.computeIfAbsent(unit.name(), name -> new ArrayList<>()).add(unit.id());
             }

@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
@@ -223,7 +224,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
                 .map(unit -> Map.of("id", unit.unit().id().value(), "name",
                         unit.version().names().valueIn(language).name()))
                 .toList());
-        putIfPresent(entry, "orgUnitCode", member.orgUnit().version().code());
+        putIfPresent(entry, "orgUnitCode", OrgUnitCode.textOf(member.orgUnit().version().code()));
         putIfPresent(entry, "jobTitle", RefItemCode.textOf(member.jobTitle()));
         putIfPresent(entry, "occupation", RefItemCode.textOf(member.occupation()));
         putIfPresent(entry, "kind", RefItemCode.textOf(member.kind()));
