@@ -8,6 +8,7 @@ import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /** Codes of reference items that a test names by their text, or null for none. */
@@ -50,5 +51,9 @@ final class TestCodes {
 
     static WorkLocationCode workLocationCode(String code) {
         return code == null ? null : new WorkLocationCode(code);
+    }
+
+    static UnitTypeCode unitTypeCode(String code) {
+        return code == null ? null : new UnitTypeCode(code);
     }
 }

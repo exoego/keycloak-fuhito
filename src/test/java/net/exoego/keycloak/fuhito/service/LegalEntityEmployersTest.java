@@ -42,8 +42,8 @@ class LegalEntityEmployersTest {
     }
 
     private OrgUnitId createUnit(String name, String unitType, LocalDate validFrom) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), unitType, null, validFrom, null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), TestCodes.unitTypeCode(unitType), null,
+                validFrom, null, null, null, null)).unit().id();
     }
 
     private OrgUnitId legalEntityOf(OrgUnitId requestedId, LocalDate date) {
@@ -111,7 +111,7 @@ class LegalEntityEmployersTest {
 
         // The ward becomes a company of its own in 2027.
         orgUnits.changeDetails(ward, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, "ja", jaNames("Ward Inc."),
-                "company",
+                TestCodes.unitTypeCode("company"),
                 null, null));
         assertEquals(ward, legalEntityOf(ward, LocalDate.of(2027, 4, 1)));
         assertEquals("period_of_service.employer_not_legal_entity",

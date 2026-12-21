@@ -209,8 +209,7 @@ public class OrgUnitReadService {
     }
 
     private OrgUnitTreeStore.OrgUnitFilter storeSearch(OrgUnitQuery search, HierarchyId hierarchyId) {
-        RefItemId unitTypeId = search.unitType() == null ? null : refItems.findByCode(RefKind.UNIT_TYPE,
-                        search.unitType())
+        RefItemId unitTypeId = search.unitType() == null ? null : refItems.findByCode(search.unitType())
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("org_unit.unit_type_unknown",
                         Map.of("unitType", search.unitType())));
