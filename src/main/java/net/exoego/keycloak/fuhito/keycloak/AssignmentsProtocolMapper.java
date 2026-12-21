@@ -10,6 +10,7 @@ import java.util.Map;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
@@ -231,7 +232,7 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         entry.put("head", row.head());
         entry.put("primary", row.primary());
         if (staffNumber) {
-            putIfPresent(entry, "staffNumber", member.periodOfService().staffNumber());
+            putIfPresent(entry, "staffNumber", StaffNumber.textOf(member.periodOfService().staffNumber()));
         }
         if (status) {
             entry.put("status", member.terms().status().name());

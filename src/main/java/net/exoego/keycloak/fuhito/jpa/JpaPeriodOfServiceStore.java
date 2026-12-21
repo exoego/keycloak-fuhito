@@ -25,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -57,14 +58,14 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<Employment> employmentsWithStaffNumbers(Collection<String> staffNumbers) {
+    public List<Employment> employmentsWithStaffNumbers(Collection<StaffNumber> staffNumbers) {
         if (staffNumbers.isEmpty()) {
             return List.of();
         }
         return em.createQuery("select m from EmploymentEntity m where m.realmId = :realmId and %s"
                         .formatted(ManyIds.isOneOf("m.staffNumber", "staffNumbers")), EmploymentEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("staffNumbers", ManyIds.arrayOf(staffNumbers))
+                .setParameter("staffNumbers", ManyIds.arrayOf(staffNumbers.stream().map(StaffNumber::value).toList()))
                 .getResultList().stream()
                 .map(JpaPeriodOfServiceStore::toDomain)
                 .toList();
@@ -93,7 +94,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.personId = employment.personId().value();
             entity.employerId = ExtensionId.textOf(employment.employer().legalEntityId());
             entity.externalEmployerId = ExtensionId.textOf(employment.employer().externalEmployerId());
-            entity.staffNumber = employment.staffNumber();
+            entity.staffNumber = StaffNumber.textOf(employment.staffNumber());
             em.persist(entity);
         }
         // The periods of service refer to these.
@@ -108,7 +109,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         StringBuilder text = new StringBuilder("select m from EmploymentEntity m where ")
                 .append(wholeRealm ? Rows.ofPage("m.realmId") : "m.realmId = :realmId");
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("staffNumber", search.staffNumber());
+        values.put("staffNumber", StaffNumber.textOf(search.staffNumber()));
         values.put("employerId", ExtensionId.textOf(search.employerId()));
         values.put("externalEmployerId", ExtensionId.textOf(search.externalEmployerId()));
         values.put("personId", ExtensionId.textOf(search.personId()));
@@ -304,7 +305,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         TypedQuery<T> query = em.createQuery(searchText(search, afterId, count), type)
                 .setParameter("realmId", realmId.value());
         if (search.staffNumber() != null) {
-            query.setParameter("staffNumber", search.staffNumber());
+            query.setParameter("staffNumber", search.staffNumber().value());
         }
         if (search.employerId() != null) {
             query.setParameter("employerId", search.employerId().value());
@@ -397,7 +398,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
             entity.validFrom = periodOfService.period().from();
             entity.validTo = periodOfService.period().to();
             // The column is the one of the employment. The same session reads the row back with it.
-            entity.staffNumber = periodOfService.staffNumber();
+            entity.staffNumber = StaffNumber.textOf(periodOfService.staffNumber());
             entity.endReasonId = ExtensionId.textOf(periodOfService.endReasonId());
             entity.source = SourceSystem.textOf(periodOfService.source());
             entity.version = periodOfService.version();
@@ -516,7 +517,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         return new PeriodOfService(new PeriodOfServiceId(e.id), new EmploymentId(e.employmentId),
                 new PersonId(e.personId), userId,
                 new Employer(StoredIds.orgUnitId(e.employerId), StoredIds.refItemId(e.externalEmployerId)),
-                new ValidPeriod(e.validFrom, e.validTo), e.staffNumber, StoredIds.refItemId(e.endReasonId),
+                new ValidPeriod(e.validFrom, e.validTo), StaffNumber.ofStored(e.staffNumber),
+                StoredIds.refItemId(e.endReasonId),
                 SourceSystem.ofStored(e.source),
                 StoredIds.periodOfServiceId(e.continuesPeriodOfServiceId), e.version);
     }
@@ -524,7 +526,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     static Employment toDomain(EmploymentEntity m) {
         return new Employment(new EmploymentId(m.id), new PersonId(m.personId),
                 new Employer(StoredIds.orgUnitId(m.employerId), StoredIds.refItemId(m.externalEmployerId)),
-                m.staffNumber);
+                StaffNumber.ofStored(m.staffNumber));
     }
 
     static EmploymentTerms toDomain(EmploymentTermsEntity e) {

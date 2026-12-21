@@ -1204,7 +1204,7 @@ class ImportServiceTest {
         PeriodOfService stored = periodOfServiceStore
                 .findById(storedPeriodOfServiceId("import", "E1")).orElseThrow();
         assertEquals(Employer.externalEmployer(itemId("agency")), stored.employer());
-        assertEquals("1001", stored.staffNumber());
+        assertEquals(TestIds.staffNumber("1001"), stored.staffNumber());
 
         // The same row changes nothing, also when the agency takes no new periods of service.
         refItems.updateExisting(new RefItem(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, "staffing",
@@ -2030,7 +2030,7 @@ class ImportServiceTest {
         var nurse = periodOfServiceStore.findById(storedPeriodOfServiceId("hr", "E1"))
                 .orElseThrow();
         assertEquals(userId("user-nurse"), nurse.userId());
-        assertEquals("N-1", nurse.staffNumber());
+        assertEquals(TestIds.staffNumber("N-1"), nurse.staffNumber());
         assertEquals(LocalDate.of(2020, 4, 1), nurse.period().from());
         assertEquals(List.of("FUHITO_ORG_UNIT", "FUHITO_ORG_UNIT", "FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE",
                 "FUHITO_PERSON", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT", "FUHITO_ASSIGNMENT"),

@@ -7,6 +7,7 @@ import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.AssignmentValues;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -89,11 +90,11 @@ public record StaffRepresentation(
         AssignmentRepresentation assignment) {
 
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
-        return new NewPeriodOfService(person, validFrom, validTo, staffNumber,
+        return new NewPeriodOfService(person, validFrom, validTo,
+                StaffNumber.ofOptionalField("staffNumber", staffNumber),
                 CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", employmentType),
-                CodeKind.GRADE.ofOptionalField("grade", grade), null, null,
-                workPercent, contractEndDate, null, null, null, employerId,
-                CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer));
+                CodeKind.GRADE.ofOptionalField("grade", grade), null, null, workPercent, contractEndDate, null, null,
+                null, employerId, CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer));
     }
 
     // The first assignment of a new period of service is its primary one unless the request says otherwise.

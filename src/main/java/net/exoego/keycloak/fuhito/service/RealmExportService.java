@@ -49,6 +49,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -349,12 +350,12 @@ public class RealmExportService {
                 .thenComparing(PeriodOfServiceRow::validFrom));
         Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
         ordered.forEach(e -> employments.putIfAbsent(e.employmentId(), new Employment(e.employmentId(),
-                e.personId(), employerOf(e), e.staffNumber())));
+                e.personId(), employerOf(e), StaffNumber.ofStored(e.staffNumber()))));
         stores.periodsOfService().insertEmployments(List.copyOf(employments.values()));
         for (PeriodOfServiceRow e : ordered) {
             stores.periodsOfService().insertNew(new PeriodOfService(e.id(), e.employmentId(),
                     e.personId(), null, employerOf(e), new ValidPeriod(e.validFrom(), e.validTo()),
-                    e.staffNumber(), e.endReasonId(), SourceSystem.ofStored(e.source()),
+                    StaffNumber.ofStored(e.staffNumber()), e.endReasonId(), SourceSystem.ofStored(e.source()),
                     e.continuesPeriodOfServiceId(), versionOrFirst(e.version())));
             e.terms().forEach(t -> stores.periodsOfService().insertTerms(new EmploymentTerms(t.id(),
                     e.id(), new ValidPeriod(t.validFrom(), t.validTo()),

@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.PersonStore;
 
@@ -83,7 +84,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> searchPage(UserId userId, String text, String staffNumber, String afterId, int first,
+    public List<Person> searchPage(UserId userId, String text, StaffNumber staffNumber, String afterId, int first,
             int max) {
         return withNames(em, realmId, searchQuery(userId, text, staffNumber, afterId, false, PersonEntity.class)
                 .setFirstResult(first)
@@ -92,11 +93,11 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public long countMatching(UserId userId, String text, String staffNumber) {
+    public long countMatching(UserId userId, String text, StaffNumber staffNumber) {
         return searchQuery(userId, text, staffNumber, null, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> searchQuery(UserId userId, String text, String staffNumber, String afterId,
+    private <T> TypedQuery<T> searchQuery(UserId userId, String text, StaffNumber staffNumber, String afterId,
             boolean count, Class<T> type) {
         // A search by a user or a staff number finds its people by these.
         boolean textAlone = text != null && userId == null && staffNumber == null;
@@ -143,7 +144,7 @@ public class JpaPersonStore implements PersonStore {
                     .replace("_", "!_") + "%");
         }
         if (staffNumber != null) {
-            typed.setParameter("staffNumber", staffNumber);
+            typed.setParameter("staffNumber", staffNumber.value());
         }
         return typed;
     }

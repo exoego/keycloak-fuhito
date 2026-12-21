@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -83,7 +84,7 @@ final class EmploymentRules {
      * @param holders the IDs of the people who have the number at the employer
      * @throws FuhitoException when another person has the number
      */
-    static void requireOwnStaffNumber(String staffNumber, PersonId personId, Collection<PersonId> holders) {
+    static void requireOwnStaffNumber(StaffNumber staffNumber, PersonId personId, Collection<PersonId> holders) {
         if (holders.stream().anyMatch(holder -> !holder.equals(personId))) {
             throw FuhitoException.dataConflict("employment.staff_number_taken", Map.of("staffNumber", staffNumber));
         }

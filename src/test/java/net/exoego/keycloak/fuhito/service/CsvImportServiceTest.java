@@ -408,7 +408,7 @@ class CsvImportServiceTest {
         assertEquals(List.of(), errorsOf(moved));
         var periodOfService = periodsOfService.getPeriodOfService(storedPeriodOfServiceId("import", "E1"));
         assertEquals(userId("user-nurse"), periodOfService.periodOfService().userId());
-        assertEquals("N-001", periodOfService.periodOfService().staffNumber());
+        assertEquals(TestIds.staffNumber("N-001"), periodOfService.periodOfService().staffNumber());
         var terms = periodOfService.terms().get(1);
         assertEquals("ON_LEAVE", terms.terms().status().name());
         assertEquals(TestCodes.employmentTypeCode("part-time"), terms.employmentType());

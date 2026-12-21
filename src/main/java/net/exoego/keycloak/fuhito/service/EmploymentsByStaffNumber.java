@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 
 import static net.exoego.keycloak.fuhito.service.EmploymentRules.requireOwnStaffNumber;
@@ -27,22 +28,22 @@ final class EmploymentsByStaffNumber {
 
     private final PeriodOfServiceStore store;
     // Each employer gives its own numbers, so two of them may give the same number to two people.
-    private final Map<String, List<Employment>> byNumber = new HashMap<>();
+    private final Map<StaffNumber, List<Employment>> byNumber = new HashMap<>();
     private final Map<EmploymentId, Employment> made = new LinkedHashMap<>();
 
     EmploymentsByStaffNumber(PeriodOfServiceStore store) {
         this.store = store;
     }
 
-    void readAhead(Collection<String> staffNumbers) {
-        List<String> unread = staffNumbers.stream().filter(Objects::nonNull).distinct()
+    void readAhead(Collection<StaffNumber> staffNumbers) {
+        List<StaffNumber> unread = staffNumbers.stream().filter(Objects::nonNull).distinct()
                 .filter(number -> !byNumber.containsKey(number)).toList();
         unread.forEach(number -> byNumber.put(number, new ArrayList<>()));
         store.employmentsWithStaffNumbers(unread).forEach(e -> byNumber.get(e.staffNumber()).add(e));
     }
 
     // Fails when another person has the number at the employer.
-    Employment employmentOf(PersonId personId, Employer employer, String staffNumber) {
+    Employment employmentOf(PersonId personId, Employer employer, StaffNumber staffNumber) {
         if (staffNumber == null) {
             return new Employment(ExtensionId.randomId(EmploymentId::new), personId, employer, null);
         }

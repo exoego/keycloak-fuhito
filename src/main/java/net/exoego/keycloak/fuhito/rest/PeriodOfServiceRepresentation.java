@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.NewPeriodOfService;
@@ -169,7 +170,8 @@ public record PeriodOfServiceRepresentation(
         return new PeriodOfServiceRepresentation(e.id(), e.version(),
                 e.employmentId(), e.personId(), KeycloakId.textOf(e.userId()),
                 e.employer().legalEntityId(), RefItemCode.textOf(view.externalEmployer()),
-                e.period().from(), e.period().to(), e.staffNumber(), RefItemCode.textOf(view.endReason()), null,
+                e.period().from(), e.period().to(), StaffNumber.textOf(e.staffNumber()),
+                RefItemCode.textOf(view.endReason()), null,
                 SourceSystem.textOf(e.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(e.id(), e.source())),
                 e.continuesPeriodOfServiceId(),
@@ -183,14 +185,14 @@ public record PeriodOfServiceRepresentation(
     }
 
     NewPeriodOfService toNewPeriodOfService(PersonId person) {
-        return new NewPeriodOfService(person, validFrom, validTo, staffNumber,
+        return new NewPeriodOfService(person, validFrom, validTo,
+                StaffNumber.ofOptionalField("staffNumber", staffNumber),
                 CodeKind.EMPLOYMENT_TYPE.ofOptionalField("employmentType", employmentType),
                 CodeKind.GRADE.ofOptionalField("grade", grade),
                 Checks.optionalEnum("status", EmploymentStatus.class, status, null),
                 CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", leaveReason), workPercent, contractEndDate,
                 attributes, ExternalId.ofOptionalField("externalId", externalId),
-                SourceSystem.ofOptionalField("source", source),
-                employerId,
+                SourceSystem.ofOptionalField("source", source), employerId,
                 CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer));
     }
 
