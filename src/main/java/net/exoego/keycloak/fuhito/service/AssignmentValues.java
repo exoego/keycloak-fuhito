@@ -5,12 +5,14 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /**
  * The values of a request to add an assignment or to change its details. They are not checked yet.
@@ -37,7 +39,7 @@ import net.exoego.keycloak.fuhito.domain.SourceSystem;
  */
 public record AssignmentValues(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
         LocalDate validTo, JobTitleCode jobTitle, OccupationCode occupation, AssignmentKindCode kind,
-        String workLocation, String costCenter,
+        WorkLocationCode workLocation, CostCenterCode costCenter,
         Boolean head, Boolean primary, Boolean switchPrimary, BigDecimal allocationPercent, Integer displayOrder,
         Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
 

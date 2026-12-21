@@ -50,7 +50,8 @@ public record MoveRepresentation(
 
     MoveRequest toRequest() {
         return new MoveRequest(orgUnitId, validFrom, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle), head,
-                displayOrder, workLocation, costCenter);
+                displayOrder, CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter));
     }
 
     static MoveRepresentation ofParts(AssignmentRepresentation ended, AssignmentRepresentation started) {

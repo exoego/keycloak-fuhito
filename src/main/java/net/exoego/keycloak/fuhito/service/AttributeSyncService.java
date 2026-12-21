@@ -343,7 +343,8 @@ public class AttributeSyncService {
                 recordWrite(from.assignmentService().changeDetails(assignmentId, new AssignmentValues(null, null,
                         today, null, jobTitle, codeOf(CodeKind.OCCUPATION, current.occupationId()),
                         codeOf(CodeKind.ASSIGNMENT_KIND, current.kindId()),
-                        codeOf(current.workLocationId()), codeOf(current.costCenterId()), current.head(),
+                        codeOf(CodeKind.WORK_LOCATION, current.workLocationId()),
+                        codeOf(CodeKind.COST_CENTER, current.costCenterId()), current.head(),
                         current.primary(), false, current.allocationPercent(), current.displayOrder(),
                         current.attributes(), null, null)), false, "/details");
                 tally.assignmentsChanged++;
@@ -498,10 +499,6 @@ public class AttributeSyncService {
 
     private void recordWrite(AssignmentService.Written written, boolean created, String suffix) {
         record.accept(new AssignmentWrite(created, suffix, written.view(), written.propagated()));
-    }
-
-    private String codeOf(RefItemId refItemId) {
-        return Optional.ofNullable(refItemId).flatMap(from.refItems()::findById).map(RefItem::code).orElse(null);
     }
 
     private <T extends RefItemCode<T>> T codeOf(CodeKind<T> kind, RefItemId refItemId) {

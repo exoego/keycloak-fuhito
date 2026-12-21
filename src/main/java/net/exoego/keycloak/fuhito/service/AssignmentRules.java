@@ -16,7 +16,6 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -50,9 +49,8 @@ final class AssignmentRules {
                 usableItemId(values.jobTitle(), current == null ? null : current.jobTitleId()),
                 usableItemId(values.occupation(), current == null ? null : current.occupationId()),
                 usableItemId(values.kind(), current == null ? null : current.kindId()),
-                usableItemId(RefKind.WORK_LOCATION, values.workLocation(),
-                        current == null ? null : current.workLocationId()),
-                usableItemId(RefKind.COST_CENTER, values.costCenter(), current == null ? null : current.costCenterId()),
+                usableItemId(values.workLocation(), current == null ? null : current.workLocationId()),
+                usableItemId(values.costCenter(), current == null ? null : current.costCenterId()),
                 Boolean.TRUE.equals(values.head()),
                 Boolean.TRUE.equals(values.primary()),
                 Checks.optionalPercent("allocationPercent", values.allocationPercent()),
@@ -63,11 +61,6 @@ final class AssignmentRules {
 
     RefItemId usableItemId(RefItemCode<?> code, RefItemId currentId) {
         return code == null ? null : EmploymentRules.requireUsable(code, refItems.findByCode(code), currentId).id();
-    }
-
-    RefItemId usableItemId(RefKind kind, String code, RefItemId currentId) {
-        return code == null ? null
-                : EmploymentRules.requireUsable(kind, code, refItems.findByCode(kind, code), currentId).id();
     }
 
     // A period of service has at most one primary assignment on any date.

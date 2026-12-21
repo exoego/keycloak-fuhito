@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -63,21 +64,15 @@ final class OrgUnitRules {
                 Localized.checkedValues(details.primaryLanguage(), details.names(),
                         (field, name) -> name.checkedAt(field)),
                 unitType == null ? null : unitType.id(),
-                idOf(RefKind.WORK_LOCATION, details.workLocation(), current == null ? null : current.workLocationId()),
-                idOf(RefKind.COST_CENTER, details.costCenter(), current == null ? null : current.costCenterId()),
+                idOf(details.workLocation(), current == null ? null : current.workLocationId()),
+                idOf(details.costCenter(), current == null ? null : current.costCenterId()),
                 details.displayOrder() == null ? 0 : details.displayOrder(),
                 attributeRules.checkAttributes(AttributeDefinition.Target.ORG_UNIT, details.attributes()));
     }
 
-    private RefItemId idOf(RefKind kind, String code, RefItemId currentId) {
-        if (code == null) {
-            return null;
-        }
-        return items.byCode().apply(kind, code)
-                .filter(item -> item.active() || item.id().equals(currentId))
-                .map(RefItem::id)
-                .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", kind.name(), "code", code)));
+    private RefItemId idOf(RefItemCode<?> code, RefItemId currentId) {
+        return code == null ? null : EmploymentRules.requireUsable(code,
+                items.byCode().apply(code.refKind(), code.value()), currentId).id();
     }
 
     // A unit may keep a unit type that was deactivated after the unit got it.

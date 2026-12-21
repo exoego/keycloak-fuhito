@@ -831,13 +831,13 @@ class AssignmentServiceTest {
 
     private void giveUnit(OrgUnitId id, String name, LocalDate validFrom, String workLocation, String costCenter) {
         orgUnitService.changeDetails(id, new OrgUnitChange(validFrom, null, "ja", jaNames(name), null,
-                workLocation, costCenter, null, null));
+                TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter), null, null));
     }
 
     private AssignmentValues placedIn(OrgUnitId orgUnitId, String workLocation, String costCenter) {
         return new AssignmentValues(periodOfService, orgUnitId, LocalDate.parse("2026-04-01"), null, null, null, null,
-                workLocation,
-                costCenter, null, null, null, null, null, null, null, null);
+                TestCodes.workLocationCode(workLocation),
+                TestCodes.costCenterCode(costCenter), null, null, null, null, null, null, null, null);
     }
 
     private static List<String> placesOf(AssignmentView view) {
@@ -901,10 +901,12 @@ class AssignmentServiceTest {
         AssignmentId other = service.addAssignment(placedIn(ward, "home", "cc-x")).view().assignmentId();
         AssignmentService.Move kept = service.moveAssignment(other, new MoveRequest(yHospital,
                 LocalDate.parse("2027-04-01"), null, null,
-                null, "home", "cc-hq"));
+                null, TestCodes.workLocationCode("home"), TestCodes.costCenterCode("cc-hq")));
         assertEquals(List.of("home cc-hq home cc-hq"), placesOf(kept.started()));
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.moveAssignment(kept.started()
-                .assignmentId(), new MoveRequest(ward, LocalDate.parse("2028-04-01"), null, null, null, "cc-hq",
+                .assignmentId(),
+                new MoveRequest(ward, LocalDate.parse("2028-04-01"), null, null, null,
+                TestCodes.workLocationCode("cc-hq"),
                 null))).errorCode());
     }
 

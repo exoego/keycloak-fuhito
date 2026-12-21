@@ -3,7 +3,9 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.LocalDate;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitName;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /**
  * The values of a request to change the details of an org unit from a date. They are not checked yet.
@@ -20,7 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
  * @param attributes free values, or null
  */
 public record OrgUnitChange(LocalDate validFrom, String code, String primaryLanguage, Map<String, OrgUnitName> names,
-        String unitType, String workLocation, String costCenter, Integer displayOrder,
+        String unitType, WorkLocationCode workLocation, CostCenterCode costCenter, Integer displayOrder,
         Map<String, Object> attributes) {
 
     /**

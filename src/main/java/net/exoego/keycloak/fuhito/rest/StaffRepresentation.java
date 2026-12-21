@@ -99,7 +99,9 @@ public record StaffRepresentation(
     AssignmentValues toAssignment(PeriodOfServiceId periodOfServiceId) {
         return new AssignmentValues(periodOfServiceId, orgUnitId, validFrom, validTo,
                 CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
-                CodeKind.OCCUPATION.ofOptionalField("occupation", occupation), null, workLocation, costCenter, head,
+                CodeKind.OCCUPATION.ofOptionalField("occupation", occupation), null,
+                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
+                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter), head,
                 primary == null || primary, null, null, null, null, null, null);
     }
 

@@ -204,6 +204,10 @@ class WorkLocationsIT {
         assertEquals("ref_item.unknown", errorOf(api.sendGet("/org-units/" + office + "/members?workLocation=nope")));
         // A code of the other kind is unknown too.
         assertEquals("ref_item.unknown", errorOf(api.sendGet("/org-units/" + office + "/members?costCenter=tokyo")));
+        // A text that is no code fails as such, before any lookup.
+        assertEquals("invalid.code", errorOf(api.sendGet("/org-units/" + office + "/members?workLocation=a%20b")));
+        assertEquals("invalid.code", errorOf(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": "
+                + "{\"ja\": {\"name\": \"X\"}}, \"costCenter\": \"cc sales\", \"validFrom\": \"2020-04-01\"}")));
     }
 
     @Test

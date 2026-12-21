@@ -135,10 +135,10 @@ class ReorganizationServiceTest {
                         jaNames("Ward"), null, null, "cc", null, null, null, null)));
 
         LocationAndCost ward = results.get(1).unit().places();
-        assertEquals("tokyo", results.getFirst().unit().places().workLocation());
+        assertEquals(TestCodes.workLocationCode("tokyo"), results.getFirst().unit().places().workLocation());
         assertNull(ward.workLocation());
-        assertEquals("cc", ward.costCenter());
-        assertEquals("tokyo", ward.effectiveWorkLocation());
+        assertEquals(TestCodes.costCenterCode("cc"), ward.costCenter());
+        assertEquals(TestCodes.workLocationCode("tokyo"), ward.effectiveWorkLocation());
         assertNull(orgUnitReads.getOrgUnit(hospital, LocalDate.parse("2027-03-31")).places().effectiveWorkLocation());
     }
 

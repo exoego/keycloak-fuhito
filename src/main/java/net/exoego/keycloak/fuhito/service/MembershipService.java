@@ -37,7 +37,6 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
@@ -155,8 +154,8 @@ public class MembershipService {
             throw FuhitoException.notFound("org_unit.not_valid_on",
                     Map.of("id", orgUnitId, "date", date.toString()));
         }
-        RefItemId workLocationId = filterId(RefKind.WORK_LOCATION, query.workLocation());
-        RefItemId costCenterId = filterId(RefKind.COST_CENTER, query.costCenter());
+        RefItemId workLocationId = filterId(query.workLocation());
+        RefItemId costCenterId = filterId(query.costCenter());
         return new MemberFilter(hierarchy, orgUnitId, query.includeDescendants(), date,
                 filterId(query.occupation()), filterId(query.jobTitle()),
                 Checks.optionalEnum("status", EmploymentStatus.class, query.status(), null),
@@ -408,17 +407,13 @@ public class MembershipService {
     }
 
     private RefItemId filterId(RefItemCode<?> code) {
-        return code == null ? null : filterId(code.refKind(), code.value());
-    }
-
-    private RefItemId filterId(RefKind kind, String code) {
         if (code == null) {
             return null;
         }
-        return refItems.findByCode(kind, code)
+        return refItems.findByCode(code)
                 .map(RefItem::id)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
-                        Map.of("kind", kind.name(), "code", code)));
+                        Map.of("kind", code.refKind().name(), "code", code)));
     }
 
     private void requireUser(UserId userId) {

@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -273,8 +274,9 @@ final class OrgUnitImport {
                 throw FuhitoException.invalidValue("invalid.required", Map.of("field", "validTo"));
             }
             NewOrgUnit request = new NewOrgUnit(row.code(), row.primaryLanguage(),
-                    Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES), row.unitType(), row.workLocation(),
-                    row.costCenter(), parentId,
+                    Merged.mergeNames(row, row.names(), null, Merged.UNIT_NAMES), row.unitType(),
+                    CodeKind.WORK_LOCATION.ofOptionalField("workLocation", row.workLocation()),
+                    CodeKind.COST_CENTER.ofOptionalField("costCenter", row.costCenter()), parentId,
                     row.validFrom() == null ? effectiveDate : row.validFrom(),
                     row.displayOrder(), Merged.mergeAttributes(row, row.attributes(), null, rules, Target.ORG_UNIT),
                     ExternalId.ofOptionalField("externalId", row.externalId()), source);
@@ -432,8 +434,9 @@ final class OrgUnitImport {
                 row.givenOr("primaryLanguage", row.primaryLanguage(), version.names().primaryLanguage()),
                 Merged.mergeNames(row, row.names(), version.names().byLanguage(), Merged.UNIT_NAMES),
                 row.givenOr("unitType", row.unitType(), stored.unitType()),
-                row.givenOr("workLocation", row.workLocation(), stored.places().workLocation()),
-                row.givenOr("costCenter", row.costCenter(), stored.places().costCenter()),
+                row.givenCodeOr("workLocation", CodeKind.WORK_LOCATION, row.workLocation(),
+                        stored.places().workLocation()),
+                row.givenCodeOr("costCenter", CodeKind.COST_CENTER, row.costCenter(), stored.places().costCenter()),
                 row.givenOr("displayOrder", row.displayOrder(), version.displayOrder()),
                 Merged.mergeAttributes(row, row.attributes(), version.attributes(), rules, Target.ORG_UNIT));
     }

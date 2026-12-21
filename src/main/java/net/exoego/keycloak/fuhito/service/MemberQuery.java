@@ -1,8 +1,10 @@
 package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 
 /**
  * The options of a request to list the members of an org unit. They are not checked yet.
@@ -22,7 +24,7 @@ import net.exoego.keycloak.fuhito.domain.OccupationCode;
  */
 public record MemberQuery(LocalDate asOf, boolean includeDescendants, OccupationCode occupation, JobTitleCode jobTitle,
         String status, Integer first, Integer max, String hierarchy, String after, Boolean seconded,
-        String workLocation, String costCenter) {
+        WorkLocationCode workLocation, CostCenterCode costCenter) {
 
     /**
      * Makes the options of a request that uses the default hierarchy.
