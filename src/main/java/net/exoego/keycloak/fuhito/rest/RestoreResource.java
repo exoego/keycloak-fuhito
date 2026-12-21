@@ -9,7 +9,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
-import net.exoego.keycloak.fuhito.rest.RequestContext.Change;
+import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.service.RealmExport;
 import net.exoego.keycloak.fuhito.service.RealmExportService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
