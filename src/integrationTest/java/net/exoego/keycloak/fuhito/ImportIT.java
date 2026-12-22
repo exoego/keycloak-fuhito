@@ -293,7 +293,8 @@ class ImportIT {
         realm.createUser("suzuki");
         okBody(api.postJson("/imports", """
                 {"effectiveDate": "2020-04-01", "source": "sheet",
-                 "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "legalEntity": true}],
+                 "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company",
+                 "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "unitCategory": "LEGAL_ENTITY"}],
                  "orgUnits": [
                    {"externalId": "X", "primaryLanguage": "ja", "names": {"ja": {"name": "医療法人X会"}}, "unitType": "company"},
                    {"externalId": "Y", "primaryLanguage": "ja", "names": {"ja": {"name": "株式会社Yサービス"}}, "unitType": "company"},
@@ -396,7 +397,8 @@ class ImportIT {
         String suzuki = realm.createUser("suzuki");
         String document = """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
-                 "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "legalEntity": true}],
+                 "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company",
+                 "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "unitCategory": "LEGAL_ENTITY"}],
                  "orgUnits": [
                    {"externalId": "X", "primaryLanguage": "ja", "names": {"ja": {"name": "医療法人X会"}}, "unitType": "company"},
                    {"externalId": "Y", "primaryLanguage": "ja", "names": {"ja": {"name": "株式会社Yサービス"}}, "unitType": "company"},
@@ -425,7 +427,7 @@ class ImportIT {
         assertEquals("株式会社Yサービス", Api.jsonBody(api.sendGet("/org-units/" + employerOfSuzuki + "?asOf=2026-04-01")).get("name").asText());
 
         // The same document changes nothing. A unit type row with no mark keeps the mark.
-        JsonNode again = okBody(api.postJson("/imports", document.replace(", \"legalEntity\": true", "")));
+        JsonNode again = okBody(api.postJson("/imports", document.replace(", \"unitCategory\": \"LEGAL_ENTITY\"", "")));
         assertEquals(0, again.get("counts").get("periodsOfService").get("created").asInt());
         assertEquals(1, again.get("counts").get("refItems").get("unchanged").asInt());
         assertEquals(2, again.get("counts").get("periodsOfService").get("unchanged").asInt());

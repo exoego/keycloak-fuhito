@@ -13,19 +13,15 @@ import java.util.Map;
  * @param displayOrder the position in lists, lowest first
  * @param attributes free values that the realm defines
  * @param active false when the item must not be used for new data
- * @param legalEntity true for a unit type whose org units are legal entities, such as a company
  * @param actingHead true for an assignment kind whose heads stand in for an absent head
- * @param lateral true for a unit type whose org units are lateral units outside the line organization, such as a
- *        committee
- * @param rollup true for a unit type whose org units are rollup units, which gather units in another hierarchy and
- *        are not in the default hierarchy
+ * @param unitCategory the category of the org units of a unit type, or null for an item of another kind
  * @param version the number that each write of the item counts up. A new item has 1.
  * @param validFrom the first date of the names, or null when they hold from the start
  * @param validTo the first date after the names, or null when they have no end
  */
 public record RefItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Localized<RefItemName> names,
-        int displayOrder, Map<String, Object> attributes, boolean active, boolean legalEntity, boolean actingHead,
-        boolean lateral, boolean rollup, long version, LocalDate validFrom, LocalDate validTo) {
+        int displayOrder, Map<String, Object> attributes, boolean active, boolean actingHead,
+        UnitCategory unitCategory, long version, LocalDate validFrom, LocalDate validTo) {
 
     /**
      * Returns the item with the names of a period.
@@ -35,11 +31,11 @@ public record RefItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Local
      */
     public RefItem withNames(RefItemPeriod period) {
         return new RefItem(id, kind, code, period.names(), displayOrder, attributes, active,
-                legalEntity, actingHead, lateral, rollup, version, period.validFrom(), period.validTo());
+                actingHead, unitCategory, version, period.validFrom(), period.validTo());
     }
 
     /**
-     * Makes a new item of a fixed kind with no mark.
+     * Makes a new item of a fixed kind with no mark. The org units of a unit type are ordinary ones.
      *
      * @param id the ID
      * @param kind the kind
@@ -51,7 +47,7 @@ public record RefItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Local
      */
     public RefItem(RefItemId id, RefKind kind, AnyRefItemCode code, Localized<RefItemName> names, int displayOrder,
             Map<String, Object> attributes, boolean active) {
-        this(id, kind.kindCode(), code, names, displayOrder, attributes, active, false, false, false, false,
-                1, null, null);
+        this(id, kind.kindCode(), code, names, displayOrder, attributes, active, false,
+                kind == RefKind.UNIT_TYPE ? UnitCategory.ORDINARY_UNIT : null, 1, null, null);
     }
 }

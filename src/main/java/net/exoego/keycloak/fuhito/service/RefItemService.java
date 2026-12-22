@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 import static net.exoego.keycloak.fuhito.domain.ExtensionId.randomId;
@@ -216,30 +217,16 @@ public class RefItemService {
     /**
      * The marks of an item. Each kind of item can have only its own marks.
      *
-     * @param legalEntity true for a unit type whose org units are legal entities, or null for false
+     * @param unitCategory the category of the org units of a unit type, or null for ordinary units
      * @param actingHead true for an assignment kind whose heads stand in for an absent head, or null for false
-     * @param lateral true for a unit type whose org units are lateral units outside the line organization, or null for
-     *        false
-     * @param rollup true for a unit type whose org units are rollup units, or null for false
      */
-    public record Marks(Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup) {
+    public record Marks(UnitCategory unitCategory, Boolean actingHead) {
 
         /** No mark. */
-        public static final Marks NONE = new Marks(null, null, null, null);
-
-        /**
-         * Makes the marks of an item that is no unit type of rollup units.
-         *
-         * @param legalEntity true for a unit type whose org units are legal entities, or null for false
-         * @param actingHead true for an assignment kind whose heads stand in for an absent head, or null for false
-         * @param lateral true for a unit type whose org units are lateral units, or null for false
-         */
-        Marks(Boolean legalEntity, Boolean actingHead, Boolean lateral) {
-            this(legalEntity, actingHead, lateral, null);
-        }
+        public static final Marks NONE = new Marks(null, null);
 
         static Marks ofItem(RefItem item) {
-            return new Marks(item.legalEntity(), item.actingHead(), item.lateral(), item.rollup());
+            return new Marks(item.unitCategory(), item.actingHead());
         }
     }
 
@@ -371,18 +358,19 @@ public class RefItemService {
             Integer displayOrder, Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
         LocalDate from = validFrom;
         RefItem current = requireStored(id);
-        if (current.legalEntity() && !Boolean.TRUE.equals(marks.legalEntity()) && store.isTypeOfAnEmployer(id)) {
+        if (current.unitCategory() == UnitCategory.LEGAL_ENTITY && marks.unitCategory() != UnitCategory.LEGAL_ENTITY
+                && store.isTypeOfAnEmployer(id)) {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",
                     Map.of("id", id, "code", current.code()));
         }
         RefItem changed = buildItem(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
                 attributes, active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
-        if (changed.lateral() != current.lateral() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.lateral_in_use", Map.of("id", id, "code", current.code()));
-        }
-        if (changed.rollup() != current.rollup() && store.isInUse(id)) {
-            throw FuhitoException.dataConflict("ref_item.rollup_in_use", Map.of("id", id, "code", current.code()));
+        if (changed.unitCategory() != current.unitCategory()
+                && (changed.unitCategory().placesUnits() || current.unitCategory().placesUnits())
+                && store.isInUse(id)) {
+            throw FuhitoException.dataConflict("ref_item.unit_category_in_use",
+                    Map.of("id", id, "code", current.code()));
         }
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
@@ -430,11 +418,12 @@ public class RefItemService {
     private RefItem buildItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
             Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
             Marks marks, long version) {
-        RefItemMarks.requireAllowed(kind, code, marks);
+        RefItemMarks.requireAllowed(kind, marks);
+        UnitCategory unitCategory = marks.unitCategory() == null && kind.isCodeOf(RefKind.UNIT_TYPE)
+                ? UnitCategory.ORDINARY_UNIT : marks.unitCategory();
         return new RefItem(id, kind, code, RefItemName.checkedNames(primaryLanguage, names),
                 displayOrder == null ? 0 : displayOrder,
                 attributeRules.checkAttributes(AttributeDefinition.Target.REF_ITEM, attributes),
-                active, Boolean.TRUE.equals(marks.legalEntity()), Boolean.TRUE.equals(marks.actingHead()),
-                Boolean.TRUE.equals(marks.lateral()), Boolean.TRUE.equals(marks.rollup()), version, null, null);
+                active, Boolean.TRUE.equals(marks.actingHead()), unitCategory, version, null, null);
     }
 }

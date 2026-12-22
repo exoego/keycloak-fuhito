@@ -260,8 +260,8 @@ class MembershipIT {
     void anAssignmentIsASecondmentWhenItsUnitBelongsToAnotherLegalEntity() throws Exception {
         TestRealm scratch = TestRealm.newRealm("membership-secondment");
         Api s = scratch.api;
-        for (String marks : List.of("company\", \"legalEntity\": true", "branch\"", "lateral\", \"lateral\": true",
-                "region\", \"rollup\": true")) {
+        for (String marks : List.of("company\", \"unitCategory\": \"LEGAL_ENTITY\"", "branch\"",
+                "lateral\", \"unitCategory\": \"LATERAL_UNIT\"", "region\", \"unitCategory\": \"ROLLUP_UNIT\"")) {
             createdBody(s.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"" + marks
                     + ", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"種別\"}}}"));
         }

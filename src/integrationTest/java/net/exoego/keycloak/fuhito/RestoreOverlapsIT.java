@@ -47,7 +47,7 @@ class RestoreOverlapsIT {
         // Every row has another ID, but the assignment has the ID of the one of the first realm.
         ObjectNode copy = RestoreIds.withUuids((ObjectNode) JSON.readTree("""
                 {"format": "fuhito.export.v1",
-                 "refItems": [{"id": "corp-b", "kind": "UNIT_TYPE", "code": "corp", "legalEntity": true,
+                 "refItems": [{"id": "corp-b", "kind": "UNIT_TYPE", "code": "corp", "unitCategory": "LEGAL_ENTITY",
                    "attributes": {}, "versions": [{"id": "n-b", "primaryLanguage": "ja",
                                                    "names": {"ja": {"name": "法人"}}}]}],
                  "orgUnits": [{"id": "u-b", "parents": [], "successors": [],

@@ -41,7 +41,7 @@ class RestoreKeysTest {
     private static RealmExport namesExport(LocalDate firstTo, LocalDate secondFrom) {
         return new RealmExport(RealmExport.FORMAT, null,
                 List.of(new RealmExport.Item(idNamed("i-1", RefItemId::new), 1L, "JOB_TITLE", "chief", 0, Map.of(),
-                true, false, false, false, false,
+                true, false, null,
                 List.of(new RealmExport.ItemNames(idNamed("n-1", RefItemPeriodId::new), null, firstTo, "ja", Map.of()),
                 new RealmExport.ItemNames(idNamed("n-2", RefItemPeriodId::new), secondFrom, null, "ja", Map.of())))),
                 null, null, null, null, null, null, null, null, null, null, null, null);

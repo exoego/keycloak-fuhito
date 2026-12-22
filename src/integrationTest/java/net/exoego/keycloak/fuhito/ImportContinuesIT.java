@@ -17,7 +17,8 @@ class ImportContinuesIT {
 
     private static final String TWO_COMPANIES = """
             {"effectiveDate": "2020-04-01", "source": "sheet",
-             "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "legalEntity": true}],
+             "refItems": [{"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company",
+             "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "unitCategory": "LEGAL_ENTITY"}],
              "orgUnits": [
                {"externalId": "X", "primaryLanguage": "ja", "names": {"ja": {"name": "医療法人X会"}}, "unitType": "company"},
                {"externalId": "Y", "primaryLanguage": "ja", "names": {"ja": {"name": "株式会社Yサービス"}}, "unitType": "company"},

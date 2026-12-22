@@ -49,6 +49,7 @@ import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -621,11 +622,11 @@ class ImportServiceTest {
     void importsTheNamesOfAReferenceItemFromTheirDates() {
         List<ImportRefItemRow> rows = List.of(
                 ImportRows.refItemRow(null, null, "M1", "JOB_TITLE", "m1", "en",
-                LanguageTags.keysAsText(ItemNames.englishNames("Manager")), null, null, null, null, null, null, null,
+                LanguageTags.keysAsText(ItemNames.englishNames("Manager")), null, null, null, null, null,
                 LocalDate.parse("2020-04-01")),
                 ImportRows.refItemRow(null, null, "M1", "JOB_TITLE", "m1", "en",
                         LanguageTags.keysAsText(ItemNames.englishNames("Senior Manager")),
-                        null, null, null, null, null, null, null, LocalDate.parse("2023-04-01")));
+                        null, null, null, null, null, LocalDate.parse("2023-04-01")));
 
         ImportReport first = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
         ImportReport again = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, rows, null));
@@ -708,12 +709,12 @@ class ImportServiceTest {
                 ImportRows.refItemRow("W2", "UNIT_TYPE", "ward", "en",
                 LanguageTags.keysAsText(ItemNames.englishNames("Ward")), null, null, null),
                 ImportRows.refItemRow(new RefItemId(ward), null, null, null, null, "en",
-                LanguageTags.keysAsText(ItemNames.englishNames("Ward")), null, null, null, null, null, null, null,
+                LanguageTags.keysAsText(ItemNames.englishNames("Ward")), null, null, null, null, null,
                 null),
                 ImportRows.refItemRow("W", "OCCUPATION", "ward", "en",
                 LanguageTags.keysAsText(ItemNames.englishNames("Ward")), null, null, null),
                 ImportRows.refItemRow(new RefItemId(uuidOf("nope")), null, null, "UNIT_TYPE", "x", "en",
-                        LanguageTags.keysAsText(ItemNames.englishNames("x")), null, null, null, null, null, null, null,
+                        LanguageTags.keysAsText(ItemNames.englishNames("x")), null, null, null, null, null,
                         null)), null));
 
         assertEquals(List.of("refItems[0] invalid.required", "refItems[1] ref_item.code_taken",
@@ -838,21 +839,22 @@ class ImportServiceTest {
         orgUnitStore.refItems = refItems;
         ImportReport items = service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null, List.of(
                 ImportRows.refItemRow(null, null, "R", "UNIT_TYPE", "region", "en",
-                LanguageTags.keysAsText(ItemNames.englishNames("Region")), null, null, null, null, null, null, true,
-                null),
+                LanguageTags.keysAsText(ItemNames.englishNames("Region")), null, null, null, "ROLLUP_UNIT", null, null),
                 ImportRows.refItemRow(null, null, "X", "UNIT_TYPE", "x", "en",
-                LanguageTags.keysAsText(ItemNames.englishNames("X")), null, null, null, null, null, true, true, null),
-                ImportRows.refItemRow(null, null, "Y", "UNIT_TYPE", "y", "en",
-                LanguageTags.keysAsText(ItemNames.englishNames("Y")), null, null, null, true, null, null, true, null)),
+                LanguageTags.keysAsText(ItemNames.englishNames("X")), null, null, null, "ROLLUP", null, null),
+                ImportRows.refItemRow(null, null, "Y", "JOB_TITLE", "y", "en",
+                LanguageTags.keysAsText(ItemNames.englishNames("Y")), null, null, null, "ROLLUP_UNIT", null, null)),
                 null));
-        assertEquals(List.of("refItems[1] ref_item.rollup_lateral", "refItems[2] ref_item.rollup_legal_entity"),
+        assertEquals(List.of("refItems[1] invalid.choice", "refItems[2] ref_item.unit_category_kind"),
                 errorsOf(items));
-        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
+        assertEquals(UnitCategory.ROLLUP_UNIT,
+                refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().unitCategory());
         // A row that leaves the mark out keeps it.
         assertEquals(List.of(), errorsOf(service.applyDocument(documentOf(LocalDate.parse("2026-04-01"), false, null,
                 List.of(ImportRows.refItemRow("R", "UNIT_TYPE", "region", "en",
                 LanguageTags.keysAsText(ItemNames.englishNames("Region")), 1, null, null)), null))));
-        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
+        assertEquals(UnitCategory.ROLLUP_UNIT,
+                refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().unitCategory());
 
         ImportReport units = importUnits(LocalDate.parse("2026-04-01"), unitRow("H", "Hospital", null), unitRow("W",
                 "Ward", "H"),
@@ -868,7 +870,8 @@ class ImportServiceTest {
                 errorsOf(importUnits(LocalDate.parse("2026-06-01"), typedUnit("W", "Ward", "region", null))));
         assertEquals(List.of(), errorsOf(importUnits(LocalDate.parse("2026-06-01"),
                 ImportRows.clearingKeys(typedUnit("W", "Ward", "region", null), "parentExternalId"))));
-        assertTrue(orgUnitReads.getOrgUnit(ward, LocalDate.parse("2026-06-01")).rollup());
+        assertEquals(UnitCategory.ROLLUP_UNIT,
+                orgUnitReads.getOrgUnit(ward, LocalDate.parse("2026-06-01")).unitCategory());
         assertEquals(List.of("Hospital"), treeOn(LocalDate.parse("2026-06-01")));
         assertEquals(List.of("orgUnits[0] org_unit.rollup_has_parent"),
                 errorsOf(importUnits(LocalDate.parse("2026-07-01"), typedUnit("W", "Ward", "region", "H"))));
@@ -1401,9 +1404,9 @@ class ImportServiceTest {
         importTwoUnits();
         importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
         refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
-                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, null,
+                1,
+                null, null));
 
         ImportReport first = importRoles(LocalDate.parse("2026-04-01"), roleRow(null, "R1", "E1", "H", "approver",
                 null, null));
@@ -1496,9 +1499,9 @@ class ImportServiceTest {
     @Test
     void aRowOfAStoredThingLeavesOutItsStartOrGivesTheStoredOne() {
         refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
-                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, null,
+                1,
+                null, null));
         assertEquals(List.of(), errorsOf(unitAndStaff(LocalDate.parse("2026-04-01"), "Hospital", null, null,
                 LocalDate.parse("2020-04-01"))));
         assertEquals(List.of(), errorsOf(importLines(LocalDate.parse("2026-04-01"),
@@ -1552,9 +1555,8 @@ class ImportServiceTest {
     @Test
     void importsQualificationsAndReplacesAStoredOne() {
         refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
-                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, null, 1,
+                null, null));
         service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(ImportRows.personRow(null, "P1", null, null, "ja",
                 LanguageTags.keysAsText(japaneseNames("Ann")),
@@ -1602,9 +1604,8 @@ class ImportServiceTest {
     @Test
     void aQualificationRowWithNoStartKeepsTheStoredStart() {
         refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
-                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, null, 1,
+                null, null));
         service.applyDocument(new ImportDocument(LocalDate.parse("2026-04-01"), false, null, null, null, null, null,
                 List.of(ImportRows.personRow(null, "P1", null, null, "ja",
                 LanguageTags.keysAsText(japaneseNames("Ann")),
@@ -2911,7 +2912,7 @@ class ImportServiceTest {
         applyRows("2026-04-01", "refItems", """
                 {"externalId": "T", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja",
                  "names": {"ja": {"name": "会社"}, "en": {"name": "Company"}}, "displayOrder": 3,
-                 "attributes": {"a": 1, "b": 2}, "active": false, "legalEntity": true}
+                 "attributes": {"a": 1, "b": 2}, "active": false, "unitCategory": "LEGAL_ENTITY"}
                 """);
 
         ImportReport kept = applyRows("2026-04-01", "refItems", """
@@ -2919,7 +2920,7 @@ class ImportServiceTest {
                 """);
         ImportReport cleared = applyRows("2026-04-01", "refItems", """
                 {"externalId": "T", "names": {"en": null}, "attributes": {"a": null}, "displayOrder": null,
-                 "active": null, "legalEntity": null}
+                 "active": null, "unitCategory": null}
                 """);
 
         assertEquals(new Counts(0, 0, 1), kept.countsByList().get("refItems"));
@@ -2929,7 +2930,7 @@ class ImportServiceTest {
         assertEquals(0, item.displayOrder());
         assertEquals(Map.of("b", 2), item.attributes());
         assertTrue(item.active());
-        assertFalse(item.legalEntity());
+        assertEquals(UnitCategory.ORDINARY_UNIT, item.unitCategory());
         assertEquals(List.of("invalid.required kind"), errorFields(applyRows("2026-04-01", "refItems", """
                 {"externalId": "T", "kind": null}
                 """)));
@@ -3383,13 +3384,12 @@ class ImportServiceTest {
 
     private void importRecordsOfHr() {
         refItems.insertItem(new RefItem(itemId("approver-id"), TestIds.refKindCode(RefKind.UNIT_ROLE.name()),
-                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("approver"), ItemNames.localizedEnglish("承認者"), 0, Map.of(), true, false, null,
+                1,
+                null, null));
         refItems.insertItem(new RefItem(itemId("license-id"), TestIds.refKindCode(RefKind.QUALIFICATION.name()),
-                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, false,
-                false, false, 1, null,
-                null));
+                TestIds.anyRefItemCode("license"), ItemNames.localizedEnglish("免許"), 0, Map.of(), true, false, null, 1,
+                null, null));
         assertEquals(List.of(), errorsOf(fromHr("""
                 "hierarchies": [{"externalId": "X", "code": "project", "name": "Project"}],
                 "orgUnits": [{"externalId": "H", "primaryLanguage": "ja", "names": {"ja": {"name": "病院"}}},

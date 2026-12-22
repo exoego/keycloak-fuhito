@@ -118,7 +118,7 @@ class RestoreRulesIT {
         source.refItem("LEAVE_REASON", "parental", "育児休業");
         source.refItem("UNIT_ROLE", "chair", "委員長");
         assertOk(api.postJson("/ref-items",
-                "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", \"lateral\": true, " + NAMES
+                "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", \"unitCategory\": \"LATERAL_UNIT\", " + NAMES
                 + "}"));
         String ward = createUnit(api, "病棟", first, null);
         String clinic = createUnit(api, "外来", first, null);

@@ -209,7 +209,8 @@ final class TestRealm {
     static String legalEntity(Api api, String entityName) {
         try {
             var type = api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"legal-entity\", "
-                    + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}, \"legalEntity\": true}");
+                    + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}, "
+                    + "\"unitCategory\": \"LEGAL_ENTITY\"}");
             // The type is there already when the realm has a legal entity.
             assertTrue(type.statusCode() == 201 || type.statusCode() == 409, type.body());
             var response = api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \""

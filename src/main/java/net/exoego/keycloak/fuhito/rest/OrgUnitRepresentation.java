@@ -98,24 +98,16 @@ public record OrgUnitRepresentation(
                 readOnly = true)
         String effectiveCostCenter,
         @Schema(
-                description = "True when the unit type marks the unit as a legal entity, such as a company. A write of "
-                        + "a stored unit with another value fails with 400 and `invalid.value_fixed`. False is the "
-                        + "same as no value.",
+                description = "The category of the unit by its unit type. `ORDINARY_UNIT` is a unit of none of "
+                        + "the other categories, such as a department. `LEGAL_ENTITY` is a legal entity, such "
+                        + "as a company. `LATERAL_UNIT` is a lateral unit, which cuts across the line "
+                        + "organization, such as a committee. `ROLLUP_UNIT` is a rollup unit, which gathers "
+                        + "units in another hierarchy, such as a region, and is not in the default hierarchy. "
+                        + "A unit with no unit type is an ordinary unit. A write of a stored unit with "
+                        + "another value fails with 400 and `invalid.value_fixed`.",
+                enumeration = {"ORDINARY_UNIT", "LEGAL_ENTITY", "LATERAL_UNIT", "ROLLUP_UNIT"},
                 readOnly = true)
-        Boolean legalEntity,
-        @Schema(
-                description = "True when the unit type marks the unit as a lateral unit outside the line organization, "
-                        + "such as a committee. A write of a stored unit with another value fails with 400 and "
-                        + "`invalid.value_fixed`. False is the same as no value.",
-                readOnly = true)
-        Boolean lateral,
-        @Schema(
-                description = "True when the unit type marks the unit as a rollup unit, such as a region. A rollup "
-                        + "unit gathers units in another hierarchy and is not in the default hierarchy. A write of a "
-                        + "stored unit with another value fails with 400 and `invalid.value_fixed`. False is the same "
-                        + "as no value.",
-                readOnly = true)
-        Boolean rollup,
+        String unitCategory,
         @Schema(
                 description = "The code of the hierarchy of `parentId`. A read gives the code of its `hierarchy` "
                         + "parameter, or `default` without one. A history has none. `PUT /org-units/{id}` checks "
@@ -186,8 +178,8 @@ public record OrgUnitRepresentation(
 
     // The fields that only a response fills and that a read of validFrom has. The effective places can differ
     // between the dates of the details, so a write compares them with every date, as it does the parent.
-    static final List<String> READ_ONLY = List.of("id", "name", "shortName", "phoneticName", "legalEntity",
-            "lateral", "rollup", "validTo", "externalIds", "keycloakOrganizationId", "timeZone", "dayStart");
+    static final List<String> READ_ONLY = List.of("id", "name", "shortName", "phoneticName", "unitCategory",
+            "validTo", "externalIds", "keycloakOrganizationId", "timeZone", "dayStart");
 
     static OrgUnitRepresentation ofState(OrgUnitState state, ExternalIdLists ids, Locale language) {
         var unit = state.unit();
@@ -201,8 +193,7 @@ public record OrgUnitRepresentation(
                 RefItemCode.textOf(state.unitType()), RefItemCode.textOf(places.workLocation()),
                 RefItemCode.textOf(places.costCenter()),
                 RefItemCode.textOf(places.effectiveWorkLocation()),
-                RefItemCode.textOf(places.effectiveCostCenter()), state.legalEntity() ? Boolean.TRUE : null,
-                state.lateral() ? Boolean.TRUE : null, state.rollup() ? Boolean.TRUE : null,
+                RefItemCode.textOf(places.effectiveCostCenter()), state.unitCategory().name(),
                 HierarchyCode.textOf(state.hierarchy()),
                 state.parentId(), period.from(), period.to(),
                 version.displayOrder(), version.attributes(), null, SourceSystem.textOf(unit.source()),

@@ -35,6 +35,7 @@ import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 
 /**
  * Checks an export before a restore writes it. A row may name only rows of the same export, so that a restore
@@ -312,6 +313,7 @@ final class RestoreCheck {
                     Checks.optionalEnum(field, AttributeDefinition.Target.class, value, null);
             case "attribute-definitions.type" ->
                     Checks.optionalEnum(field, AttributeDefinition.Type.class, value, null);
+            case "ref-items.unitCategory" -> Checks.optionalEnum(field, UnitCategory.class, value, null);
             case "employment-terms.status" -> Checks.optionalEnum(field, EmploymentStatus.class, value, null);
             case "reporting-lines.kind" -> Checks.optionalEnum(field, ReportingLine.LineKind.class, value, null);
             case "external-ids.resourceType" ->

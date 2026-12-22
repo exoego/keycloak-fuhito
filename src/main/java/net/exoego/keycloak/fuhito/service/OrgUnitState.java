@@ -6,6 +6,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.RefItem;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 
 /**
@@ -16,15 +17,12 @@ import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
  * @param unitType the code of the unit type on the date, or null
  * @param hierarchy the code of the hierarchy of the read, or null when the read has no parent, as a history has none
  * @param parentId the ID of the parent in the hierarchy of the read on the date, or null for a root
- * @param legalEntity true when the unit type on the date marks the unit as a legal entity
- * @param lateral true when the unit type on the date marks the unit as a lateral unit outside the line organization
- * @param rollup true when the unit type on the date marks the unit as a rollup unit, which is not in the default
- *        hierarchy
+ * @param unitCategory the category of the unit by its unit type on the date
  * @param places the work location and the cost center of the unit and the ones that apply to it, or
  *        {@link LocationAndCost#NONE} when a read does not need them
  */
 public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode unitType, HierarchyCode hierarchy,
-        OrgUnitId parentId, boolean legalEntity, boolean lateral, boolean rollup, LocationAndCost places) {
+        OrgUnitId parentId, UnitCategory unitCategory, LocationAndCost places) {
 
     /**
      * Makes the state from the unit type of the date, with its parent in the default hierarchy.
@@ -38,8 +36,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode un
     public static OrgUnitState ofDefaultHierarchy(OrgUnit unit, OrgUnitVersion version, RefItem unitType,
             OrgUnitId parentId) {
         return new OrgUnitState(unit, version, CodeKind.UNIT_TYPE.codeOf(unitType), HierarchyCode.DEFAULT,
-                parentId, unitType != null && unitType.legalEntity(), unitType != null && unitType.lateral(),
-                unitType != null && unitType.rollup(), LocationAndCost.NONE);
+                parentId, UnitCategory.ofUnitType(unitType), LocationAndCost.NONE);
     }
 
     /**
@@ -49,7 +46,7 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode un
      * @return the new state
      */
     public OrgUnitState withPlaces(LocationAndCost newPlaces) {
-        return new OrgUnitState(unit, version, unitType, hierarchy, parentId, legalEntity, lateral, rollup,
+        return new OrgUnitState(unit, version, unitType, hierarchy, parentId, unitCategory,
                 newPlaces);
     }
 
@@ -60,6 +57,6 @@ public record OrgUnitState(OrgUnit unit, OrgUnitVersion version, UnitTypeCode un
      * @return the new state
      */
     public OrgUnitState withHierarchy(HierarchyCode code) {
-        return new OrgUnitState(unit, version, unitType, code, parentId, legalEntity, lateral, rollup, places);
+        return new OrgUnitState(unit, version, unitType, code, parentId, unitCategory, places);
     }
 }

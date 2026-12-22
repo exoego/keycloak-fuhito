@@ -98,8 +98,10 @@ public record RealmExport(
 
     @Schema(name = "ExportRefItem", description = "A reference item with every period of its names.")
     public record Item(RefItemId id, Long version, String kind, String code, int displayOrder,
-            Map<String, Object> attributes, boolean active, boolean legalEntity, boolean actingHead, boolean lateral,
-            boolean rollup,
+            Map<String, Object> attributes, boolean active, boolean actingHead,
+            @Schema(description = "The category of the org units of a unit type. Only a unit type has it.",
+                    enumeration = {"ORDINARY_UNIT", "LEGAL_ENTITY", "LATERAL_UNIT", "ROLLUP_UNIT"})
+            String unitCategory,
             @Schema(description = "The names of each period, oldest first.")
             List<ItemNames> versions) {
     }

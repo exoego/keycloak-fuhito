@@ -26,7 +26,8 @@ class RollupUnitsIT {
         Api api = realm.api;
         realm.refItem("UNIT_TYPE", "branch", "支店");
         String type = createdBody(api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}"))
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, "
+                + "\"unitCategory\": \"ROLLUP_UNIT\"}"))
                 .get("id").asText();
         assertEquals(201, api.postJson("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}").statusCode());
         String company = createUnit(api, "本社", null, null);
@@ -76,10 +77,12 @@ class RollupUnitsIT {
         String kanto = realm.kanto();
 
         JsonNode read = Api.jsonBody(api.sendGet("/org-units/" + kanto + "?" + ON));
-        assertTrue(read.get("rollup").asBoolean(), read.toString());
+        assertEquals("ROLLUP_UNIT", read.get("unitCategory").asText());
         assertFalse(read.has("parentId"), read.toString());
-        assertFalse(Api.jsonBody(api.sendGet("/org-units/" + realm.tokyo() + "?" + ON)).has("rollup"));
-        assertTrue(Api.jsonBody(api.sendGet("/ref-items/" + realm.type())).get("rollup").asBoolean());
+        assertEquals("ORDINARY_UNIT",
+                Api.jsonBody(api.sendGet("/org-units/" + realm.tokyo() + "?" + ON)).get("unitCategory").asText());
+        assertEquals("ROLLUP_UNIT",
+                Api.jsonBody(api.sendGet("/ref-items/" + realm.type())).get("unitCategory").asText());
         assertEquals(List.of("本社"), namesAt(api, "/org-units?roots=true&" + ON));
         assertEquals(1, api.readCount("/org-units/count?roots=true&" + ON));
         assertEquals(List.of(), namesAt(api, "/org-units?roots=true&unitCategory=ROLLUP_UNIT&" + ON));
@@ -142,17 +145,11 @@ class RollupUnitsIT {
         assertEquals("org_unit.rollup_has_child", errorOf(409, api.putWithVersion("/org-units/" + realm.company(),
                 detailsBody("本社", "region", "2026-06-01"))));
 
-        // The mark goes on a unit type alone, and not with lateral or legalEntity. It stays while a unit has it.
-        assertEquals("ref_item.rollup_lateral", errorOf(400, api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", "
-                + "\"code\": \"area\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"圏\"}}, "
-                + "\"rollup\": true, \"lateral\": true}")));
-        assertEquals("ref_item.rollup_legal_entity", errorOf(400, api.postJson("/ref-items", "{\"kind\": "
-                + "\"UNIT_TYPE\", \"code\": \"group\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
-                + "\"グループ\"}}, \"rollup\": true, \"legalEntity\": true}")));
-        assertEquals("ref_item.rollup_kind", errorOf(400, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", "
+        // The category goes on a unit type alone. It stays while a unit has the type.
+        assertEquals("ref_item.unit_category_kind", errorOf(400, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", "
                 + "\"code\": \"chief\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"長\"}}, "
-                + "\"rollup\": true}")));
-        assertEquals("ref_item.rollup_in_use", errorOf(409, api.putWithVersion("/ref-items/" + realm.type(),
+                + "\"unitCategory\": \"ROLLUP_UNIT\"}")));
+        assertEquals("ref_item.unit_category_in_use", errorOf(409, api.putWithVersion("/ref-items/" + realm.type(),
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}}")));
     }
 
@@ -163,7 +160,9 @@ class RollupUnitsIT {
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "hierarchies": [{"externalId": "region", "code": "region", "name": "地域"}],
                  "refItems": [
-                   {"externalId": "UNIT_TYPE.region", "kind": "UNIT_TYPE", "code": "region", "primaryLanguage": "ja", "names": {"ja": {"name": "地域"}}, "rollup": true}
+                   {"externalId": "UNIT_TYPE.region", "kind": "UNIT_TYPE", "code": "region",
+                    "primaryLanguage": "ja", "names": {"ja": {"name": "地域"}},
+                    "unitCategory": "ROLLUP_UNIT"}
                  ],
                  "orgUnits": [
                    {"externalId": "H", "primaryLanguage": "ja", "names": {"ja": {"name": "本社"}}},
@@ -178,7 +177,8 @@ class RollupUnitsIT {
 
         assertEquals(3, first.get("counts").get("orgUnits").get("created").asInt());
         assertEquals(3, again.get("counts").get("orgUnits").get("unchanged").asInt());
-        assertTrue(Api.jsonBody(realm.api.sendGet("/ref-items?kind=UNIT_TYPE")).get(0).get("rollup").asBoolean());
+        assertEquals("ROLLUP_UNIT",
+                Api.jsonBody(realm.api.sendGet("/ref-items?kind=UNIT_TYPE")).get(0).get("unitCategory").asText());
         assertEquals(List.of("本社", "東京支店"), Api.namesOf(realm.api.unitsInTreeOrder("asOf=2026-04-01")));
         assertEquals(List.of("関東", "東京支店"),
                 Api.namesOf(realm.api.unitsInTreeOrder("asOf=2026-04-01&hierarchy=region")));

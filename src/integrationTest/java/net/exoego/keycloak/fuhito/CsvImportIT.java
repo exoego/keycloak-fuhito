@@ -619,9 +619,11 @@ class CsvImportIT {
                 + "\"names\": {\"ja\": {\"name\": \"東京\"}, \"en\": {\"name\": \"Tokyo\"}}, \"displayOrder\": 2, \"attributes\": {\"note\": \"1F, west\"}, "
                 + "\"source\": \"hr\", \"externalId\": \"T-1\"}")).get("id").asText();
         assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}, \"lateral\": true}").statusCode());
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}, "
+                + "\"unitCategory\": \"LATERAL_UNIT\"}").statusCode());
         assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}").statusCode());
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, "
+                + "\"unitCategory\": \"ROLLUP_UNIT\"}").statusCode());
         assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"ASSIGNMENT_KIND\", \"code\": \"acting\", "
                 + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"代行\"}}, \"actingHead\": true}").statusCode());
         String old = realm.refItem("JOB_TITLE", "old", "旧役職");
@@ -631,16 +633,16 @@ class CsvImportIT {
             HttpResponse<String> exported = api.sendGet("/imports/csv/ref-items?header=" + header);
             assertEquals(200, exported.statusCode(), exported.body());
             assertTrue(exported.body().startsWith("﻿" + (header.equals("en") ? "id,externalId,source,kind,code,"
-                    + "primaryLanguage,name,name:en,displayOrder,active,legalEntity,actingHead,lateral,rollup,"
+                    + "primaryLanguage,name,name:en,displayOrder,active,unitCategory,actingHead,"
                     + "attributes.note"
-                    : "ID,外部ID,ソース,種類,コード,主言語,名称,名称:en,表示順,有効,法人,代行,横断,集計,attributes.note")),
+                    : "ID,外部ID,ソース,種類,コード,主言語,名称,名称:en,表示順,有効,組織分類,代行,attributes.note")),
                     exported.body());
-            assertTrue(exported.body().contains(tokyo + ",T-1,hr,site,tokyo,ja,東京,Tokyo,2,true,,,,,\"1F, west\""),
+            assertTrue(exported.body().contains(tokyo + ",T-1,hr,site,tokyo,ja,東京,Tokyo,2,true,,,\"1F, west\""),
                     exported.body());
-            assertTrue(exported.body().contains(old + ",,,JOB_TITLE,old,ja,旧役職,,0,false,,,,,"), exported.body());
-            assertTrue(exported.body().contains(",UNIT_TYPE,committee,ja,委員会,,0,true,false,,true,false,"),
+            assertTrue(exported.body().contains(old + ",,,JOB_TITLE,old,ja,旧役職,,0,false,,,"), exported.body());
+            assertTrue(exported.body().contains(",UNIT_TYPE,committee,ja,委員会,,0,true,LATERAL_UNIT,,"),
                     exported.body());
-            assertTrue(exported.body().contains(",UNIT_TYPE,region,ja,地域,,0,true,false,,false,true,"),
+            assertTrue(exported.body().contains(",UNIT_TYPE,region,ja,地域,,0,true,ROLLUP_UNIT,,"),
                     exported.body());
 
             JsonNode counts = importCsv(api, "ref-items", "effectiveDate=2026-05-01", exported.body()).get("counts")
@@ -1028,8 +1030,8 @@ class CsvImportIT {
         realm.createUser("sato");
         realm.createUser("suzuki");
         importCsv(api, "ref-items", "effectiveDate=2020-04-01", """
-                外部ID,種類,コード,主言語,名称,法人
-                UT-company,UNIT_TYPE,company,ja,会社,はい
+                外部ID,種類,コード,主言語,名称,組織分類
+                UT-company,UNIT_TYPE,company,ja,会社,LEGAL_ENTITY
                 """);
         importCsv(api, "org-units", "effectiveDate=2020-04-01&source=sheet", """
                 外部ID,主言語,名称,組織種別
@@ -1074,8 +1076,8 @@ class CsvImportIT {
         TestRealm realm = TestRealm.newRealm("csv-rollup");
         Api api = realm.api;
         importCsv(api, "ref-items", "effectiveDate=2026-04-01", """
-                外部ID,種類,コード,主言語,名称,集計
-                UT-region,UNIT_TYPE,region,ja,地域,はい
+                外部ID,種類,コード,主言語,名称,組織分類
+                UT-region,UNIT_TYPE,region,ja,地域,ROLLUP_UNIT
                 UT-branch,UNIT_TYPE,branch,ja,支店,
                 """);
         // Only the rollup unit has a name in Korean, and the file needs its columns all the same.
@@ -1112,7 +1114,7 @@ class CsvImportIT {
                 """);
         JsonNode branch = Api.jsonBody(api.sendGet("/org-units?q=" + java.net.URLEncoder.encode("東京支店",
                 StandardCharsets.UTF_8) + "&asOf=2026-06-01")).get(0);
-        assertTrue(branch.get("rollup").asBoolean(), branch.toString());
+        assertEquals("ROLLUP_UNIT", branch.get("unitCategory").asText());
         assertFalse(branch.has("parentId"), branch.toString());
         assertEquals(List.of("本社"), Api.namesOf(Api.jsonBody(api.sendGet("/org-units?roots=true&asOf=2026-06-01"))));
     }
@@ -1124,8 +1126,8 @@ class CsvImportIT {
         String nurse = realm.createUser("nurse");
 
         importCsv(api, "ref-items", "effectiveDate=2026-04-01", """
-                外部ID,種類,コード,主言語,名称,法人
-                UT-company,UNIT_TYPE,company,ja,会社,はい
+                外部ID,種類,コード,主言語,名称,組織分類
+                UT-company,UNIT_TYPE,company,ja,会社,LEGAL_ENTITY
                 UT-ward,UNIT_TYPE,ward,ja,病棟,
                 """);
         importCsv(api, "org-units", "effectiveDate=2026-04-01&source=sheet", """

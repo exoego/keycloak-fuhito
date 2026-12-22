@@ -30,7 +30,8 @@ class ExternalEmployerIT {
         String document = """
                 {"effectiveDate": "2026-04-01", "source": "sheet",
                  "refItems": [
-                   {"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja", "names": {"ja": {"name": "会社"}}, "legalEntity": true},
+                   {"externalId": "UNIT_TYPE.company", "kind": "UNIT_TYPE", "code": "company", "primaryLanguage": "ja",
+                   "names": {"ja": {"name": "会社"}}, "unitCategory": "LEGAL_ENTITY"},
                    {"externalId": "AGENCY.staffing", "kind": "EXTERNAL_EMPLOYER", "code": "staffing", "primaryLanguage": "ja", "names": {"ja": {"name": "Yスタッフ"}}},
                    {"externalId": "AGENCY.contracting", "kind": "EXTERNAL_EMPLOYER", "code": "contracting", "primaryLanguage": "ja", "names": {"ja": {"name": "Z請負"}}}
                  ],

@@ -150,8 +150,8 @@ public final class RealmExportPages {
                         Collectors.toList())));
         return new ExportPage(items.stream()
                 .map(i -> new RealmExport.Item(i.id(), i.version(), i.kind().value(), i.code().value(),
-                        i.displayOrder(), i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(),
-                        i.rollup(), names.get(i.id())))
+                        i.displayOrder(), i.attributes(), i.active(), i.actingHead(),
+                        i.unitCategory() == null ? null : i.unitCategory().name(), names.get(i.id())))
                 .toList(), items.getLast().id().value());
     }
 

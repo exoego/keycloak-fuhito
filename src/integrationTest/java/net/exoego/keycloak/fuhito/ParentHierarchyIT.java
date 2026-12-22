@@ -35,7 +35,7 @@ class ParentHierarchyIT {
         TestRealm realm = TestRealm.newRealm(prefix);
         Api api = realm.api;
         createdBody(api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", " + NAMES
-                + ", \"rollup\": true}"));
+                + ", \"unitCategory\": \"ROLLUP_UNIT\"}"));
         createdBody(api.postJson("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}"));
         String company = createdBody(api.postJson("/org-units", "{" + NAMES + ", \"validFrom\": \"2026-04-01\"}"))
                 .get("id").asText();

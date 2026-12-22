@@ -190,16 +190,16 @@ final class ImportRows {
 
     static ImportRefItemRow refItemRow(RefItemId id, String source, String externalId, String kind, String code,
             String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
-            Map<String, Object> attributes, Boolean active, Boolean legalEntity, Boolean actingHead, Boolean lateral,
-            Boolean rollup, LocalDate validFrom) {
+            Map<String, Object> attributes, Boolean active, String unitCategory, Boolean actingHead,
+            LocalDate validFrom) {
         return new ImportRefItemRow(id, source, externalId, kind, code, primaryLanguage, names, displayOrder,
-                attributes, active, legalEntity, actingHead, lateral, rollup, validFrom, Set.of());
+                attributes, active, unitCategory, actingHead, validFrom, Set.of());
     }
 
     static ImportRefItemRow refItemRow(String externalId, String kind, String code, String primaryLanguage,
             Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Boolean active) {
         return refItemRow(null, null, externalId, kind, code, primaryLanguage, names, displayOrder, attributes, active,
-                null, null, null, null, null);
+                null, null, null);
     }
 
     static ImportRefKindRow refKindRow(RefKindId id, String source, String externalId, String code,

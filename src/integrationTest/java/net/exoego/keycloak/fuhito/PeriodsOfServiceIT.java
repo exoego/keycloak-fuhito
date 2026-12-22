@@ -548,7 +548,8 @@ class PeriodsOfServiceIT {
         assertEquals("ref_item.legal_entity_in_use", errorOf(409, scratchApi.putWithVersion("/ref-items/" + type,
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"法人\"}}}")));
         assertEquals(200, scratchApi.putWithVersion("/ref-items/" + type,
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"会社\"}}, \"legalEntity\": true}")
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"会社\"}}, "
+                + "\"unitCategory\": \"LEGAL_ENTITY\"}")
                 .statusCode());
         assertEquals("org_unit.is_employer", errorOf(409, scratchApi.putWithVersion("/org-units/" + company,
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社Z\"}}, \"unitType\": "

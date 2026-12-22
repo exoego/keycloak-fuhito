@@ -196,10 +196,8 @@ The lists are applied in the order change orders, kinds of reference data, attri
 - A person has at most one period of service at one employer on a date. A new row, a later end, or a removed end that would break this fails with `period_of_service.overlap`, and the error names the other period of service. The check looks at what the whole list made, so the row that ends the old one and the row of the next one can come in any order. A period of service that continues another is checked by the rule above instead.
 - An assignment names no assignment that it continues. A read of the new assignment lists the old one in `endedOnStart` when the old one ends on its start with the same primary flag. An assignment ends on its own end or on the end of its period of service.
 - A row that changes `endedOnStart` of another assignment gives that one a new version and a propagated change, as the same write of the API does. The entry names the row that did it. An assignment that the import writes gets none.
-- A row of a unit type can carry `legalEntity`. The CSV header is `法人`. A row that leaves it out keeps the mark of a stored item.
+- A row of a unit type can carry `unitCategory`, which is `ORDINARY_UNIT`, `LEGAL_ENTITY`, `LATERAL_UNIT`, or `ROLLUP_UNIT`. The CSV header is `組織分類`. A new unit type without it has ordinary units. A row that leaves it out keeps the category of a stored item.
 - A row of an assignment kind can carry `actingHead`. The CSV header is `代行`. A row that leaves it out keeps the mark of a stored item.
-- A row of a unit type can carry `lateral`. The CSV header is `横断`. A row that leaves it out keeps the mark of a stored item.
-- A row of a unit type can carry `rollup`. The CSV header is `集計`. A row that leaves it out keeps the mark of a stored item. One row cannot carry `rollup` with `lateral` or with `legalEntity`.
 - A row of an org unit follows the rules of rollup units in "Rollup units" of the concepts. A row cannot give a rollup unit a parent, or put a unit below one. A row that gives a stored unit a rollup type and no parent takes the parent away first, then changes the details. The children of the unit must move away in earlier rows or documents.
 - The user of a period of service is named by `username` or by `userId`. A row with both fails with `import.user_twice`. The user must exist.
 - The period of service belongs to the person of that user. The import creates the person when the user has none.
@@ -213,7 +211,7 @@ The lists are applied in the order change orders, kinds of reference data, attri
 `GET /imports/csv/ref-kinds` gives the kinds that the realm added the same way. `GET /imports/csv/attribute-definitions` gives the definitions of attributes the same way. `GET /imports/csv/hierarchies` gives the hierarchies the same way, the default one too.
 Kinds, definitions, hierarchies, reference items, reporting lines, roles over org units, and change orders keep no system that made them. So the columns `source` and `externalId` of their files hold the first of their IDs, by the name of the system. The row loads again by its `id` all the same.
 
-`GET /imports/csv/ref-items?asOf=` gives the reference items of every kind the same way, the inactive ones too, with the names of the date. Each row has `id`, `source`, and `externalId`. A mark such as `legalEntity` is empty for a kind that cannot have it. The file has no `validFrom`, so a name changed in it loads as names from the effective date. A file to load can have the column `validFrom`, and empty cells of a row then keep the stored values of that date.
+`GET /imports/csv/ref-items?asOf=` gives the reference items of every kind the same way, the inactive ones too, with the names of the date. Each row has `id`, `source`, and `externalId`. `unitCategory` and `actingHead` are empty for a kind that cannot have them. The file has no `validFrom`, so a name changed in it loads as names from the effective date. A file to load can have the column `validFrom`, and empty cells of a row then keep the stored values of that date.
 
 `GET /imports/csv/org-unit-parents?asOf=` gives the parents of the date in every hierarchy but the default one. It names the units by `orgUnitId` and `parentId`. In a file, empty cells of the parent keep the stored parent, and `#CLEAR` takes the unit out of the hierarchy.
 
@@ -655,8 +653,8 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
   | `ref-items`, `org-unit-versions`, `people`, `employment-terms`, `assignments`, `qualifications` | A value of the type `STRING`, and each element of a list of them, has no spaces around it. | The attribute, such as `attributes.note` | `invalid.surrounding_space` |
   | `ref-items`, `org-unit-versions`, `people`, `employment-terms`, `assignments`, `qualifications` | Each definition with `required` has a value in the row. This holds for every version, also a past one. | The attribute, such as `attributes.beds` | `attribute.required` |
   | `ref-items` | The kind is in the form of a code, and it is a fixed kind or the `code` of a kind of the export. | `kind` | `invalid.code`, `invalid.kind` |
-  | `ref-items` | Only a unit type has `legalEntity`, `lateral`, or `rollup`, and only an assignment kind has `actingHead`. | The mark, such as `legalEntity` | `ref_item.legal_entity_kind`, `ref_item.lateral_kind`, `ref_item.rollup_kind`, `ref_item.acting_head_kind` |
-  | `ref-items` | A unit type has at most one of `legalEntity`, `lateral`, and `rollup`. | `lateral` or `rollup` | `ref_item.lateral_legal_entity`, `ref_item.rollup_lateral`, `ref_item.rollup_legal_entity` |
+  | `ref-items` | Only a unit type has `unitCategory`, and only an assignment kind has `actingHead`. | The field, such as `unitCategory` | `ref_item.unit_category_kind`, `ref_item.acting_head_kind` |
+  | `ref-items` | A unit type has a `unitCategory`, and it is a choice of a write, such as `LEGAL_ENTITY`. | `unitCategory` | `invalid.required`, `invalid.choice` |
   | `ref-items` | An item has names. | `versions` | None |
   | `ref-item-names` | The names of an item have no gaps. Names with no `validFrom` hold from the start. | `validFrom` | None |
   | `ref-item-names` | The last names of an item have no end. | `validTo` | None |

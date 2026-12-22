@@ -295,7 +295,8 @@ class ReportingLinesIT {
         TestRealm scratch = TestRealm.withEmployer("reporting-rollup");
         Api scratchApi = scratch.api;
         assertEquals(201, scratchApi.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}").statusCode());
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, "
+                + "\"unitCategory\": \"ROLLUP_UNIT\"}").statusCode());
         assertEquals(201, scratchApi.postJson("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}").statusCode());
         String company = createdId(scratchApi.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "

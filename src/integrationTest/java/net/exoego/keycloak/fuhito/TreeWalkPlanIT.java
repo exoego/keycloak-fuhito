@@ -365,8 +365,9 @@ class TreeWalkPlanIT {
     }
 
     private static String legalEntity(String version) {
-        return "exists (select 1 from fuhito_ref_item g where g.id = %s.unit_type_id and g.legal_entity = true)"
-                .formatted(version);
+        return """
+                exists (select 1 from fuhito_ref_item g where g.id = %s.unit_type_id
+                    and g.unit_category = 'LEGAL_ENTITY')""".formatted(version);
     }
 
     // JpaOrgUnitStore.LEGAL_ENTITIES.

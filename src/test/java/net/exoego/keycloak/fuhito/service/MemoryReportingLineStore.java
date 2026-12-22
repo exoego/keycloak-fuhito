@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 
 final class MemoryReportingLineStore implements ReportingLineStore {
@@ -103,7 +104,8 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         OrgUnitTree tree = new OrgUnitTree(orgUnits, refItems, date, hierarchyId);
         assignments.rows.stream()
                 .filter(row -> row.period().containsDate(date) && managerPersonId.equals(personOf(row))
-                        && leadsUnit(row, date) && !tree.pathOf(row.orgUnitId()).getLast().lateral())
+                        && leadsUnit(row,
+                        date) && tree.pathOf(row.orgUnitId()).getLast().unitCategory() != UnitCategory.LATERAL_UNIT)
                 .forEach(own -> collectReports(tree, own.orgUnitId(), 0, managerPersonId, date, found));
         return found.stream()
                 .sorted(Comparator.comparing((Found f) -> f.report().derived())
@@ -129,7 +131,7 @@ final class MemoryReportingLineStore implements ReportingLineStore {
         }
         rows.stream().filter(row -> depth > 0 || !row.head())
                 .forEach(row -> addDerived(row, depth, date, found));
-        tree.childrenOf(orgUnitId).stream().filter(child -> !child.lateral())
+        tree.childrenOf(orgUnitId).stream().filter(child -> child.unitCategory() != UnitCategory.LATERAL_UNIT)
                 .forEach(child -> collectReports(tree, child.unit().id(), depth + 1, managerPersonId, date, found));
     }
 

@@ -35,8 +35,8 @@ class RestoreAttributesTest {
     }
 
     private static RealmExport.Item newItem(String id, String kind, String code, Map<String, Object> attributes) {
-        return new RealmExport.Item(idNamed(id, RefItemId::new), 1L, kind, code, 0, attributes, true, false, false,
-                false, false, List.of());
+        return new RealmExport.Item(idNamed(id, RefItemId::new), 1L, kind, code, 0, attributes, true, false,
+                kind.equals("UNIT_TYPE") ? "ORDINARY_UNIT" : null, List.of());
     }
 
     // Each list has one row, whose ID gives its attributes. The org unit has the past version v-0 and the version v-1.

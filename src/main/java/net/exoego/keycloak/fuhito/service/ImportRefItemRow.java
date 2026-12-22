@@ -48,19 +48,14 @@ public record ImportRefItemRow(
         Map<String, Object> attributes,
         @Schema(description = "False to stop the use of the item for new data.", defaultValue = "true")
         Boolean active,
-        @Schema(description = "True for a unit type whose org units are legal entities. A row that leaves it "
-                + "out keeps the mark of a stored item.")
-        Boolean legalEntity,
+        @Schema(description = "The category of the org units of a unit type. Only the kind `UNIT_TYPE` can have it. A "
+                + "new unit type without it has ordinary units. A row that leaves it out keeps the category of a "
+                + "stored item. An unknown one fails with `invalid.choice`.",
+                enumeration = {"ORDINARY_UNIT", "LEGAL_ENTITY", "LATERAL_UNIT", "ROLLUP_UNIT"})
+        String unitCategory,
         @Schema(description = "True for an assignment kind whose heads stand in for an absent head. A row "
                 + "that leaves it out keeps the mark of a stored item.")
         Boolean actingHead,
-        @Schema(description = "True for a unit type whose org units are lateral units, outside the line "
-                + "organization. A row that leaves it out keeps the mark of a stored item.")
-        Boolean lateral,
-        @Schema(description = "True for a unit type whose org units are rollup units, which gather units in "
-                + "another hierarchy and are not in the default hierarchy. A row that leaves it out keeps the "
-                + "mark of a stored item.")
-        Boolean rollup,
         @Schema(
                 description = "The first date of the names of the row. A new item without it has names that "
                         + "hold for every date. A stored item without it gets the names from the effective "

@@ -15,6 +15,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -24,6 +25,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
 /**
@@ -320,10 +322,8 @@ public class JpaRefItemStore implements RefItemStore {
         entity.displayOrder = item.displayOrder();
         entity.attributes = item.attributes();
         entity.active = item.active();
-        entity.legalEntity = item.legalEntity();
         entity.actingHead = item.actingHead();
-        entity.lateralUnit = item.lateral();
-        entity.rollupUnit = item.rollup();
+        entity.unitCategory = item.unitCategory() == null ? null : item.unitCategory().name();
     }
 
     /**
@@ -364,7 +364,8 @@ public class JpaRefItemStore implements RefItemStore {
         return items.stream()
                 .map(e -> new RefItem(new RefItemId(e.id), RefKindCode.ofStored(e.kind),
                 AnyRefItemCode.ofStored(e.code), null, e.displayOrder,
-                e.attributes, e.active, e.legalEntity, e.actingHead, e.lateralUnit, e.rollupUnit, e.version, null, null)
+                e.attributes, e.active, e.actingHead,
+                Checks.optionalEnum("unitCategory", UnitCategory.class, e.unitCategory, null), e.version, null, null)
                         .withNames(byItem.get(new RefItemId(e.id))))
                 .toList();
     }

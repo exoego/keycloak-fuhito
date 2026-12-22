@@ -84,7 +84,8 @@ public class LegalEntityEmployers implements Employers {
                 .stream().findFirst();
         RefItemId unitTypeId = unit.map(placed -> placed.version().unitTypeId()).orElse(null);
         requireLegalEntity(requestedId, firstDate, unit.isPresent(),
-                unitTypeId != null && refItems.findById(unitTypeId).map(RefItem::legalEntity).orElse(false),
+                unitTypeId != null && refItems.findById(unitTypeId)
+                        .filter(type -> type.unitCategory() == UnitCategory.LEGAL_ENTITY).isPresent(),
                 () -> unit.orElseThrow().version().names().primaryValue().name());
         return requestedId;
     }

@@ -100,7 +100,7 @@ class RestoreRuleCasesTest {
 
     @Test
     void anOrgUnitThatBreaksARuleOfAWriteFailsTheRestoreAndNothingIsWritten() {
-        String region = refItem("region", "UNIT_TYPE", "\"rollup\": true, ");
+        String region = refItem("region", "UNIT_TYPE", "\"unitCategory\": \"ROLLUP_UNIT\", ");
         assertEachBreaks(List.of(
                 brokenBy("org-units", "u-2", "versions", null, changeAt("/orgUnits/1", "{\"versions\": []}")),
                 brokenBy("org-unit-versions", "v-4", "validFrom", null,
@@ -121,7 +121,7 @@ class RestoreRuleCasesTest {
                         changeAt("/refItems", region),
                         changeAt("/orgUnits/0/versions/0", "{\"unitTypeId\": \"region\"}")),
                 brokenBy("org-unit-parents", "l-1", "parentId", "org_unit.line_below_lateral",
-                        changeAt("/refItems", refItem("team", "UNIT_TYPE", "\"lateral\": true, ")),
+                        changeAt("/refItems", refItem("team", "UNIT_TYPE", "\"unitCategory\": \"LATERAL_UNIT\", ")),
                         changeAt("/orgUnits/0/versions/0", "{\"unitTypeId\": \"team\"}")),
                 brokenBy("org-unit-versions", "v-9", "validTo", "org_unit.has_successors",
                         changeAt("/orgUnits/2/versions/0", "{\"validTo\": null}")),
@@ -184,20 +184,14 @@ class RestoreRuleCasesTest {
     @Test
     void aReferenceItemThatBreaksARuleOfAWriteFailsTheRestoreAndNothingIsWritten() {
         assertEachBreaks(List.of(
-                brokenBy("ref-items", "x", "legalEntity", "ref_item.legal_entity_kind",
-                        changeAt("/refItems", refItem("x", "GRADE", "\"legalEntity\": true, "))),
-                brokenBy("ref-items", "x", "actingHead", "ref_item.acting_head_kind",
-                        changeAt("/refItems", refItem("x", "UNIT_TYPE", "\"actingHead\": true, "))),
-                brokenBy("ref-items", "x", "lateral", "ref_item.lateral_kind",
-                        changeAt("/refItems", refItem("x", "GRADE", "\"lateral\": true, "))),
-                brokenBy("ref-items", "x", "rollup", "ref_item.rollup_kind",
-                        changeAt("/refItems", refItem("x", "GRADE", "\"rollup\": true, "))),
-                brokenBy("ref-items", "x", "lateral", "ref_item.lateral_legal_entity",
-                        changeAt("/refItems", refItem("x", "UNIT_TYPE", "\"legalEntity\": true, \"lateral\": true, "))),
-                brokenBy("ref-items", "x", "rollup", "ref_item.rollup_lateral",
-                        changeAt("/refItems", refItem("x", "UNIT_TYPE", "\"lateral\": true, \"rollup\": true, "))),
-                brokenBy("ref-items", "x", "rollup", "ref_item.rollup_legal_entity",
-                        changeAt("/refItems", refItem("x", "UNIT_TYPE", "\"legalEntity\": true, \"rollup\": true, "))),
+                brokenBy("ref-items", "x", "unitCategory", "ref_item.unit_category_kind",
+                        changeAt("/refItems", refItem("x", "GRADE", "\"unitCategory\": \"LEGAL_ENTITY\", "))),
+                brokenBy("ref-items", "x", "actingHead", "ref_item.acting_head_kind", changeAt("/refItems",
+                        refItem("x", "UNIT_TYPE", "\"actingHead\": true, \"unitCategory\": \"ORDINARY_UNIT\", "))),
+                brokenBy("ref-items", "x", "unitCategory", "invalid.choice",
+                        changeAt("/refItems", refItem("x", "UNIT_TYPE", "\"unitCategory\": \"LATERAL\", "))),
+                brokenBy("ref-items", "x", "unitCategory", "invalid.required",
+                        changeAt("/refItems", refItem("x", "UNIT_TYPE", ""))),
                 brokenBy("ref-items", "role-1", "versions", null, changeAt("/refItems/0", "{\"versions\": []}")),
                 brokenBy("ref-item-names", "n-2", "validFrom", null,
                         changeAt("/refItems/0/versions/0", "{\"validTo\": \"2021-04-01\"}"),

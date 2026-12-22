@@ -110,7 +110,7 @@ class RestoreCheckTest {
     private static RealmExport namesExport(LocalDate validFrom, LocalDate validTo, String primaryLanguage) {
         return new RealmExport(RealmExport.FORMAT, null,
                 List.of(new RealmExport.Item(new RefItemId(ITEM), 1L, "JOB_TITLE", "chief", 0, Map.of(), true, false,
-                false, false, false,
+                null,
                 List.of(new RealmExport.ItemNames(new RefItemPeriodId(ITEM_NAMES), validFrom, validTo, primaryLanguage,
                 Map.of("ja", new RefItemName("Chief")))))), null, null, null, null, null, null, null, null, null, null,
                 null, null);

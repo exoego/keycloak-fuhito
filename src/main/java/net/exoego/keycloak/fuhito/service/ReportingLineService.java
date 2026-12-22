@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
@@ -393,7 +394,7 @@ public class ReportingLineService {
                     sources.orgUnits().defaultHierarchyId(), orgUnitId, date);
             // A lateral unit is outside the line organization. No line unit is below a lateral unit, so the rest of
             // the path is made of line units.
-            if (path.getLast().lateral()) {
+            if (path.getLast().unitCategory() == UnitCategory.LATERAL_UNIT) {
                 return List.of();
             }
             for (int i = path.size() - 1; i >= 0; i--) {

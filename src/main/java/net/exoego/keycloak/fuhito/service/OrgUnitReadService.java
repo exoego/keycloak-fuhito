@@ -32,6 +32,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UnitCategories;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -148,7 +149,9 @@ public class OrgUnitReadService {
         List<OrgUnitState> units = toStates(store.treeStore().treeOn(hierarchyId(hierarchy), id, categories, date,
                 page.first(), page.max()), date, hierarchy);
         // A rollup unit is not in the default hierarchy. It can only be the unit of the read there, with no child.
-        return isDefault(hierarchy) ? units.stream().filter(unit -> !unit.rollup()).toList() : units;
+        return isDefault(hierarchy) ? units.stream()
+                .filter(unit -> unit.unitCategory() != UnitCategory.ROLLUP_UNIT)
+                .toList() : units;
     }
 
     /**
@@ -253,8 +256,8 @@ public class OrgUnitReadService {
     }
 
     private boolean isRollup(OrgUnitVersion version) {
-        return version.unitTypeId() != null
-                && items.byId().apply(version.unitTypeId()).map(RefItem::rollup).orElse(false);
+        return version.unitTypeId() != null && UnitCategory.ofUnitType(items.byId().apply(version.unitTypeId())
+                .orElse(null)) == UnitCategory.ROLLUP_UNIT;
     }
 
     private List<OrgUnitState> toStates(List<PlacedOrgUnit> placed, LocalDate date, HierarchyCode hierarchy) {
@@ -290,7 +293,7 @@ public class OrgUnitReadService {
         LocalDate date = dateOrToday(asOf, id);
         List<OrgUnitState> path = OrgUnitPaths.pathOn(store, refItems, hierarchyId(hierarchy), id, date);
         // A rollup unit is not in the default hierarchy.
-        if (path.getLast().rollup() && isDefault(hierarchy)) {
+        if (path.getLast().unitCategory() == UnitCategory.ROLLUP_UNIT && isDefault(hierarchy)) {
             return List.of();
         }
         return UnitPlaces.withPlacesOn(path.stream().map(state -> state.withHierarchy(codeOf(hierarchy))).toList(),

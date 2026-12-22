@@ -40,17 +40,11 @@ public class RefItemEntity implements VersionedRow {
     @Column(name = "ACTIVE", nullable = false)
     boolean active;
 
-    @Column(name = "LEGAL_ENTITY", nullable = false)
-    boolean legalEntity;
-
     @Column(name = "ACTING_HEAD", nullable = false)
     boolean actingHead;
 
-    @Column(name = "LATERAL_UNIT", nullable = false)
-    boolean lateralUnit;
-
-    @Column(name = "ROLLUP_UNIT", nullable = false)
-    boolean rollupUnit;
+    @Column(name = "UNIT_CATEGORY", length = 16)
+    String unitCategory;
 
     @Column(name = "VERSION", nullable = false)
     long version;

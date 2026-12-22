@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -71,11 +72,10 @@ class MembershipServiceTest {
         assignmentStore.orgUnits = orgUnitStore;
         assignmentStore.periodsOfService = periodOfServiceStore;
         orgUnitStore.refItems = refItems;
-        // The marks are legal entity, acting head, lateral, and rollup.
-        unitType("company", true, false, false);
-        unitType("branch", false, false, false);
-        unitType("union", false, true, false);
-        unitType("region", false, false, true);
+        unitType("company", UnitCategory.LEGAL_ENTITY);
+        unitType("branch", UnitCategory.ORDINARY_UNIT);
+        unitType("union", UnitCategory.LATERAL_UNIT);
+        unitType("region", UnitCategory.ROLLUP_UNIT);
         for (String[] item : new String[][] {{"OCCUPATION", "physician"}, {"OCCUPATION", "nurse"},
                 {"JOB_TITLE", "director"}, {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g2"},
                 {"ASSIGNMENT_KIND", "regular"}, {"WORK_LOCATION", "tokyo"}, {"WORK_LOCATION", "osaka"},
@@ -93,9 +93,8 @@ class MembershipServiceTest {
         clerkPeriodOfService = employUser("clerk", null, null, null);
     }
 
-    private void unitType(String code, boolean legalEntity, boolean lateral, boolean rollup) {
-        refItems.insertItem(MarkedItems.markedItem(itemId("UNIT_TYPE-" + code), RefKind.UNIT_TYPE, code, code,
-                legalEntity, false, lateral, rollup));
+    private void unitType(String code, UnitCategory category) {
+        refItems.insertItem(MarkedItems.typeOf(itemId("UNIT_TYPE-" + code), code, code, category));
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {

@@ -187,7 +187,7 @@
                         resource in the language of the request. A field of a period, such as `validTo`, has the value
                         of the period that holds on `validFrom` of the body. Without `validFrom`, the names of a
                         reference item are the ones of today. A read leaves out a flag that is false, such as
-                        `legalEntity`, so false is the same as no flag. Another value fails with 400 and
+                        `actingHead`, so false is the same as no flag. Another value fails with 400 and
                         `invalid.value_fixed`, which names the field. The parent and the effective work location and
                         cost center of an org unit can differ between the dates of its details. So a write of the
                         unit takes the values of any date of the details that it replaces.
@@ -373,8 +373,8 @@
                             schema = @Schema(type = SchemaType.STRING)),
                     @Parameter(name = "unitCategory", in = ParameterIn.QUERY,
                             description = "The categories of units to keep, with a comma between them. The default "
-                                    + "is every category. A unit is in one category on a date, by the mark of its "
-                                    + "unit type. `ORDINARY_UNIT` is a unit with no mark, such as a department. "
+                                    + "is every category. A unit is in one category on a date, by its unit type. "
+                                    + "`ORDINARY_UNIT` is a unit of none of the others, such as a department. "
                                     + "`LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL_UNIT` is a "
                                     + "lateral unit, such as a committee. `ROLLUP_UNIT` is a rollup unit, such as a "
                                     + "region.",
