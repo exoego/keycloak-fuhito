@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -22,55 +23,37 @@ final class Merged {
     }
 
     /**
-     * Picks one field of the names of one language.
+     * Picks each field of the names of one language from the row or from the stored names.
+     *
+     * @param <N> the type of the names of one language
      */
     @FunctionalInterface
-    interface Field {
+    interface Fields<N> {
 
         /**
          * Picks a field.
          *
          * @param field the name of the field
-         * @param given the value of the row, or null
-         * @param stored the stored value, or null
+         * @param part gives the field of some names
          * @return the stored value when the row leaves the field out, or else the value of the row
          */
-        String pickValue(String field, String given, String stored);
+        String pickValue(String field, Function<N, String> part);
     }
 
-    /**
-     * Merges the fields of the names of one language.
-     *
-     * @param <N> the type of the names of one language
-     */
-    @FunctionalInterface
-    interface Names<N> {
+    static final Function<Fields<OrgUnitName>, OrgUnitName> UNIT_NAMES = fields -> new OrgUnitName(
+            fields.pickValue("name", OrgUnitName::name),
+            fields.pickValue("shortName", OrgUnitName::shortName),
+            fields.pickValue("phoneticName", OrgUnitName::phoneticName));
 
-        /**
-         * Merges the names of one language.
-         *
-         * @param given the names of the row
-         * @param stored the stored names, or null
-         * @param field picks one field
-         * @return the merged names
-         */
-        N mergeOneLanguage(N given, N stored, Field field);
-    }
+    static final Function<Fields<RefItemName>, RefItemName> ITEM_NAMES =
+            fields -> new RefItemName(fields.pickValue("name", RefItemName::name));
 
-    static final Names<OrgUnitName> UNIT_NAMES = (given, stored, field) -> new OrgUnitName(
-            field.pickValue("name", given.name(), stored == null ? null : stored.name()),
-            field.pickValue("shortName", given.shortName(), stored == null ? null : stored.shortName()),
-            field.pickValue("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
+    static final Function<Fields<RefKindName>, RefKindName> KIND_NAMES =
+            fields -> new RefKindName(fields.pickValue("name", RefKindName::name));
 
-    static final Names<RefItemName> ITEM_NAMES = (given, stored, field) -> new RefItemName(
-            field.pickValue("name", given.name(), stored == null ? null : stored.name()));
-
-    static final Names<RefKindName> KIND_NAMES = (given, stored, field) -> new RefKindName(
-            field.pickValue("name", given.name(), stored == null ? null : stored.name()));
-
-    static final Names<PersonName> PERSON_NAMES = (given, stored, field) -> new PersonName(
-            field.pickValue("name", given.name(), stored == null ? null : stored.name()),
-            field.pickValue("phoneticName", given.phoneticName(), stored == null ? null : stored.phoneticName()));
+    static final Function<Fields<PersonName>, PersonName> PERSON_NAMES = fields -> new PersonName(
+            fields.pickValue("name", PersonName::name),
+            fields.pickValue("phoneticName", PersonName::phoneticName));
 
     /**
      * Merges the attributes of a row with the stored ones. Each name of the row needs a definition, also a name with
@@ -108,12 +91,12 @@ final class Merged {
      * @param row the row
      * @param given the names of the row by language tag, or null
      * @param stored the stored names by language, or null for a new thing
-     * @param names merges the names of one language
+     * @param names makes the names of one language from their fields
      * @return the names after the row, or null when there are none
      * @throws FuhitoException when a tag of the row is bad
      */
     static <N> Map<Locale, N> mergeNames(ImportRow row, Map<String, N> given, Map<Locale, N> stored,
-            Names<N> names) {
+            Function<Fields<N>, N> names) {
         if (given == null) {
             return row.nullKeys().contains("names") ? null : stored;
         }
@@ -122,8 +105,11 @@ final class Merged {
             N kept = merged.remove(language);
             if (value != null) {
                 String path = "names." + language.toLanguageTag() + ".";
-                merged.put(language, names.mergeOneLanguage(value, kept, (field, mine, before) ->
-                        mine != null || row.nullKeys().contains(path + field) ? mine : before));
+                merged.put(language, names.apply((field, part) -> {
+                    String mine = part.apply(value);
+                    return mine != null || kept == null || row.nullKeys().contains(path + field) ? mine
+                            : part.apply(kept);
+                }));
             }
         });
         return merged;
