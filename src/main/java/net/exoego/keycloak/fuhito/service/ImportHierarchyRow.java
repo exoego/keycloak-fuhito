@@ -32,8 +32,4 @@ public record ImportHierarchyRow(
         String name,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportHierarchyRow(HierarchyId id, String source, String externalId, String code, String name) {
-        this(id, source, externalId, code, name, Set.of());
-    }
 }

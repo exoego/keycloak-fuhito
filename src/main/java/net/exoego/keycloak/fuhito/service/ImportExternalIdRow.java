@@ -30,8 +30,4 @@ public record ImportExternalIdRow(
         String externalId,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportExternalIdRow(String resourceType, AnyResourceId resourceId, String source, String externalId) {
-        this(resourceType, resourceId, source, externalId, Set.of());
-    }
 }

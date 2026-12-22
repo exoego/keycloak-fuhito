@@ -34,9 +34,4 @@ public record ImportOrgUnitParentRow(
         OrgUnitId parentId,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportOrgUnitParentRow(String hierarchy, String source, String orgUnitExternalId, OrgUnitId orgUnitId,
-            String parentExternalId, OrgUnitId parentId) {
-        this(hierarchy, source, orgUnitExternalId, orgUnitId, parentExternalId, parentId, Set.of());
-    }
 }

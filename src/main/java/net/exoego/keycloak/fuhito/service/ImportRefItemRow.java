@@ -68,31 +68,4 @@ public record ImportRefItemRow(
         LocalDate validFrom,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    ImportRefItemRow(RefItemId id, String source, String externalId, String kind, String code,
-            String primaryLanguage, Map<String, RefItemName> names, Integer displayOrder,
-            Map<String, Object> attributes, Boolean active,
-            Boolean legalEntity, Boolean actingHead, Boolean lateral, Boolean rollup, LocalDate validFrom) {
-        this(id, source, externalId, kind, code, primaryLanguage, names, displayOrder, attributes, active,
-                legalEntity, actingHead, lateral, rollup, validFrom, Set.of());
-    }
-
-    /**
-     * Makes a row of the source of the document that does not speak about the marks, with names from the
-     * effective date.
-     *
-     * @param externalId the ID of the item in the source of the document
-     * @param kind the kind
-     * @param code the code
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null
-     * @param attributes free values, or null
-     * @param active false to stop the use of the item for new data, or null
-     */
-    public ImportRefItemRow(String externalId, String kind, String code, String primaryLanguage,
-            Map<String, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Boolean active) {
-        this(null, null, externalId, kind, code, primaryLanguage, names, displayOrder, attributes, active, null,
-                null, null, null, null);
-    }
 }

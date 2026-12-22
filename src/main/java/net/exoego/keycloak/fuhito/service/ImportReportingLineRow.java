@@ -53,11 +53,4 @@ public record ImportReportingLineRow(
         LocalDate validTo,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportReportingLineRow(ReportingLineId id, String source, String externalId, String assignmentExternalId,
-            AssignmentId assignmentId, String managerPersonExternalId, PersonId managerPersonId, String managerUsername,
-            String kind, LocalDate validFrom, LocalDate validTo) {
-        this(id, source, externalId, assignmentExternalId, assignmentId, managerPersonExternalId, managerPersonId,
-                managerUsername, kind, validFrom, validTo, Set.of());
-    }
 }

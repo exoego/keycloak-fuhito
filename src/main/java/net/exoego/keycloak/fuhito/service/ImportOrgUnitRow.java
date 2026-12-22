@@ -91,22 +91,4 @@ public record ImportOrgUnitRow(
         String hierarchy,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
-            Map<String, OrgUnitName> names, String unitType, String parentExternalId, OrgUnitId parentId,
-            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo, OrgUnitId id,
-            List<String> successorExternalIds, List<OrgUnitId> successorIds, String organizationAlias, String timeZone,
-            String dayStart, String workLocation, String costCenter) {
-        this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId, displayOrder,
-                attributes, validFrom, validTo, id, successorExternalIds, successorIds, organizationAlias, timeZone,
-                dayStart, workLocation, costCenter, null, Set.of());
-    }
-
-    public ImportOrgUnitRow(String source, String externalId, String code, String primaryLanguage,
-            Map<String, OrgUnitName> names, String unitType, String parentExternalId, OrgUnitId parentId,
-            Integer displayOrder, Map<String, Object> attributes, LocalDate validFrom, LocalDate validTo,
-            OrgUnitId id) {
-        this(source, externalId, code, primaryLanguage, names, unitType, parentExternalId, parentId,
-                displayOrder, attributes, validFrom, validTo, id, null, null, null, null, null, null, null);
-    }
 }
