@@ -415,7 +415,7 @@ class ImportIT {
 
         assertTrue(first.get("applied").asBoolean());
         assertEquals(2, first.get("counts").get("periodsOfService").get("created").asInt());
-        JsonNode entities = Api.jsonBody(api.sendGet("/org-units?legalEntity=true&asOf=2026-04-01"));
+        JsonNode entities = Api.jsonBody(api.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01"));
         assertEquals(List.of("医療法人X会", "株式会社Yサービス"), Api.namesOf(entities).stream().sorted().toList());
         String employerOfSato = Api.jsonBody(api.sendGet("/users/" + sato
                 + "/history")).get("periodsOfService").get(0).get("employerId").asText();
@@ -429,7 +429,7 @@ class ImportIT {
         assertEquals(0, again.get("counts").get("periodsOfService").get("created").asInt());
         assertEquals(1, again.get("counts").get("refItems").get("unchanged").asInt());
         assertEquals(2, again.get("counts").get("periodsOfService").get("unchanged").asInt());
-        assertEquals(2, Api.jsonBody(api.sendGet("/org-units?legalEntity=true&asOf=2026-04-01")).size());
+        assertEquals(2, Api.jsonBody(api.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01")).size());
 
         HttpResponse<String> bad = api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "source": "sheet",

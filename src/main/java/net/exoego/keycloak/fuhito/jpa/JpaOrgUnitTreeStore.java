@@ -2,14 +2,17 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import jakarta.persistence.EntityManager;
@@ -20,6 +23,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
 
@@ -41,7 +46,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             and c.hierarchyId = :hierarchyId and c.parentId = v.orgUnitId and c.%s)""".formatted(TreeQuery.onDate("c"));
 
     // A rollup unit is not in the default hierarchy.
-    private static final String DEFAULT_ROOT = NO_PARENT + markedCondition("rollupUnit", false);
+    private static final String DEFAULT_ROOT = NO_PARENT
+            + categoryCondition(UnitCategories.allExcept(UnitCategory.ROLLUP_UNIT));
 
     // The versions are found by their units alone, for the reason in Rows.inRealm.
     private static final String PLACED = """
@@ -136,18 +142,35 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             order by a.startId, a.depth""".formatted(ManyIds.isOneOf("u.id", "ids"),
             TreeQuery.parentOf("a.id", "hierarchyId"));
 
-    // The condition that keeps only the units whose unit type has a mark, only the others, or both, for the
-    // version v. The mark is a field name in the code, never a value of a request.
-    private static String markedCondition(String mark, Boolean wanted) {
-        if (wanted == null) {
+    // The condition that keeps the categories, for the version v. A unit with no unit type is an ordinary one, so a
+    // search that keeps those leaves the other marks out. A mark is a field name in the code, never a value of a
+    // request.
+    private static String categoryCondition(UnitCategories categories) {
+        if (categories == null) {
             return "";
         }
-        return (wanted ? " and" : " and not")
-                + " exists (select 1 from RefItemEntity g where g.id = v.unitTypeId and g." + mark + " = true)";
+        boolean ordinary = categories.kept().contains(UnitCategory.ORDINARY_UNIT);
+        String marks = Arrays.stream(UnitCategory.values())
+                .flatMap(category -> markOf(category)
+                        .filter(mark -> categories.kept().contains(category) != ordinary)
+                        .stream())
+                .map(mark -> "g." + mark + " = true")
+                .collect(Collectors.joining(" or "));
+        return marks.isEmpty() ? "" : (ordinary ? " and not" : " and")
+                + " exists (select 1 from RefItemEntity g where g.id = v.unitTypeId and (" + marks + "))";
     }
 
-    private static String natureCondition(Boolean lateral) {
-        return markedCondition("lateralUnit", lateral);
+    private static Optional<String> markOf(UnitCategory category) {
+        return switch (category) {
+            case ORDINARY_UNIT -> Optional.empty();
+            case LEGAL_ENTITY -> Optional.of("legalEntity");
+            case LATERAL_UNIT -> Optional.of("lateralUnit");
+            case ROLLUP_UNIT -> Optional.of("rollupUnit");
+        };
+    }
+
+    private static boolean keepsLegalEntitiesOnly(OrgUnitFilter search) {
+        return ONLY_LEGAL_ENTITIES.equals(search.categories());
     }
 
     // While the statistics did not know a new hierarchy, it looked like it had no links, and PostgreSQL read every link
@@ -177,26 +200,26 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date,
-            int first, int max) {
-        return toPlacedUnits(treeQuery(hierarchyId, rootId, lateral, date, false, Object[].class)
+    public List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories,
+            LocalDate date, int first, int max) {
+        return toPlacedUnits(treeQuery(hierarchyId, rootId, categories, date, false, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList(), row -> StoredIds.orgUnitId((String) row[2]));
     }
 
     @Override
-    public long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date) {
-        return treeQuery(hierarchyId, rootId, lateral, date, true, Long.class).getSingleResult();
+    public long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories, LocalDate date) {
+        return treeQuery(hierarchyId, rootId, categories, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> treeQuery(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date,
-            boolean count, Class<T> type) {
+    private <T> TypedQuery<T> treeQuery(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories,
+            LocalDate date, boolean count, Class<T> type) {
         return em.createQuery(TreeQuery.SUBTREE + (count ? "select count(v)" : "select u, v, t.parentId") + """
                          from Tree t
                         join OrgUnitEntity u on u.id = t.id
                         join OrgUnitVersionEntity v on v.id = t.versionId
-                        where t.looped = false""" + natureCondition(lateral)
+                        where t.looped = false""" + categoryCondition(categories)
                         + (count ? "" : " order by t.position"), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
@@ -219,6 +242,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
              and (v.displayOrder > :afterOrder or v.displayOrder = :afterOrder and p.phoneticName is null
             and (p.name > :afterName or p.name = :afterName and v.orgUnitId > :afterId))""";
 
+    private static final UnitCategories ONLY_LEGAL_ENTITIES = UnitCategories.keepOnly(UnitCategory.LEGAL_ENTITY);
+
     // The unit types are of the realm, so the versions are found by them alone. With the realm of the versions,
     // PostgreSQL took the index of the realm while the statistics did not know a new realm. With a join to the types,
     // it read every version before the join. So the query takes the IDs of the types as values.
@@ -226,7 +251,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
 
     // Each piece is a fixed text. The values of the search go in as parameters.
     private static String searchText(OrgUnitFilter search, OrgUnitVersion after, boolean count) {
-        boolean legalEntities = Boolean.TRUE.equals(search.legalEntity());
+        boolean legalEntities = keepsLegalEntitiesOnly(search);
         StringBuilder text = new StringBuilder(count ? "select count(v)" : """
                 select u, v, (select l.parentId from OrgUnitLinkEntity l where l.realmId = :realmId
                     and l.hierarchyId = :hierarchyId and l.childId = v.orgUnitId and l.%s)""".formatted(
@@ -247,10 +272,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         if (search.unitTypeId() != null) {
             text.append(" and v.unitTypeId = :unitTypeId");
         }
-        text.append(natureCondition(search.lateral()));
-        text.append(markedCondition("rollupUnit", search.rollup()));
         if (!legalEntities) {
-            text.append(markedCondition("legalEntity", search.legalEntity()));
+            text.append(categoryCondition(search.categories()));
         }
         if (search.roots() != null) {
             text.append(" and ").append(search.roots() == Roots.LINKED ? LINKED_ROOT : DEFAULT_ROOT);
@@ -286,7 +309,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         if (search.unitTypeId() != null) {
             query.setParameter("unitTypeId", search.unitTypeId().value());
         }
-        if (Boolean.TRUE.equals(search.legalEntity())) {
+        if (keepsLegalEntitiesOnly(search)) {
             query.setParameter("legalEntityTypes", ManyIds.arrayOf(em.createQuery("""
                             select g.id from RefItemEntity g where g.realmId = :realmId and g.legalEntity = true""",
                             String.class)
@@ -432,21 +455,22 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     }
 
     @Override
-    public List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date,
-            int first, int max) {
-        return toPlacedUnits(childrenQuery(hierarchyId, parentId, lateral, date, false, Object[].class)
+    public List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
+            LocalDate date, int first, int max) {
+        return toPlacedUnits(childrenQuery(hierarchyId, parentId, categories, date, false, Object[].class)
                 .setFirstResult(first).setMaxResults(max).getResultList(), row -> parentId);
     }
 
     @Override
-    public long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date) {
-        return childrenQuery(hierarchyId, parentId, lateral, date, true, Long.class).getSingleResult();
+    public long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
+            LocalDate date) {
+        return childrenQuery(hierarchyId, parentId, categories, date, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> childrenQuery(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral,
+    private <T> TypedQuery<T> childrenQuery(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
             LocalDate date, boolean count, Class<T> type) {
         return em.createQuery((count ? "select count(v)" : "select u, v") + CHILDREN.formatted(
-                        count ? "" : OrgUnitNames.JOIN_PRIMARY, natureCondition(lateral))
+                        count ? "" : OrgUnitNames.JOIN_PRIMARY, categoryCondition(categories))
                         + (count ? "" : SIBLING_ORDER), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())

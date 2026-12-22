@@ -770,7 +770,7 @@ class PeriodsOfServiceIT {
         assertTrue(before.get(0).get("seconded").asBoolean());
         assertFalse(after.get(0).get("seconded").asBoolean());
         assertEquals(List.of("医療法人X会"),
-                Api.namesOf(Api.jsonBody(groupApi.sendGet("/org-units?legalEntity=true&asOf=2028-04-01"))));
+                Api.namesOf(Api.jsonBody(groupApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2028-04-01"))));
         assertEquals(List.of("CREATE", "UPDATE"), Api.jsonBody(groupApi.sendGet(
                 "/change-log?resourceType=FUHITO_ORG_UNIT&resourceId=" + company)).findValuesAsText("operation"));
     }

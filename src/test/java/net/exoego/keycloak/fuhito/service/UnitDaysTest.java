@@ -206,7 +206,7 @@ class UnitDaysTest {
                 null)).size());
         // The roots are a read about the realm, so they are on the date of the realm.
         assertEquals(List.of(america),
-                reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, null, null, true, null,
+                reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, true, null,
                         null), Page.ofRequest(null, null), null).stream().map(state -> state.unit().id()).toList());
         assertEquals("org_unit.not_valid_on",
                 assertThrows(FuhitoException.class, () -> reads.getOrgUnit(opensInApril, null)).errorCode());

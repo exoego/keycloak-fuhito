@@ -82,16 +82,20 @@ class RollupUnitsIT {
         assertTrue(Api.jsonBody(api.sendGet("/ref-items/" + realm.type())).get("rollup").asBoolean());
         assertEquals(List.of("本社"), namesAt(api, "/org-units?roots=true&" + ON));
         assertEquals(1, api.readCount("/org-units/count?roots=true&" + ON));
-        assertEquals(List.of(), namesAt(api, "/org-units?roots=true&rollup=true&" + ON));
+        assertEquals(List.of(), namesAt(api, "/org-units?roots=true&unitCategory=ROLLUP_UNIT&" + ON));
         assertEquals(List.of(), namesAt(api, "/org-units/" + kanto + "/subtree?" + ON));
         assertEquals(0, api.readCount("/org-units/" + kanto + "/subtree/count?" + ON));
         assertEquals(List.of(), namesAt(api, "/org-units/" + kanto + "/path?" + ON));
         assertEquals(List.of(), namesAt(api, "/org-units/" + kanto + "/children?" + ON));
         assertEquals(List.of("本社", "東京支店"), namesAt(api, "/org-units/" + realm.tokyo() + "/path?" + ON));
-        // The list of every unit has it, and picks it with rollup.
-        assertEquals(List.of("関東"), namesAt(api, "/org-units?rollup=true&" + ON));
-        assertEquals(1, api.readCount("/org-units/count?rollup=true&" + ON));
-        assertEquals(Set.of("本社", "東京支店"), Set.copyOf(namesAt(api, "/org-units?rollup=false&" + ON)));
+        // The list of every unit has it, and picks it with its category.
+        assertEquals(List.of("関東"), namesAt(api, "/org-units?unitCategory=ROLLUP_UNIT&" + ON));
+        assertEquals(1, api.readCount("/org-units/count?unitCategory=ROLLUP_UNIT&" + ON));
+        assertEquals(List.of("関東"), namesAt(api, "/org-units?unitCategory=LATERAL_UNIT,ROLLUP_UNIT&" + ON));
+        assertEquals(3, api.readCount("/org-units/count?"
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,LATERAL_UNIT,ROLLUP_UNIT&" + ON));
+        assertEquals(Set.of("本社", "東京支店"),
+                Set.copyOf(namesAt(api, "/org-units?unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,LATERAL_UNIT&" + ON)));
         assertEquals(3, api.readCount("/org-units/count?" + ON));
         // In the other hierarchy, it gathers the branch.
         assertEquals(List.of("関東"), namesAt(api, "/org-units?roots=true&hierarchy=region&" + ON));

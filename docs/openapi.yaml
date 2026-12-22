@@ -159,13 +159,6 @@ components:
       name: jobTitle
       schema:
         type: string
-    lateral:
-      description: "True for lateral units only, such as committees. False for line\
-        \ units only. Leave it out for both."
-      in: query
-      name: lateral
-      schema:
-        type: boolean
     max:
       description: The largest number of entries to return.
       in: query
@@ -188,6 +181,28 @@ components:
       name: role
       schema:
         type: string
+    unitCategory:
+      description: "The categories of units to keep, with a comma between them. The\
+        \ default is every category. A unit is in one category on a date, by the mark\
+        \ of its unit type. `ORDINARY_UNIT` is a unit with no mark, such as a department.\
+        \ `LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL_UNIT` is a\
+        \ lateral unit, such as a committee. `ROLLUP_UNIT` is a rollup unit, such\
+        \ as a region."
+      explode: false
+      in: query
+      name: unitCategory
+      schema:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
+      style: form
     userId:
       description: The ID of the Keycloak user.
       in: path
@@ -7461,25 +7476,12 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/HierarchyCode"
-      - description: "True for the units that are legal entities only, such as companies.\
-          \ False for the other units only. Leave it out for both. A unit is one when\
-          \ its unit type says so."
-        name: legalEntity
-        in: query
-        schema:
-          type: boolean
       - description: "A part of the name, of the short name, or of the phonetic name,\
           \ in any language, with no regard to case."
         name: q
         in: query
         schema:
           type: string
-      - description: "True for rollup units only, such as regions. False for the other\
-          \ units only. Leave it out for both."
-        name: rollup
-        in: query
-        schema:
-          type: boolean
       - description: "True for the units with no parent in `hierarchy` only, the roots.\
           \ A rollup unit is not in the default hierarchy, so it is no root there.\
           \ In a hierarchy other than the default one, a root also has a child in\
@@ -7497,8 +7499,8 @@ paths:
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/firstWithoutAfter"
-      - $ref: "#/components/parameters/lateral"
       - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The units that match.
@@ -7580,25 +7582,12 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/HierarchyCode"
-      - description: "True for the units that are legal entities only, such as companies.\
-          \ False for the other units only. Leave it out for both. A unit is one when\
-          \ its unit type says so."
-        name: legalEntity
-        in: query
-        schema:
-          type: boolean
       - description: "A part of the name, of the short name, or of the phonetic name,\
           \ in any language, with no regard to case."
         name: q
         in: query
         schema:
           type: string
-      - description: "True for rollup units only, such as regions. False for the other\
-          \ units only. Leave it out for both."
-        name: rollup
-        in: query
-        schema:
-          type: boolean
       - description: "True for the units with no parent in `hierarchy` only, the roots.\
           \ A rollup unit is not in the default hierarchy, so it is no root there.\
           \ In a hierarchy other than the default one, a root also has a child in\
@@ -7614,7 +7603,7 @@ paths:
         schema:
           $ref: "#/components/schemas/UnitTypeCode"
       - $ref: "#/components/parameters/asOf"
-      - $ref: "#/components/parameters/lateral"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of units on all pages.
@@ -7751,9 +7740,9 @@ paths:
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/lateral"
       - $ref: "#/components/parameters/max"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The children on the date.
@@ -7785,8 +7774,8 @@ paths:
       parameters:
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/lateral"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of children on all pages.
@@ -8297,9 +8286,9 @@ paths:
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/lateral"
       - $ref: "#/components/parameters/max"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The unit and its descendants on the date.
@@ -8325,16 +8314,16 @@ paths:
     get:
       summary: "Counts the units that `GET /org-units/{id}/subtree` lists with the\
         \ same filters."
-      description: "The org unit itself counts too, unless `lateral` leaves it out,\
-        \ or it is a rollup unit and the hierarchy is the default one."
+      description: "The org unit itself counts too, unless `unitCategory` leaves it\
+        \ out, or it is a rollup unit and the hierarchy is the default one."
       operationId: countOrgUnitSubtree
       tags:
       - org-units
       parameters:
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
-      - $ref: "#/components/parameters/lateral"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of units on all pages.

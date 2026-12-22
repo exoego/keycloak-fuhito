@@ -12,6 +12,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.OrgUnitReadService;
 import net.exoego.keycloak.fuhito.service.Page;
@@ -59,13 +60,13 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
                 service.listChildren(id, limit.checkedDate(id, asOf, service::firstDate),
-                hierarchy, lateral, Page.ofRequest(first, max)),
+                hierarchy, categories, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
 
@@ -82,10 +83,10 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
                 limit.checkedDate(id, asOf, service::firstDate), hierarchy,
-                lateral)));
+                categories)));
     }
 }

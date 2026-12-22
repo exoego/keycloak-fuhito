@@ -369,6 +369,8 @@ class QueryParameterFilterTest {
                 if (schema.has("$ref")) {
                     schema = components.get("schemas").get(schemaName(schema));
                 }
+                // A list is one text with commas in a query.
+                schema = schema.has("items") ? schema.get("items") : schema;
                 assertEquals(schema.get("type").asText(), QueryParameterFilter.jsonType(taken.get(name)),
                         operation.getKey() + " " + name);
                 if (schema.get("type").asText().equals("boolean")) {
@@ -389,7 +391,7 @@ class QueryParameterFilterTest {
         assertEquals(Set.of("asOf", "from", "to", "contractEndFrom", "contractEndTo", "effectiveDate"), dates);
         assertEquals(Set.of("orgUnitId", "personId", "employerId", "resourceId", "changeOrder"), ids);
         assertEquals(Set.of("dryRun", "roots", "nearest", "includePath", "includeInactive", "includeDescendants",
-                "clearKeycloakName", "all", "replace", "lateral", "seconded", "rollup", "legalEntity", "clearValues"),
+                "clearKeycloakName", "all", "replace", "seconded", "clearValues"),
                 booleans);
     }
 
