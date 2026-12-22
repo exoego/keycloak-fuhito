@@ -6,7 +6,9 @@ import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.store.JobRunStore.Job;
 import net.exoego.keycloak.fuhito.store.JobRunStore.JobRun;
+import net.exoego.keycloak.fuhito.store.JobRunStore.State;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
 
 /**
@@ -28,26 +30,27 @@ public class JpaJobRunStore implements JobRunStore {
         this.realmId = realmId;
     }
 
-    private Optional<JobRunEntity> findEntity(String job) {
+    private Optional<JobRunEntity> findEntity(Job job) {
         return em.createQuery("select r from JobRunEntity r where r.realmId = :realmId and r.job = :job",
                         JobRunEntity.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("job", job)
+                .setParameter("job", job.apiName())
                 .getResultList().stream()
                 .findFirst();
     }
 
     @Override
-    public Optional<JobRun> lastRun(String job) {
-        return findEntity(job).map(r -> new JobRun(r.job, r.state, r.startedAt, r.endedAt, r.report, r.errorCode));
+    public Optional<JobRun> lastRun(Job job) {
+        return findEntity(job).map(r -> new JobRun(job, State.valueOf(r.state), r.startedAt, r.endedAt, r.report,
+                r.errorCode));
     }
 
     @Override
-    public void recordStart(String job, Instant at) {
+    public void recordStart(Job job, Instant at) {
         RowLocks.lockRealm(em, realmId, false);
         Optional<JobRunEntity> stored = findEntity(job);
         JobRunEntity run = stored.orElseGet(JobRunEntity::new);
-        run.state = "RUNNING";
+        run.state = State.RUNNING.name();
         run.startedAt = at;
         run.endedAt = null;
         run.report = null;
@@ -55,17 +58,17 @@ public class JpaJobRunStore implements JobRunStore {
         if (stored.isEmpty()) {
             run.id = UUID.randomUUID().toString();
             run.realmId = realmId.value();
-            run.job = job;
+            run.job = job.apiName();
             em.persist(run);
         }
         em.flush();
     }
 
     @Override
-    public void recordEnd(String job, Instant at, String state, String report, String errorCode) {
+    public void recordEnd(Job job, Instant at, State state, String report, String errorCode) {
         RowLocks.lockRealm(em, realmId, false);
         findEntity(job).ifPresent(run -> {
-            run.state = state;
+            run.state = state.name();
             run.endedAt = at;
             run.report = report;
             run.errorCode = errorCode;

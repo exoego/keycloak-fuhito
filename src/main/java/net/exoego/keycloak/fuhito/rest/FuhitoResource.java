@@ -23,6 +23,7 @@ import net.exoego.keycloak.fuhito.service.LeaveService;
 import net.exoego.keycloak.fuhito.service.ReorganizationService;
 import net.exoego.keycloak.fuhito.service.SourceAccess;
 import net.exoego.keycloak.fuhito.service.SyncWork;
+import net.exoego.keycloak.fuhito.store.JobRunStore;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -65,7 +66,7 @@ public class FuhitoResource {
          * @param run the job
          * @return the result of the job
          */
-        <T> T runAlone(String job, boolean record, Supplier<T> run);
+        <T> T runAlone(JobRunStore.Job job, boolean record, Supplier<T> run);
     }
 
     private static final String VERSION = loadVersion();
@@ -368,7 +369,7 @@ public class FuhitoResource {
 
             @Override
             public <T> T runAlone(Supplier<T> run) {
-                return pieces.runAlone("sync", !dryRun, run);
+                return pieces.runAlone(JobRunStore.Job.SYNC, !dryRun, run);
             }
 
             @Override

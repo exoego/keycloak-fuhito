@@ -12,6 +12,8 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.jpa.JpaJobRunStore;
+import net.exoego.keycloak.fuhito.store.JobRunStore.Job;
+import net.exoego.keycloak.fuhito.store.JobRunStore.State;
 import net.exoego.keycloak.fuhito.rest.StoppedStatement;
 import org.keycloak.cluster.ClusterProvider;
 import org.keycloak.cluster.ExecutionResult;
@@ -63,17 +65,17 @@ final class OneAtATime {
      * @return the result of the job
      * @throws FuhitoException with the code of the job and ".running" when another run is going on
      */
-    static <T> T runJob(KeycloakSessionFactory factory, String job, RealmId realmId, boolean record, Supplier<T> run) {
+    static <T> T runJob(KeycloakSessionFactory factory, Job job, RealmId realmId, boolean record, Supplier<T> run) {
         return runLocked(factory, job, realmId, () -> record ? runRecorded(factory, job, realmId, run) : run.get());
     }
 
-    private static <T> T runLocked(KeycloakSessionFactory factory, String job, RealmId realmId, Supplier<T> run) {
+    private static <T> T runLocked(KeycloakSessionFactory factory, Job job, RealmId realmId, Supplier<T> run) {
         // The session has no transaction, so no timeout of a transaction ends a long run.
         try (KeycloakSession session = factory.create()) {
             ExecutionResult<T> result = session.getProvider(ClusterProvider.class)
-                    .executeIfNotExecuted("fuhito-" + job + "-" + realmId, LOCK_SECONDS, run::get);
+                    .executeIfNotExecuted("fuhito-" + job.apiName() + "-" + realmId, LOCK_SECONDS, run::get);
             if (!result.isExecuted()) {
-                throw FuhitoException.dataConflict(job + ".running", Map.of());
+                throw FuhitoException.dataConflict(job.apiName() + ".running", Map.of());
             }
             return result.getResult();
         }
@@ -81,24 +83,24 @@ final class OneAtATime {
 
     // A caller whose call a proxy ended reads the result later. So the state of the run is written in
     // transactions of its own, at its start and at its end.
-    private static <T> T runRecorded(KeycloakSessionFactory factory, String job, RealmId realmId, Supplier<T> run) {
+    private static <T> T runRecorded(KeycloakSessionFactory factory, Job job, RealmId realmId, Supplier<T> run) {
         KeycloakModelUtils.runJobInTransaction(factory,
                 session -> jobRuns(session, realmId).recordStart(job, Instant.now()));
         try {
             T result = run.get();
             String report = Unchecked.runIo(() -> JSON.writeValueAsString(reportCounts(result)));
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .recordEnd(job, Instant.now(), "DONE", report, null));
+                    .recordEnd(job, Instant.now(), State.DONE, report, null));
             return result;
         } catch (FuhitoException e) {
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .recordEnd(job, Instant.now(), "FAILED", null, e.errorCode()));
+                    .recordEnd(job, Instant.now(), State.FAILED, null, e.errorCode()));
             throw e;
         } catch (RuntimeException e) {
             // The code that an error response of the job would have.
             String code = StoppedStatement.findInCauses(e).map(StoppedStatement::code).orElse("internal");
             KeycloakModelUtils.runJobInTransaction(factory, session -> jobRuns(session, realmId)
-                    .recordEnd(job, Instant.now(), "FAILED", null, code));
+                    .recordEnd(job, Instant.now(), State.FAILED, null, code));
             throw e;
         }
     }
