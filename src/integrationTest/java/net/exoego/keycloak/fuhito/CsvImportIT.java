@@ -1091,7 +1091,7 @@ class CsvImportIT {
                 "effectiveDate=2026-04-01&source=sheet", "外部ID,主言語,名称,親の外部ID\nY,ja,横浜支店,K\n"));
         assertEquals(List.of("本社"), Api.namesOf(Api.jsonBody(api.sendGet("/org-units?roots=true&asOf=2026-04-01"))));
         assertEquals(List.of("関東"),
-                Api.namesOf(Api.jsonBody(api.sendGet("/org-units?category=ROLLUP&asOf=2026-04-01"))));
+                Api.namesOf(Api.jsonBody(api.sendGet("/org-units?unitCategory=ROLLUP_UNIT&asOf=2026-04-01"))));
 
         // The exports load again with no change.
         for (String list : List.of("ref-items", "org-units")) {
@@ -1139,7 +1139,7 @@ class CsvImportIT {
                 """);
 
         assertTrue(loaded.get("applied").asBoolean());
-        assertEquals(2, Api.jsonBody(api.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2026-04-01")).size());
+        assertEquals(2, Api.jsonBody(api.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01")).size());
         String employer = Api.jsonBody(api.sendGet("/users/" + nurse + "/history")).get("periodsOfService").get(0).get(
                 "employerId").asText();
         assertEquals("株式会社Yサービス", Api.jsonBody(api.sendGet("/org-units/" + employer + "?asOf=2026-04-01")).get("name").asText());

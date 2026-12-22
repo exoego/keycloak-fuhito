@@ -292,7 +292,7 @@ public class OrgUnitsResource {
             @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
             @Parameter(
                     description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
                             + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "
@@ -337,7 +337,7 @@ public class OrgUnitsResource {
             @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
             @Parameter(
                     description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
                             + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "

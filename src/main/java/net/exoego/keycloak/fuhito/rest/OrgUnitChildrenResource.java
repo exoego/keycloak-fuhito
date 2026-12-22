@@ -60,7 +60,7 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
@@ -83,7 +83,7 @@ public class OrgUnitChildrenResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories) {
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countChildren(id,
                 limit.checkedDate(id, asOf, service::firstDate), hierarchy,

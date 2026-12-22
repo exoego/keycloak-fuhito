@@ -64,7 +64,7 @@ public class OrgUnitSubtreeResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
@@ -79,7 +79,7 @@ public class OrgUnitSubtreeResource {
     @Operation(
             operationId = "countOrgUnitSubtree",
             summary = "Counts the units that `GET /org-units/{id}/subtree` lists with the same filters.",
-            description = "The org unit itself counts too, unless `category` leaves it out, or it is a rollup unit "
+            description = "The org unit itself counts too, unless `unitCategory` leaves it out, or it is a rollup unit "
                     + "and the hierarchy is the default one.")
     @APIResponse(responseCode = "200", description = "The number of units on all pages.")
     @BadRequest
@@ -89,7 +89,7 @@ public class OrgUnitSubtreeResource {
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories) {
+            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
                 limit.checkedDate(id, asOf, service::firstDate), hierarchy,

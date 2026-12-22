@@ -6,11 +6,11 @@ package net.exoego.keycloak.fuhito.domain;
  */
 public enum UnitCategory {
     /** A unit whose unit type has no mark, or that has no unit type, such as a department. */
-    ORDINARY,
+    ORDINARY_UNIT,
     /** A legal entity, such as a company. */
     LEGAL_ENTITY,
     /** A lateral unit, such as a committee. */
-    LATERAL,
+    LATERAL_UNIT,
     /** A rollup unit, such as a region. */
-    ROLLUP
+    ROLLUP_UNIT
 }

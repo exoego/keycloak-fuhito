@@ -90,17 +90,18 @@ class OrgUnitsIT {
         // The filters apply together, also to the count.
         assertEquals(List.of("X病院"),
                 Api.namesOf(Api.jsonBody(search.sendGet("/org-units?roots=true&"
-                + "category=ORDINARY,LATERAL,ROLLUP" + on))));
+                + "unitCategory=ORDINARY_UNIT,LATERAL_UNIT,ROLLUP_UNIT" + on))));
         assertEquals(List.of("法人"),
-                Api.namesOf(Api.jsonBody(search.sendGet("/org-units?roots=true&category=LEGAL_ENTITY" + on))));
+                Api.namesOf(Api.jsonBody(search.sendGet("/org-units?roots=true&unitCategory=LEGAL_ENTITY" + on))));
         assertEquals(0,
                 Api.jsonBody(search.sendGet("/org-units?roots=true&q=%E7%97%85%E6%A3%9F&unitType=ward" + on)).size());
-        assertEquals(3, search.readCount("/org-units/count?category=ORDINARY,LATERAL,ROLLUP" + on));
-        assertEquals(1, search.readCount("/org-units/count?category=LEGAL_ENTITY" + on));
-        assertEquals(1, search.readCount("/org-units/count?roots=true&category=ORDINARY,LATERAL,ROLLUP" + on));
-        assertEquals("invalid.choice", errorOf(400, search.sendGet("/org-units?category=lateral" + on)));
+        assertEquals(3, search.readCount("/org-units/count?unitCategory=ORDINARY_UNIT,LATERAL_UNIT,ROLLUP_UNIT" + on));
+        assertEquals(1, search.readCount("/org-units/count?unitCategory=LEGAL_ENTITY" + on));
+        assertEquals(1, search.readCount("/org-units/count?roots=true&"
+                + "unitCategory=ORDINARY_UNIT,LATERAL_UNIT,ROLLUP_UNIT" + on));
+        assertEquals("invalid.choice", errorOf(400, search.sendGet("/org-units?unitCategory=lateral" + on)));
         assertEquals("invalid.choice_twice",
-                errorOf(400, search.sendGet("/org-units?category=LATERAL,LATERAL" + on)));
+                errorOf(400, search.sendGet("/org-units?unitCategory=LATERAL_UNIT,LATERAL_UNIT" + on)));
         assertEquals("org_unit.unit_type_unknown", errorOf(400, search.sendGet("/org-units?unitType=room" + on)));
         assertEquals("org_unit.unit_type_unknown", errorOf(400, search.sendGet("/org-units/count?unitType=room" + on)));
         assertEquals("invalid.code", errorOf(400, search.sendGet("/org-units?unitType=a%20b" + on)));
@@ -146,32 +147,34 @@ class OrgUnitsIT {
         assertEquals(List.of("労働組合", "病院"), Api.namesOf(Api.jsonBody(units.sendGet("/org-units?roots=true&" + on))));
         assertEquals(List.of("病院"),
                 Api.namesOf(Api.jsonBody(units.sendGet("/org-units?roots=true&"
-                + "category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on))));
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on))));
         assertEquals(List.of("労働組合"),
-                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?roots=true&category=LATERAL&" + on))));
+                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?roots=true&unitCategory=LATERAL_UNIT&" + on))));
         assertEquals(List.of("内科"), Api.namesOf(Api.jsonBody(units.sendGet("/org-units/" + hospital + "/children?"
-                + "category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on))));
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on))));
         assertEquals(List.of("医療安全委員会"), Api.namesOf(Api.jsonBody(units.sendGet("/org-units/" + hospital
-                + "/subtree?category=LATERAL&" + on))));
+                + "/subtree?unitCategory=LATERAL_UNIT&" + on))));
         assertEquals(List.of("病院", "内科"), Api.namesOf(Api.jsonBody(units.sendGet("/org-units/" + hospital
-                + "/subtree?category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on))));
+                + "/subtree?unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on))));
         assertEquals(1, units.readCount("/org-units/" + hospital + "/children/count?"
-                + "category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on));
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on));
         assertEquals(2, units.readCount("/org-units/" + hospital + "/children/count?" + on));
-        assertEquals(1, units.readCount("/org-units/" + hospital + "/subtree/count?category=LATERAL&" + on));
+        assertEquals(1, units.readCount("/org-units/" + hospital + "/subtree/count?unitCategory=LATERAL_UNIT&" + on));
         assertEquals(2, units.readCount("/org-units/" + hospital + "/subtree/count?"
-                + "category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on));
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on));
         assertEquals(3, units.readCount("/org-units/" + hospital + "/subtree/count?" + on));
         assertEquals("org_unit.not_valid_on", errorOf(404, units.sendGet("/org-units/" + hospital
                 + "/children/count?asOf=2026-03-31")));
         assertEquals("org_unit.not_valid_on", errorOf(404, units.sendGet("/org-units/" + hospital
                 + "/subtree/count?asOf=2026-03-31")));
         assertEquals(List.of("内科"), Api.namesOf(Api.jsonBody(units.sendGet("/org-units?unitType=department&"
-                + "category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on))));
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on))));
         assertEquals(List.of(),
-                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?unitType=department&category=LATERAL&" + on))));
+                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?unitType=department&"
+                + "unitCategory=LATERAL_UNIT&" + on))));
         assertEquals(List.of("内科", "病院"),
-                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?category=ORDINARY,LEGAL_ENTITY,ROLLUP&" + on))));
+                Api.namesOf(Api.jsonBody(units.sendGet("/org-units?"
+                + "unitCategory=ORDINARY_UNIT,LEGAL_ENTITY,ROLLUP_UNIT&" + on))));
 
         assertEquals("org_unit.line_below_lateral", errorOf(409, units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"分科会\"}}, "
                 + "\"parentId\": \"" + committee.get("id").asText() + "\", \"validFrom\": \"2026-04-01\"}")));
@@ -696,28 +699,29 @@ class OrgUnitsIT {
 
         assertTrue(subsidiary.get("legalEntity").asBoolean());
         assertFalse(Api.jsonBody(entityApi.sendGet("/org-units/" + sales + "?asOf=2026-04-01")).has("legalEntity"));
-        JsonNode entities = Api.jsonBody(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2026-04-01"));
+        JsonNode entities = Api.jsonBody(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01"));
         assertEquals(List.of("Subsidiary", "Holding"), Api.namesOf(entities));
         assertEquals(holding, entities.get(0).get("parentId").asText());
         assertEquals(List.of("Holding"),
-                namesOf(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2026-04-01&first=1&max=1")));
-        assertEquals(List.of(), namesOf(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2026-03-31")));
+                namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01&first=1&max=1")));
+        assertEquals(List.of(), namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-03-31")));
         // A unit with no unit type is not a legal entity.
         assertEquals(List.of("Sales", "Untyped"),
-                namesOf(entityApi.sendGet("/org-units?category=ORDINARY,LATERAL,ROLLUP&asOf=2026-04-01")));
+                namesOf(entityApi.sendGet("/org-units?"
+                + "unitCategory=ORDINARY_UNIT,LATERAL_UNIT,ROLLUP_UNIT&asOf=2026-04-01")));
 
         // The sales department becomes a company of its own in 2027.
         assertEquals(200, entityApi.putWithVersion("/org-units/" + sales, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Sales Inc.\"}}, \"unitType\": \"company\", "
                 + "\"validFrom\": \"2027-04-01\"}").statusCode());
         assertEquals(List.of("Subsidiary", "Holding"),
-                namesOf(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2027-03-31")));
+                namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2027-03-31")));
         assertEquals(List.of("Sales Inc.", "Subsidiary", "Holding"),
-                namesOf(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2027-04-01")));
+                namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2027-04-01")));
 
         // A change that leaves the mark out takes it away.
         String companyId = company.get("id").asText();
         assertFalse(Api.jsonBody(entityApi.putWithVersion("/ref-items/" + companyId, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社\"}}}")).has("legalEntity"));
-        assertEquals(List.of(), namesOf(entityApi.sendGet("/org-units?category=LEGAL_ENTITY&asOf=2027-04-01")));
+        assertEquals(List.of(), namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2027-04-01")));
     }
 
     @Test

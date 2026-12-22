@@ -54,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class OrgUnitServiceTest {
 
     private static final UnitCategories LEGAL_ENTITIES = UnitCategories.keepOnly(UnitCategory.LEGAL_ENTITY);
-    private static final UnitCategories LATERALS = UnitCategories.keepOnly(UnitCategory.LATERAL);
+    private static final UnitCategories LATERALS = UnitCategories.keepOnly(UnitCategory.LATERAL_UNIT);
 
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     // 2026-06-15 in Tokyo. It is still 2026-06-14 in UTC.
@@ -161,14 +161,17 @@ class OrgUnitServiceTest {
         assertEquals(List.of("Hospital", "Union"),
                 namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
         assertEquals(List.of("Hospital"),
-                namesOf(reads.listOrgUnits(rootsSearch(null, null, UnitCategories.allExcept(UnitCategory.LATERAL)), all,
+                namesOf(reads.listOrgUnits(rootsSearch(null, null, UnitCategories.allExcept(UnitCategory.LATERAL_UNIT)),
+                all,
                 null)));
         assertEquals(List.of("Union"), namesOf(reads.listOrgUnits(rootsSearch(null, null, LATERALS), all, null)));
         assertEquals(List.of("Safety", "Drugs"), namesOf(reads.listSubtree(hospital, null, null, LATERALS, all)));
         assertEquals(List.of("Hospital"),
-                namesOf(reads.listSubtree(hospital, null, null, UnitCategories.allExcept(UnitCategory.LATERAL), all)));
+                namesOf(reads.listSubtree(hospital, null, null, UnitCategories.allExcept(UnitCategory.LATERAL_UNIT),
+                all)));
         assertEquals(List.of(),
-                namesOf(reads.listChildren(hospital, null, null, UnitCategories.allExcept(UnitCategory.LATERAL), all)));
+                namesOf(reads.listChildren(hospital, null, null, UnitCategories.allExcept(UnitCategory.LATERAL_UNIT),
+                all)));
 
         // A line unit is never below a lateral unit, whichever write would put it there.
         assertEquals("org_unit.line_below_lateral", failureOf(namedUnit("Ward", committee,
@@ -233,22 +236,22 @@ class OrgUnitServiceTest {
         assertEquals(List.of("Company"), namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
         assertEquals(1, reads.countOrgUnits(rootsSearch(null, null, null)));
         assertEquals(List.of(),
-                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.keepOnly(UnitCategory.ROLLUP), true), all,
+                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.keepOnly(UnitCategory.ROLLUP_UNIT), true), all,
                 null)));
         assertEquals(List.of("Company"),
-                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.allExcept(UnitCategory.ROLLUP), true), all,
+                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.allExcept(UnitCategory.ROLLUP_UNIT), true), all,
                 null)));
         assertEquals(List.of("Company", "Kanto", "Tokyo"),
                 namesOf(reads.listOrgUnits(rollupsSearch(null, false), all, null)));
         assertEquals(List.of("Kanto"),
-                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.keepOnly(UnitCategory.ROLLUP), false), all,
+                namesOf(reads.listOrgUnits(rollupsSearch(UnitCategories.keepOnly(UnitCategory.ROLLUP_UNIT), false), all,
                 null)));
-        assertEquals(2, reads.countOrgUnits(rollupsSearch(UnitCategories.allExcept(UnitCategory.ROLLUP), false)));
+        assertEquals(2, reads.countOrgUnits(rollupsSearch(UnitCategories.allExcept(UnitCategory.ROLLUP_UNIT), false)));
         assertEquals(List.of(), reads.listSubtree(kanto, null, null, null, all));
         assertEquals(0, reads.countSubtree(kanto, null, null, null));
         assertEquals(0,
                 reads.countSubtree(kanto, null, TestIds.hierarchyCode("default"),
-                UnitCategories.allExcept(UnitCategory.LATERAL)));
+                UnitCategories.allExcept(UnitCategory.LATERAL_UNIT)));
         assertEquals(List.of(), reads.pathOf(kanto, null, null));
         assertEquals(List.of(), reads.pathOf(kanto, null, TestIds.hierarchyCode("default")));
         assertEquals(List.of(), reads.listChildren(kanto, null, null, null, all));
@@ -1207,7 +1210,8 @@ class OrgUnitServiceTest {
                 all,
                 null)));
         assertEquals(1,
-                reads.countOrgUnits(new OrgUnitQuery(null, null, null, UnitCategories.allExcept(UnitCategory.LATERAL),
+                reads.countOrgUnits(new OrgUnitQuery(null, null, null,
+                UnitCategories.allExcept(UnitCategory.LATERAL_UNIT),
                 true, null, null)));
     }
 

@@ -107,27 +107,6 @@ components:
       schema:
         format: date
         type: string
-    category:
-      description: "The categories of units to keep, with a comma between them. The\
-        \ default is every category. A unit is in one category on a date, by the mark\
-        \ of its unit type. `ORDINARY` is a unit with no mark, such as a department.\
-        \ `LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL` is a lateral\
-        \ unit, such as a committee. `ROLLUP` is a rollup unit, such as a region."
-      explode: false
-      in: query
-      name: category
-      schema:
-        type: array
-        minItems: 1
-        uniqueItems: true
-        items:
-          type: string
-          enum:
-          - ORDINARY
-          - LEGAL_ENTITY
-          - LATERAL
-          - ROLLUP
-      style: form
     changeOrder:
       description: |
         The ID of the change order that the write belongs to.
@@ -202,6 +181,28 @@ components:
       name: role
       schema:
         type: string
+    unitCategory:
+      description: "The categories of units to keep, with a comma between them. The\
+        \ default is every category. A unit is in one category on a date, by the mark\
+        \ of its unit type. `ORDINARY_UNIT` is a unit with no mark, such as a department.\
+        \ `LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL_UNIT` is a\
+        \ lateral unit, such as a committee. `ROLLUP_UNIT` is a rollup unit, such\
+        \ as a region."
+      explode: false
+      in: query
+      name: unitCategory
+      schema:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
+      style: form
     userId:
       description: The ID of the Keycloak user.
       in: path
@@ -7497,9 +7498,9 @@ paths:
           $ref: "#/components/schemas/UnitTypeCode"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
-      - $ref: "#/components/parameters/category"
       - $ref: "#/components/parameters/firstWithoutAfter"
       - $ref: "#/components/parameters/max"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The units that match.
@@ -7602,7 +7603,7 @@ paths:
         schema:
           $ref: "#/components/schemas/UnitTypeCode"
       - $ref: "#/components/parameters/asOf"
-      - $ref: "#/components/parameters/category"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of units on all pages.
@@ -7736,12 +7737,12 @@ paths:
       tags:
       - org-units
       parameters:
-      - $ref: "#/components/parameters/category"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/max"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The children on the date.
@@ -7771,10 +7772,10 @@ paths:
       tags:
       - org-units
       parameters:
-      - $ref: "#/components/parameters/category"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of children on all pages.
@@ -8282,12 +8283,12 @@ paths:
       tags:
       - org-units
       parameters:
-      - $ref: "#/components/parameters/category"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/max"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The unit and its descendants on the date.
@@ -8313,16 +8314,16 @@ paths:
     get:
       summary: "Counts the units that `GET /org-units/{id}/subtree` lists with the\
         \ same filters."
-      description: "The org unit itself counts too, unless `category` leaves it out,\
-        \ or it is a rollup unit and the hierarchy is the default one."
+      description: "The org unit itself counts too, unless `unitCategory` leaves it\
+        \ out, or it is a rollup unit and the hierarchy is the default one."
       operationId: countOrgUnitSubtree
       tags:
       - org-units
       parameters:
-      - $ref: "#/components/parameters/category"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/orgUnitAsOf"
+      - $ref: "#/components/parameters/unitCategory"
       responses:
         "200":
           description: The number of units on all pages.

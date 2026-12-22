@@ -47,7 +47,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
 
     // A rollup unit is not in the default hierarchy.
     private static final String DEFAULT_ROOT = NO_PARENT
-            + categoryCondition(UnitCategories.allExcept(UnitCategory.ROLLUP));
+            + categoryCondition(UnitCategories.allExcept(UnitCategory.ROLLUP_UNIT));
 
     // The versions are found by their units alone, for the reason in Rows.inRealm.
     private static final String PLACED = """
@@ -149,7 +149,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         if (categories == null) {
             return "";
         }
-        boolean ordinary = categories.kept().contains(UnitCategory.ORDINARY);
+        boolean ordinary = categories.kept().contains(UnitCategory.ORDINARY_UNIT);
         String marks = Arrays.stream(UnitCategory.values())
                 .flatMap(category -> markOf(category)
                         .filter(mark -> categories.kept().contains(category) != ordinary)
@@ -162,10 +162,10 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
 
     private static Optional<String> markOf(UnitCategory category) {
         return switch (category) {
-            case ORDINARY -> Optional.empty();
+            case ORDINARY_UNIT -> Optional.empty();
             case LEGAL_ENTITY -> Optional.of("legalEntity");
-            case LATERAL -> Optional.of("lateralUnit");
-            case ROLLUP -> Optional.of("rollupUnit");
+            case LATERAL_UNIT -> Optional.of("lateralUnit");
+            case ROLLUP_UNIT -> Optional.of("rollupUnit");
         };
     }
 

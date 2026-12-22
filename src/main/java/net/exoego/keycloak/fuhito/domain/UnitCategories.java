@@ -35,7 +35,7 @@ public record UnitCategories(Set<UnitCategory> kept) {
      * @throws FuhitoException when a name is no category or is there twice
      */
     public UnitCategories(String text) {
-        this(namedIn("category", text));
+        this(namedIn("unitCategory", text));
     }
 
     /**

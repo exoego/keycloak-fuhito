@@ -336,15 +336,6 @@
                     @Parameter(name = "asOf", in = ParameterIn.QUERY,
                             description = "The date to read. The default is today in the time zone of the realm.",
                             schema = @Schema(type = SchemaType.STRING, format = "date")),
-                    @Parameter(name = "category", in = ParameterIn.QUERY,
-                            description = "The categories of units to keep, with a comma between them. The default "
-                                    + "is every category. A unit is in one category on a date, by the mark of its "
-                                    + "unit type. `ORDINARY` is a unit with no mark, such as a department. "
-                                    + "`LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL` is a lateral "
-                                    + "unit, such as a committee. `ROLLUP` is a rollup unit, such as a region.",
-                            style = ParameterStyle.FORM, explode = Explode.FALSE,
-                            schema = @Schema(type = SchemaType.ARRAY, implementation = UnitCategory.class,
-                                    minItems = 1, uniqueItems = true)),
                     @Parameter(name = "changeOrder", in = ParameterIn.QUERY,
                             description = """
                                     The ID of the change order that the write belongs to.
@@ -380,6 +371,16 @@
                     @Parameter(name = "role", in = ParameterIn.QUERY,
                             description = "The code of a role to keep.",
                             schema = @Schema(type = SchemaType.STRING)),
+                    @Parameter(name = "unitCategory", in = ParameterIn.QUERY,
+                            description = "The categories of units to keep, with a comma between them. The default "
+                                    + "is every category. A unit is in one category on a date, by the mark of its "
+                                    + "unit type. `ORDINARY_UNIT` is a unit with no mark, such as a department. "
+                                    + "`LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL_UNIT` is a "
+                                    + "lateral unit, such as a committee. `ROLLUP_UNIT` is a rollup unit, such as a "
+                                    + "region.",
+                            style = ParameterStyle.FORM, explode = Explode.FALSE,
+                            schema = @Schema(type = SchemaType.ARRAY, implementation = UnitCategory.class,
+                                    minItems = 1, uniqueItems = true)),
                     @Parameter(name = "userId", in = ParameterIn.PATH, required = true,
                             description = "The ID of the Keycloak user.",
                             schema = @Schema(type = SchemaType.STRING))

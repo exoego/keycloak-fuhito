@@ -172,7 +172,8 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         if (legalEntityTypes.contains(state.version().unitTypeId())) {
             return UnitCategory.LEGAL_ENTITY;
         }
-        return state.lateral() ? UnitCategory.LATERAL : state.rollup() ? UnitCategory.ROLLUP : UnitCategory.ORDINARY;
+        return state.lateral() ? UnitCategory.LATERAL_UNIT
+                : state.rollup() ? UnitCategory.ROLLUP_UNIT : UnitCategory.ORDINARY_UNIT;
     }
 
     @Override
