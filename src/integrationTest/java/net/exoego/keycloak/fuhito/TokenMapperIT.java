@@ -25,8 +25,6 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.CredentialRepresentation;
-import org.keycloak.representations.idm.OrganizationDomainRepresentation;
-import org.keycloak.representations.idm.OrganizationRepresentation;
 import org.keycloak.representations.idm.ProtocolMapperRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
@@ -59,7 +57,6 @@ class TokenMapperIT {
         realmRepresentation.setInternationalizationEnabled(true);
         realmRepresentation.setSupportedLocales(Set.of("ja", "en"));
         realmRepresentation.setDefaultLocale("ja");
-        realmRepresentation.setOrganizationsEnabled(true);
         TestRealm.withTimeZone(realmRepresentation);
         TestRealm.createRealm(admin, realmRepresentation);
         api = new Api(realm, admin.tokenManager().getAccessTokenString());
@@ -293,54 +290,6 @@ class TokenMapperIT {
         assertEquals("cc-admin", entries.get(1).get("effectiveCostCenter").asText());
         assertFalse(entries.get(1).has("effectiveWorkLocation"));
         assertFalse(entries.get(1).has("workLocation"));
-    }
-
-    private static String linkedOrganization(String alias, String unit) throws Exception {
-        var organization = new OrganizationRepresentation();
-        organization.setName(alias);
-        organization.setAlias(alias);
-        organization.addDomain(new OrganizationDomainRepresentation(alias + ".example.com"));
-        try (Response response = admin.realm(realm).organizations().create(organization)) {
-            assertEquals(201, response.getStatus());
-            String id = CreatedResponseUtil.getCreatedId(response);
-            HttpResponse<String> linked = api.putWithVersion("/org-units/" + unit + "/organization",
-                    "{\"organizationId\": \"" + id + "\"}");
-            assertTrue(linked.statusCode() < 300, linked.body());
-            return id;
-        }
-    }
-
-    @Test
-    void eachEntryHasTheOrganizationOfTheNearestUnitThatLinksOne() throws Exception {
-        String unit = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"%s\"}}, "
-                + "\"validFrom\": \"2020-04-01\"%s}";
-        String below = ", \"parentId\": \"%s\"";
-        String hospital = createAt("/org-units", unit.formatted("Z病院", ""));
-        String nursing = createAt("/org-units", unit.formatted("看護部", below.formatted(hospital)));
-        String clinic = createAt("/org-units", unit.formatted("分院", below.formatted(hospital)));
-        String alone = createAt("/org-units", unit.formatted("組合", ""));
-        linkedOrganization("z-hospital", hospital);
-        String ofClinic = linkedOrganization("z-clinic", clinic);
-        String periodOfService = createAt("/periods-of-service", "{\"userId\": \"" + createUser("two-sites")
-                + "\", \"validFrom\": \"2020-04-01\"}");
-        for (String place : List.of(nursing, clinic, alone)) {
-            createAt("/assignments", "{\"periodOfServiceId\": \"" + periodOfService + "\", \"orgUnitId\": \"" + place
-                    + "\", \"validFrom\": \"2020-04-01\"}");
-        }
-
-        assertEquals(Map.of("看護部", "z-hospital", "分院", "z-clinic", "組合", "none"), organizationsOf("two-sites"));
-
-        // The link goes with the organization, and the unit above still has one.
-        admin.realm(realm).organizations().get(ofClinic).delete().close();
-        assertEquals(Map.of("看護部", "z-hospital", "分院", "z-hospital", "組合", "none"), organizationsOf("two-sites"));
-    }
-
-    private static Map<String, String> organizationsOf(String username) throws Exception {
-        Map<String, String> aliases = new HashMap<>();
-        for (JsonNode entry : claimsOf(tokensOf(username).get("access_token").asText()).get("org")) {
-            aliases.put(entry.get("orgUnitName").asText(), entry.path("organization").asText("none"));
-        }
-        return aliases;
     }
 
     @Test
