@@ -84,7 +84,7 @@ class ValueTypeIT {
         failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("a", ", \"displayOrder\": 3.7"))));
         failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("b", ", \"displayOrder\": \"3\""))));
         failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("c", ", \"active\": \"false\""))));
-        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("d", ", \"legalEntity\": 0"))));
+        failures.add(failureOf(api.postJson("/ref-items", refItem.formatted("d", ", \"actingHead\": 0"))));
         failures.add(failureOf(api.postJson("/hierarchies", "{\"code\": 123, \"name\": \"n\"}")));
         failures.add(failureOf(api.postJson("/hierarchies", "{\"code\": \"e\", \"name\": true}")));
         failures.add(failureOf(api.putJson("/hierarchies/" + hierarchy,
@@ -107,7 +107,7 @@ class ValueTypeIT {
         assertEquals(List.of("400 invalid.type displayOrder integer",
                 "400 invalid.type displayOrder integer",
                 "400 invalid.type active boolean",
-                "400 invalid.type legalEntity boolean",
+                "400 invalid.type actingHead boolean",
                 "400 invalid.type code string",
                 "400 invalid.type name string",
                 "400 invalid.type version integer",

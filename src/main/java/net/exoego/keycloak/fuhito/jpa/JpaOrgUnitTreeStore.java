@@ -9,7 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -143,30 +142,19 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             TreeQuery.parentOf("a.id", "hierarchyId"));
 
     // The condition that keeps the categories, for the version v. A unit with no unit type is an ordinary one, so a
-    // search that keeps those leaves the other marks out. A mark is a field name in the code, never a value of a
-    // request.
+    // search that keeps those leaves the other categories out.
     private static String categoryCondition(UnitCategories categories) {
         if (categories == null) {
             return "";
         }
         boolean ordinary = categories.kept().contains(UnitCategory.ORDINARY_UNIT);
-        String marks = Arrays.stream(UnitCategory.values())
-                .flatMap(category -> markOf(category)
-                        .filter(mark -> categories.kept().contains(category) != ordinary)
-                        .stream())
-                .map(mark -> "g." + mark + " = true")
-                .collect(Collectors.joining(" or "));
-        return marks.isEmpty() ? "" : (ordinary ? " and not" : " and")
-                + " exists (select 1 from RefItemEntity g where g.id = v.unitTypeId and (" + marks + "))";
-    }
-
-    private static Optional<String> markOf(UnitCategory category) {
-        return switch (category) {
-            case ORDINARY_UNIT -> Optional.empty();
-            case LEGAL_ENTITY -> Optional.of("legalEntity");
-            case LATERAL_UNIT -> Optional.of("lateralUnit");
-            case ROLLUP_UNIT -> Optional.of("rollupUnit");
-        };
+        String named = Arrays.stream(UnitCategory.values())
+                .filter(category -> categories.kept().contains(category) != ordinary)
+                .map(category -> "'" + category.name() + "'")
+                .collect(Collectors.joining(", "));
+        return named.isEmpty() ? "" : (ordinary ? " and not" : " and")
+                + " exists (select 1 from RefItemEntity g where g.id = v.unitTypeId and g.unitCategory in (" + named
+                + "))";
     }
 
     private static boolean keepsLegalEntitiesOnly(OrgUnitFilter search) {
@@ -311,7 +299,8 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         }
         if (keepsLegalEntitiesOnly(search)) {
             query.setParameter("legalEntityTypes", ManyIds.arrayOf(em.createQuery("""
-                            select g.id from RefItemEntity g where g.realmId = :realmId and g.legalEntity = true""",
+                            select g.id from RefItemEntity g where g.realmId = :realmId
+                            and g.unitCategory = 'LEGAL_ENTITY'""",
                             String.class)
                     .setParameter("realmId", realmId.value())
                     .getResultList()));

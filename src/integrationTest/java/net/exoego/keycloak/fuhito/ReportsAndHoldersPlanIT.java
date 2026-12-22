@@ -221,7 +221,7 @@ class ReportsAndHoldersPlanIT {
                     where e.person_id = %1$s and %2$s and %3$s and %4$s
                     and not exists (select 1 from fuhito_org_unit_version gv, fuhito_ref_item g
                         where gv.org_unit_id = a.org_unit_id and %5$s and g.id = gv.unit_type_id
-                        and g.lateral_unit = true)
+                        and g.unit_category = 'LATERAL_UNIT')
                     union all
                     select l.child_id, d.depth + 1, case when exists (select 1 from fuhito_assignment h
                             join fuhito_period_of_service he on he.id = h.period_of_service_id
@@ -232,7 +232,7 @@ class ReportsAndHoldersPlanIT {
                         and l.realm_id = d.realm_id and %8$s
                     join fuhito_org_unit_version v on v.org_unit_id = l.child_id and %9$s
                     where d.open = 1 and not exists (select 1 from fuhito_ref_item g where g.id = v.unit_type_id
-                        and g.lateral_unit = true)
+                        and g.unit_category = 'LATERAL_UNIT')
                 ),
                 units (id, depth, open) as (select d.id, min(d.depth), max(d.open) from down d group by d.id),
                 reports (derived, depth, org_unit_id, assignment_id, line_id, kind, person_id, user_id) as (

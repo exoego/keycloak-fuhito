@@ -15,6 +15,7 @@ import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.store.RealmKindStore;
 import org.junit.jupiter.api.Test;
 
@@ -94,10 +95,10 @@ class RealmKindServiceTest {
                 errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("cost-center"), TestIds.anyRefItemCode("c1"),
                 TestIds.languageOf("en"),
                 ItemNames.englishNames("C1"), null, null, RefItemService.Marks.NONE)));
-        assertEquals("ref_item.lateral_kind",
+        assertEquals("ref_item.unit_category_kind",
                 errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("work-location"),
                 TestIds.anyRefItemCode("osaka"), TestIds.languageOf("ja"),
-                ItemNames.japaneseNames("大阪"), null, null, new RefItemService.Marks(null, null, true))));
+                ItemNames.japaneseNames("大阪"), null, null, new RefItemService.Marks(UnitCategory.LATERAL_UNIT, null))));
 
         // An attribute can point to the kind of the realm.
         AttributeDefinitionService definitions = new AttributeDefinitionService(definitionStore,

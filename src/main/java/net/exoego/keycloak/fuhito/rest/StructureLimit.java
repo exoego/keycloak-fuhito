@@ -108,8 +108,7 @@ final class StructureLimit {
             return state;
         }
         return new OrgUnitState(state.unit(), version.withPeriod(ValidPeriod.startingAt(version.period().from())),
-                state.unitType(), state.hierarchy(), state.parentId(), state.legalEntity(), state.lateral(),
-                state.rollup(), state.places());
+                state.unitType(), state.hierarchy(), state.parentId(), state.unitCategory(), state.places());
     }
 
     /**

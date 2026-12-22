@@ -213,7 +213,8 @@ class RealmExportIT {
         TestRealm source = TestRealm.newRealm("export-rollup");
         Api api = source.api;
         String region = writtenId(api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}"));
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, "
+                + "\"unitCategory\": \"ROLLUP_UNIT\"}"));
         assertOk(api.postJson("/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}"));
         String company = writtenId(api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
@@ -225,7 +226,8 @@ class RealmExportIT {
                 + "\", \"validFrom\": \"2020-04-01\"}"));
         ObjectNode first = exportRealm(api);
         for (JsonNode item : first.get("refItems")) {
-            assertEquals(item.get("id").asText().equals(region), item.get("rollup").asBoolean(), item.toString());
+            assertEquals(item.get("id").asText().equals(region),
+                    item.path("unitCategory").asText().equals("ROLLUP_UNIT"), item.toString());
         }
         TestRealm target = TestRealm.newRealm("export-rollup-target");
         source.removeRealm();
@@ -233,9 +235,10 @@ class RealmExportIT {
         assertOk(target.api.postJson("/restore", JSON.writeValueAsString(first)));
 
         assertEquals(first, exportRealm(target.api));
-        assertTrue(Api.jsonBody(target.api.sendGet("/ref-items/" + region)).get("rollup").asBoolean());
-        assertTrue(Api.jsonBody(target.api.sendGet("/org-units/" + kanto + "?asOf=2024-04-01")).get("rollup")
-                .asBoolean());
+        assertEquals("ROLLUP_UNIT",
+                Api.jsonBody(target.api.sendGet("/ref-items/" + region)).get("unitCategory").asText());
+        assertEquals("ROLLUP_UNIT", Api.jsonBody(target.api.sendGet("/org-units/" + kanto + "?asOf=2024-04-01"))
+                .get("unitCategory").asText());
         assertEquals(List.of("本社"),
                 Api.namesOf(Api.jsonBody(target.api.sendGet("/org-units?roots=true&asOf=2024-04-01"))));
         assertEquals(List.of("関東", "本社"), Api.namesOf(Api.jsonBody(target.api.sendGet("/org-units/" + kanto

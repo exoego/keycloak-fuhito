@@ -271,8 +271,7 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("id", "externalId", "source", "kind", "code", "primaryLanguage",
                 "name"), japanese);
         languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language.toLanguageTag()));
-        header.addAll(headersOf(List.of("displayOrder", "active", "legalEntity", "actingHead", "lateral",
-                "rollup"), japanese));
+        header.addAll(headersOf(List.of("displayOrder", "active", "unitCategory", "actingHead"), japanese));
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(items.stream().map(item -> item.id()).toList());
@@ -282,11 +281,8 @@ public class CsvExportService {
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));
             cells.add(Boolean.toString(item.active()));
-            boolean unitType = item.kind().isCodeOf(RefKind.UNIT_TYPE);
-            cells.add(unitType ? Boolean.toString(item.legalEntity()) : "");
+            cells.add(item.unitCategory() == null ? "" : item.unitCategory().name());
             cells.add(item.kind().isCodeOf(RefKind.ASSIGNMENT_KIND) ? Boolean.toString(item.actingHead()) : "");
-            cells.add(unitType ? Boolean.toString(item.lateral()) : "");
-            cells.add(unitType ? Boolean.toString(item.rollup()) : "");
             attributes.forEach(attribute -> cells.add(textOf(Optional.ofNullable(item.attributes())
                     .map(values -> values.get(attribute)).orElse(null))));
             writeLine(csv, cells);

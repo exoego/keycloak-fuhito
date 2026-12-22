@@ -63,8 +63,8 @@ class TreeWalkPlanIT {
     // The two employers are legal entities, so a walk up stops at one of them.
     private static void employersAreLegalEntities(Statement statement) throws Exception {
         statement.execute("""
-                insert into fuhito_ref_item (id, realm_id, kind, code, attributes, legal_entity)
-                values ('ex-new-company', 'ex-new-realm', 'UNIT_TYPE', 'company', '{}', true)""");
+                insert into fuhito_ref_item (id, realm_id, kind, code, attributes, unit_category)
+                values ('ex-new-company', 'ex-new-realm', 'UNIT_TYPE', 'company', '{}', 'LEGAL_ENTITY')""");
         statement.execute("""
                 update fuhito_org_unit_version set unit_type_id = 'ex-new-company'
                 where org_unit_id in ('ex-new-unit-1', 'ex-new-unit-2')""");
@@ -365,8 +365,9 @@ class TreeWalkPlanIT {
     }
 
     private static String legalEntity(String version) {
-        return "exists (select 1 from fuhito_ref_item g where g.id = %s.unit_type_id and g.legal_entity = true)"
-                .formatted(version);
+        return """
+                exists (select 1 from fuhito_ref_item g where g.id = %s.unit_type_id
+                    and g.unit_category = 'LEGAL_ENTITY')""".formatted(version);
     }
 
     // JpaOrgUnitStore.LEGAL_ENTITIES.

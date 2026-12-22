@@ -39,7 +39,7 @@ class ReplacedDetailsIT {
         TestRealm realm = TestRealm.newRealm("replaced-details");
         Api api = realm.api;
         createdId(api.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", " + NAMES
-                + ", \"rollup\": true}"));
+                + ", \"unitCategory\": \"ROLLUP_UNIT\"}"));
         for (String place : List.of("tokyo", "nagoya", "osaka")) {
             realm.refItem("WORK_LOCATION", place, place);
         }

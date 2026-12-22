@@ -89,7 +89,7 @@ final class TreeQuery {
 
     // Whether the unit type of the version is a legal entity.
     private static String legalEntity(String version) {
-        return "exists (select 1 from RefItemEntity g where g.id = %s.unitTypeId and g.legalEntity = true)"
+        return "exists (select 1 from RefItemEntity g where g.id = %s.unitTypeId and g.unitCategory = 'LEGAL_ENTITY')"
                 .formatted(version);
     }
 

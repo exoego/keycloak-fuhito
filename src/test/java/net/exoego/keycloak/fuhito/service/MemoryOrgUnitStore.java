@@ -133,7 +133,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         units.put(unit.id(), unit);
     }
 
-    /** The unit types that tell lateral units from line units. A test of lateral units sets it. */
+    /** The unit types, which give the category of a unit. A test of categories sets it. */
     MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     @Override
@@ -172,8 +172,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         if (legalEntityTypes.contains(state.version().unitTypeId())) {
             return UnitCategory.LEGAL_ENTITY;
         }
-        return state.lateral() ? UnitCategory.LATERAL_UNIT
-                : state.rollup() ? UnitCategory.ROLLUP_UNIT : UnitCategory.ORDINARY_UNIT;
+        return state.unitCategory();
     }
 
     @Override
@@ -207,7 +206,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date, hierarchyId);
         List<OrgUnitState> units = search.roots() == null ? tree.allUnits()
                 : search.roots() == Roots.LINKED ? tree.linkedRoots()
-                : tree.rootUnits().stream().filter(state -> !state.rollup()).toList();
+                : tree.rootUnits().stream().filter(state -> state.unitCategory() != UnitCategory.ROLLUP_UNIT).toList();
         return filterCategories(search.categories(), units).stream()
                 .filter(state -> text == null || state.version().names().byLanguage().values().stream()
                         .flatMap(names -> java.util.stream.Stream.of(names.name(), names.shortName(),
@@ -303,7 +302,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date);
         Map<OrgUnitId, OrgUnitId> result = new HashMap<>();
         ids.stream().filter(tree::unitExists).forEach(id -> tree.pathOf(id).reversed().stream()
-                .filter(OrgUnitState::legalEntity)
+                .filter(state -> state.unitCategory() == UnitCategory.LEGAL_ENTITY)
                 .findFirst()
                 .ifPresent(entity -> result.put(id, entity.unit().id())));
         return result;

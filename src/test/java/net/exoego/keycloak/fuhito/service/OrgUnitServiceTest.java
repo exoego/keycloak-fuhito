@@ -156,8 +156,8 @@ class OrgUnitServiceTest {
         OrgUnitId union = unitOfType("Union", "committee", null);
         Page all = Page.ofRequest(null, null);
 
-        assertTrue(reads.getOrgUnit(committee, null).lateral());
-        assertFalse(reads.getOrgUnit(hospital, null).lateral());
+        assertEquals(UnitCategory.LATERAL_UNIT, reads.getOrgUnit(committee, null).unitCategory());
+        assertEquals(UnitCategory.ORDINARY_UNIT, reads.getOrgUnit(hospital, null).unitCategory());
         assertEquals(List.of("Hospital", "Union"),
                 namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
         assertEquals(List.of("Hospital"),
@@ -228,10 +228,9 @@ class OrgUnitServiceTest {
         Page all = Page.ofRequest(null, null);
 
         OrgUnitState read = reads.getOrgUnit(kanto, null);
-        assertTrue(read.rollup());
-        assertFalse(read.lateral());
+        assertEquals(UnitCategory.ROLLUP_UNIT, read.unitCategory());
         assertNull(read.parentId());
-        assertFalse(reads.getOrgUnit(tokyo, null).rollup());
+        assertEquals(UnitCategory.ORDINARY_UNIT, reads.getOrgUnit(tokyo, null).unitCategory());
         // The reads of the default tree leave it out. The list of every unit has it.
         assertEquals(List.of("Company"), namesOf(reads.listOrgUnits(rootsSearch(null, null, null), all, null)));
         assertEquals(1, reads.countOrgUnits(rootsSearch(null, null, null)));
@@ -313,9 +312,9 @@ class OrgUnitServiceTest {
         assertEquals("org_unit.rollup_has_child", fromLater.errorCode());
         assertEquals("2026-10-01", fromLater.messageParams().get("date"));
         service.moveOrgUnit(child, null, LocalDate.parse("2026-10-01"));
-        assertTrue(service.changeDetails(later,
+        assertEquals(UnitCategory.ROLLUP_UNIT, service.changeDetails(later,
                 new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"), jaNames("Later"),
-                TestCodes.unitTypeCode("region"), null, null)).state().rollup());
+                TestCodes.unitTypeCode("region"), null, null)).state().unitCategory());
     }
 
     @Test
@@ -329,7 +328,7 @@ class OrgUnitServiceTest {
                 new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"), jaNames("Kanto"),
                 TestCodes.unitTypeCode("branch"), null, null)).state();
 
-        assertFalse(left.rollup());
+        assertEquals(UnitCategory.ORDINARY_UNIT, left.unitCategory());
         assertEquals(List.of("Company"),
                 namesOf(reads.listOrgUnits(rootsSearch(LocalDate.parse("2026-09-30"), null, null), all, null)));
         assertEquals(List.of("Company", "Kanto"),
@@ -1419,13 +1418,15 @@ class OrgUnitServiceTest {
                 null)).unit().id();
         createRoot("Untyped");
 
-        assertTrue(reads.getOrgUnit(holding, LocalDate.parse("2026-04-01")).legalEntity());
-        assertFalse(reads.getOrgUnit(sales, LocalDate.parse("2026-04-01")).legalEntity());
+        assertEquals(UnitCategory.LEGAL_ENTITY,
+                reads.getOrgUnit(holding, LocalDate.parse("2026-04-01")).unitCategory());
+        assertEquals(UnitCategory.ORDINARY_UNIT, reads.getOrgUnit(sales, LocalDate.parse("2026-04-01")).unitCategory());
         // Untyped, then Holding with Sales and Subsidiary below it.
-        assertEquals(List.of(false, true, false, true), Trees.allUnits(service, LocalDate.parse("2026-04-01"), null)
-                .stream().map(OrgUnitState::legalEntity).toList());
-        assertEquals(List.of(true),
-                reads.historyOf(holding).versions().stream().map(OrgUnitState::legalEntity).toList());
+        assertEquals(List.of(UnitCategory.ORDINARY_UNIT, UnitCategory.LEGAL_ENTITY, UnitCategory.ORDINARY_UNIT,
+                UnitCategory.LEGAL_ENTITY), Trees.allUnits(service, LocalDate.parse("2026-04-01"), null)
+                .stream().map(OrgUnitState::unitCategory).toList());
+        assertEquals(List.of(UnitCategory.LEGAL_ENTITY),
+                reads.historyOf(holding).versions().stream().map(OrgUnitState::unitCategory).toList());
 
         List<OrgUnitState> entities = reads.listOrgUnits(legalEntities(LocalDate.parse("2026-04-01")),
                 Page.ofRequest(null, null),
@@ -1441,8 +1442,8 @@ class OrgUnitServiceTest {
         service.changeDetails(sales, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, TestIds.languageOf("ja"),
                 jaNames("Sales Inc."), TestCodes.unitTypeCode("company"),
                 null, null));
-        assertFalse(reads.getOrgUnit(sales, LocalDate.parse("2027-03-31")).legalEntity());
-        assertTrue(reads.getOrgUnit(sales, LocalDate.parse("2027-04-01")).legalEntity());
+        assertEquals(UnitCategory.ORDINARY_UNIT, reads.getOrgUnit(sales, LocalDate.parse("2027-03-31")).unitCategory());
+        assertEquals(UnitCategory.LEGAL_ENTITY, reads.getOrgUnit(sales, LocalDate.parse("2027-04-01")).unitCategory());
         assertEquals(subsidiary,
                 reads.listOrgUnits(legalEntities(LocalDate.parse("2027-04-01")), Page.ofRequest(null, null),
                 null).get(1).unit().id());

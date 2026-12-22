@@ -1558,4 +1558,19 @@
             CREATE INDEX IDX_FUHITO_EMPLOYMENT_EXPORT ON FUHITO_EMPLOYMENT ((REALM_ID || ''), ID);
         </sql>
     </changeSet>
+
+    <!-- A unit type has one category in place of three marks that exclude each other. Only a unit type has one. -->
+    <changeSet id="0.1.0-ref-item-unit-category" author="keycloak-fuhito">
+        <addColumn tableName="FUHITO_REF_ITEM">
+            <column name="UNIT_CATEGORY" type="VARCHAR(16)"/>
+        </addColumn>
+        <sql>
+            UPDATE FUHITO_REF_ITEM SET UNIT_CATEGORY = CASE WHEN LEGAL_ENTITY THEN 'LEGAL_ENTITY'
+                WHEN LATERAL_UNIT THEN 'LATERAL_UNIT' WHEN ROLLUP_UNIT THEN 'ROLLUP_UNIT' ELSE 'ORDINARY_UNIT' END
+                WHERE KIND = 'UNIT_TYPE'
+        </sql>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LEGAL_ENTITY"/>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LATERAL_UNIT"/>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="ROLLUP_UNIT"/>
+    </changeSet>
 </databaseChangeLog>

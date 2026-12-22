@@ -55,6 +55,7 @@ import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -311,8 +312,8 @@ public class RealmExportService {
 
     private void restoreRefItem(RealmExport.Item i) {
         RefItem item = new RefItem(i.id(), RefKindCode.ofStored(i.kind()), AnyRefItemCode.ofStored(i.code()), null,
-                i.displayOrder(), i.attributes(), i.active(), i.legalEntity(), i.actingHead(), i.lateral(), i.rollup(),
-                versionOrFirst(i.version()), null, null);
+                i.displayOrder(), i.attributes(), i.active(), i.actingHead(), Checks.optionalEnum("unitCategory",
+                UnitCategory.class, i.unitCategory(), null), versionOrFirst(i.version()), null, null);
         stores.refItems().insertNew(item, Checks.requiredValue("versions", i.versions()).stream()
                 .map(n -> new RefItemPeriod(n.id(), i.id(), n.validFrom(), n.validTo(),
                         Localized.ofDocument(n.primaryLanguage(), n.names(), RefItemName::checkedNames)))

@@ -25,10 +25,12 @@ import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
+import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 
@@ -213,8 +215,9 @@ final class SetupImport {
                 ExternalId.ofOptionalField("externalId", row.externalId()), date.toString(),
                 id -> refItems.findById(id).isPresent());
         if (stored.isEmpty()) {
-            RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
-                    row.rollup());
+            RefItemService.Marks marks = new RefItemService.Marks(
+                    Checks.optionalEnum("unitCategory", UnitCategory.class, row.unitCategory(), null),
+                    row.actingHead());
             Map<Locale, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()),
@@ -241,20 +244,23 @@ final class SetupImport {
         Map<String, Object> attributes = Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules,
                 Target.REF_ITEM);
         Boolean active = row.givenOr("active", row.active(), before.active());
+        UnitCategory unitCategory = row.givenOr("unitCategory",
+                Checks.optionalEnum("unitCategory", UnitCategory.class, row.unitCategory(), null),
+                before.unitCategory());
+        if (unitCategory == null && before.kind().isCodeOf(RefKind.UNIT_TYPE)) {
+            unitCategory = UnitCategory.ORDINARY_UNIT;
+        }
         RefItem wanted = new RefItem(before.id(), before.kind(), before.code(),
                 RefItemName.checkedNames(primaryLanguage, names), displayOrder == null ? 0 : displayOrder, attributes,
                 active == null || active,
-                Boolean.TRUE.equals(row.givenOr("legalEntity", row.legalEntity(), before.legalEntity())),
                 Boolean.TRUE.equals(row.givenOr("actingHead", row.actingHead(), before.actingHead())),
-                Boolean.TRUE.equals(row.givenOr("lateral", row.lateral(), before.lateral())),
-                Boolean.TRUE.equals(row.givenOr("rollup", row.rollup(), before.rollup())), before.version(),
+                unitCategory, before.version(),
                 before.validFrom(), before.validTo());
         if (wanted.equals(before)) {
             return Outcome.UNCHANGED;
         }
         RefItem item = refItemService.updateItem(before.id(), primaryLanguage, names, displayOrder, attributes, active,
-                new RefItemService.Marks(wanted.legalEntity(), wanted.actingHead(), wanted.lateral(),
-                        wanted.rollup()), date);
+                new RefItemService.Marks(unitCategory, wanted.actingHead()), date);
         report.addWrite(new RefItemWrite(false, item));
         return Outcome.CHANGED;
     }

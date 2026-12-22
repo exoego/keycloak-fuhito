@@ -183,8 +183,8 @@ components:
         type: string
     unitCategory:
       description: "The categories of units to keep, with a comma between them. The\
-        \ default is every category. A unit is in one category on a date, by the mark\
-        \ of its unit type. `ORDINARY_UNIT` is a unit with no mark, such as a department.\
+        \ default is every category. A unit is in one category on a date, by its unit\
+        \ type. `ORDINARY_UNIT` is a unit of none of the others, such as a department.\
         \ `LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL_UNIT` is a\
         \ lateral unit, such as a committee. `ROLLUP_UNIT` is a rollup unit, such\
         \ as a region."
@@ -1406,14 +1406,17 @@ components:
           additionalProperties: {}
         active:
           type: boolean
-        legalEntity:
-          type: boolean
         actingHead:
           type: boolean
-        lateral:
-          type: boolean
-        rollup:
-          type: boolean
+        unitCategory:
+          type: string
+          description: The category of the org units of a unit type. Only a unit type
+            has it.
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
         versions:
           type: array
           items:
@@ -2510,24 +2513,21 @@ components:
           type: boolean
           description: False to stop the use of the item for new data.
           default: true
-        legalEntity:
-          type: boolean
-          description: True for a unit type whose org units are legal entities. A
-            row that leaves it out keeps the mark of a stored item.
+        unitCategory:
+          type: string
+          description: The category of the org units of a unit type. Only the kind
+            `UNIT_TYPE` can have it. A new unit type without it has ordinary units.
+            A row that leaves it out keeps the category of a stored item. An unknown
+            one fails with `invalid.choice`.
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
         actingHead:
           type: boolean
           description: True for an assignment kind whose heads stand in for an absent
             head. A row that leaves it out keeps the mark of a stored item.
-        lateral:
-          type: boolean
-          description: "True for a unit type whose org units are lateral units, outside\
-            \ the line organization. A row that leaves it out keeps the mark of a\
-            \ stored item."
-        rollup:
-          type: boolean
-          description: "True for a unit type whose org units are rollup units, which\
-            \ gather units in another hierarchy and are not in the default hierarchy.\
-            \ A row that leaves it out keeps the mark of a stored item."
         validFrom:
           type: string
           format: date
@@ -3179,27 +3179,22 @@ components:
             \ can give one that applies on any date of the details that it replaces.\
             \ Another value fails with 400 and `invalid.value_fixed`."
           readOnly: true
-        legalEntity:
-          type: boolean
-          description: "True when the unit type marks the unit as a legal entity,\
-            \ such as a company. A write of a stored unit with another value fails\
-            \ with 400 and `invalid.value_fixed`. False is the same as no value."
+        unitCategory:
+          type: string
+          description: "The category of the unit by its unit type. `ORDINARY_UNIT`\
+            \ is a unit of none of the other categories, such as a department. `LEGAL_ENTITY`\
+            \ is a legal entity, such as a company. `LATERAL_UNIT` is a lateral unit,\
+            \ which cuts across the line organization, such as a committee. `ROLLUP_UNIT`\
+            \ is a rollup unit, which gathers units in another hierarchy, such as\
+            \ a region, and is not in the default hierarchy. A unit with no unit type\
+            \ is an ordinary unit. A write of a stored unit with another value fails\
+            \ with 400 and `invalid.value_fixed`."
           readOnly: true
-        lateral:
-          type: boolean
-          description: "True when the unit type marks the unit as a lateral unit outside\
-            \ the line organization, such as a committee. A write of a stored unit\
-            \ with another value fails with 400 and `invalid.value_fixed`. False is\
-            \ the same as no value."
-          readOnly: true
-        rollup:
-          type: boolean
-          description: "True when the unit type marks the unit as a rollup unit, such\
-            \ as a region. A rollup unit gathers units in another hierarchy and is\
-            \ not in the default hierarchy. A write of a stored unit with another\
-            \ value fails with 400 and `invalid.value_fixed`. False is the same as\
-            \ no value."
-          readOnly: true
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
         hierarchy:
           type: string
           description: "The code of the hierarchy of `parentId`. A read gives the\
@@ -4027,30 +4022,27 @@ components:
           type: boolean
           description: False when the item must not be used for new data.
           default: true
-        legalEntity:
-          type: boolean
-          description: "True for a unit type whose org units are legal entities, such\
-            \ as a company. Only the kind `UNIT_TYPE` can have it."
-          default: false
+        unitCategory:
+          type: string
+          description: "The category of the org units of a unit type. `ORDINARY_UNIT`\
+            \ is a unit of none of the other categories, such as a department. `LEGAL_ENTITY`\
+            \ is a legal entity, such as a company. `LATERAL_UNIT` is a lateral unit,\
+            \ which cuts across the line organization, such as a committee. `ROLLUP_UNIT`\
+            \ is a rollup unit, which gathers units in another hierarchy, such as\
+            \ a region, and is not in the default hierarchy. Only the kind `UNIT_TYPE`\
+            \ can have it, and an item of another kind has none. A write of a unit\
+            \ type without it gives `ORDINARY_UNIT`. A unit type that org units have\
+            \ cannot get or lose `LATERAL_UNIT` or `ROLLUP_UNIT`. An unknown one fails\
+            \ with 400 and `invalid.choice`."
+          enum:
+          - ORDINARY_UNIT
+          - LEGAL_ENTITY
+          - LATERAL_UNIT
+          - ROLLUP_UNIT
         actingHead:
           type: boolean
           description: True for an assignment kind whose heads stand in for an absent
             head. Only the kind `ASSIGNMENT_KIND` can have it.
-          default: false
-        lateral:
-          type: boolean
-          description: "True for a unit type whose org units are lateral units. A\
-            \ lateral unit cuts across the line organization, such as a committee\
-            \ or a project team. Only the kind `UNIT_TYPE` can have it. It cannot\
-            \ change while an org unit has the type."
-          default: false
-        rollup:
-          type: boolean
-          description: "True for a unit type whose org units are rollup units. A rollup\
-            \ unit gathers units in another hierarchy, such as a region, and is not\
-            \ in the default hierarchy. Only the kind `UNIT_TYPE` can have it, and\
-            \ not with `lateral` or `legalEntity`. It cannot change while an org unit\
-            \ has the type."
           default: false
         validFrom:
           type: string
@@ -5464,7 +5456,7 @@ info:
     resource in the language of the request. A field of a period, such as `validTo`, has the value
     of the period that holds on `validFrom` of the body. Without `validFrom`, the names of a
     reference item are the ones of today. A read leaves out a flag that is false, such as
-    `legalEntity`, so false is the same as no flag. Another value fails with 400 and
+    `actingHead`, so false is the same as no flag. Another value fails with 400 and
     `invalid.value_fixed`, which names the field. The parent and the effective work location and
     cost center of an org unit can differ between the dates of its details. So a write of the
     unit takes the values of any date of the details that it replaces.

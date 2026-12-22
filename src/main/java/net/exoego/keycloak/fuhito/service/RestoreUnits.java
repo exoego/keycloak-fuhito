@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLink;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.service.OrgUnitRules.Nature;
 
@@ -81,7 +82,7 @@ final class RestoreUnits {
      * @return true when it is
      */
     boolean legalEntity(RefItemId unitTypeId) {
-        return unitTypeId != null && items.get(unitTypeId).legalEntity();
+        return categoryOf(unitTypeId) == UnitCategory.LEGAL_ENTITY;
     }
 
     /**
@@ -142,10 +143,13 @@ final class RestoreUnits {
     }
 
     private List<Nature> naturesOf(OrgUnitId unitId) {
-        return natures.computeIfAbsent(unitId, id -> versions.get(id).stream().map(v -> {
-            RealmExport.Item type = v.unitTypeId() == null ? null : items.get(v.unitTypeId());
-            return new Nature(new ValidPeriod(v.validFrom(), v.validTo()), type != null && type.lateral(),
-                    type != null && type.rollup());
-        }).toList());
+        return natures.computeIfAbsent(unitId, id -> versions.get(id).stream()
+                .map(v -> new Nature(new ValidPeriod(v.validFrom(), v.validTo()), categoryOf(v.unitTypeId())))
+                .toList());
+    }
+
+    private UnitCategory categoryOf(RefItemId unitTypeId) {
+        return unitTypeId == null ? UnitCategory.ORDINARY_UNIT
+                : UnitCategory.valueOf(items.get(unitTypeId).unitCategory());
     }
 }

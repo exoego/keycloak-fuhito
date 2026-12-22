@@ -27,6 +27,7 @@ import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Counts;
 import net.exoego.keycloak.fuhito.store.LongWrite;
@@ -149,18 +150,21 @@ class CsvImportServiceTest {
     }
 
     @Test
-    void loadsTheMarkOfRollupUnitsAndABlankCellKeepsIt() {
+    void loadsTheCategoryOfAUnitTypeAndABlankCellKeepsIt() {
         CsvImportService.Result result = loadCsv("refItems", LocalDate.parse("2026-04-01"), """
-                ﻿外部ID,種類,コード,主言語,名称,集計
-                R,UNIT_TYPE,region,ja,地域,はい
+                ﻿外部ID,種類,コード,主言語,名称,組織分類
+                R,UNIT_TYPE,region,ja,地域,ROLLUP_UNIT
                 C,UNIT_TYPE,committee,ja,委員会,
                 """);
 
         assertEquals(List.of(), errorsOf(result));
-        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
-        assertFalse(refItems.findByCode(TestCodes.unitTypeCode("committee")).orElseThrow().rollup());
-        loadCsv("refItems", LocalDate.parse("2026-04-01"), "externalId,name,rollup\nR,地方,\n");
-        assertTrue(refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().rollup());
+        assertEquals(UnitCategory.ROLLUP_UNIT,
+                refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().unitCategory());
+        assertEquals(UnitCategory.ORDINARY_UNIT,
+                refItems.findByCode(TestCodes.unitTypeCode("committee")).orElseThrow().unitCategory());
+        loadCsv("refItems", LocalDate.parse("2026-04-01"), "externalId,name,unitCategory\nR,地方,\n");
+        assertEquals(UnitCategory.ROLLUP_UNIT,
+                refItems.findByCode(TestCodes.unitTypeCode("region")).orElseThrow().unitCategory());
     }
 
     @Test

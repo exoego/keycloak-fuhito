@@ -33,6 +33,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
@@ -277,7 +278,7 @@ public class OrgUnitService {
         rules.requireUnit(id);
         OrgUnitVersion current = rules.versionOn(id, from);
         RefItem unitType = request.unitType() == null ? null : rules.unitTypeForChange(request.unitType(), current);
-        if (unitType == null || !unitType.legalEntity()) {
+        if (UnitCategory.ofUnitType(unitType) != UnitCategory.LEGAL_ENTITY) {
             // A period of service needs its employer to be a legal entity on its first date.
             long periodsOfService = store.periodsOfServiceStartingIn(id, from, current.period().to());
             if (periodsOfService > 0) {

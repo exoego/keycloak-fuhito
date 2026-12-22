@@ -104,7 +104,7 @@ class ReadAsBodyIT {
         TestRealm realm = TestRealm.newRealm("read-hierarchy-as-body");
         Api api = realm.api;
         createdWithNoId(api, "/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"region\", \"primaryLanguage\": "
-                + "\"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"rollup\": true}");
+                + "\"ja\", \"names\": {\"ja\": {\"name\": \"地域\"}}, \"unitCategory\": \"ROLLUP_UNIT\"}");
         createdWithNoId(api, "/hierarchies", "{\"code\": \"region\", \"name\": \"地域\"}");
         String company = createdWithNoId(api, "/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
                 + "{\"name\": \"本社\"}}, \"validFrom\": \"2020-04-01\"}").get("id").asText();

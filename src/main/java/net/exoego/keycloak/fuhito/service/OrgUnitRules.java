@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -103,16 +104,15 @@ final class OrgUnitRules {
     }
 
     /**
-     * Whether a unit is a lateral unit or a rollup unit in a period of its details.
+     * The category of a unit in a period of its details.
      *
      * @param period the period of the details
-     * @param lateral true for a lateral unit
-     * @param rollup true for a rollup unit
+     * @param category the category
      */
-    record Nature(ValidPeriod period, boolean lateral, boolean rollup) {
+    record Nature(ValidPeriod period, UnitCategory category) {
 
         static Nature ofUnitType(ValidPeriod period, RefItem unitType) {
-            return new Nature(period, unitType != null && unitType.lateral(), unitType != null && unitType.rollup());
+            return new Nature(period, UnitCategory.ofUnitType(unitType));
         }
     }
 
@@ -149,13 +149,13 @@ final class OrgUnitRules {
                 }
                 Map<String, Object> params = Map.of("id", childId, "parentId", parentId,
                         "date", both.get().from().toString());
-                if (below.rollup()) {
+                if (below.category() == UnitCategory.ROLLUP_UNIT) {
                     throw FuhitoException.dataConflict("org_unit.rollup_has_parent", params);
                 }
-                if (above.rollup()) {
+                if (above.category() == UnitCategory.ROLLUP_UNIT) {
                     throw FuhitoException.dataConflict("org_unit.rollup_has_child", params);
                 }
-                if (!below.lateral() && above.lateral()) {
+                if (below.category() != UnitCategory.LATERAL_UNIT && above.category() == UnitCategory.LATERAL_UNIT) {
                     throw FuhitoException.dataConflict("org_unit.line_below_lateral", params);
                 }
             }

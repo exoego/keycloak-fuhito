@@ -36,7 +36,8 @@ class RestoreKindsTest {
     private static List<RealmExport.Item> itemsOf(String... realmKinds) {
         return Stream.concat(Arrays.stream(RefKind.values()).map(RefKind::name), Arrays.stream(realmKinds))
                 .map(kind -> new RealmExport.Item(idNamed(kind, RefItemId::new), 1L, kind,
-                        kind.toLowerCase(Locale.ROOT), 0, Map.of(), true, false, false, false, false, List.of()))
+                        kind.toLowerCase(Locale.ROOT), 0, Map.of(), true, false,
+                        kind.equals("UNIT_TYPE") ? "ORDINARY_UNIT" : null, List.of()))
                 .toList();
     }
 

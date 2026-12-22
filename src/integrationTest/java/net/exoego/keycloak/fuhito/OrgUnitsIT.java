@@ -131,13 +131,14 @@ class OrgUnitsIT {
         Api units = realm.api;
         realm.refItem("UNIT_TYPE", "department", "部");
         JsonNode type = createdBody(units.postJson("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", "
-                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}, \"lateral\": true}"));
-        assertTrue(type.get("lateral").asBoolean());
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}, "
+                + "\"unitCategory\": \"LATERAL_UNIT\"}"));
+        assertEquals("LATERAL_UNIT", type.get("unitCategory").asText());
         String hospital = createdBody(units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2026-04-01\"}"))
                 .get("id").asText();
         JsonNode committee = createdBody(units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医療安全委員会\"}}, \"unitType\": "
                 + "\"committee\", \"parentId\": \"" + hospital + "\", \"validFrom\": \"2026-04-01\"}"));
-        assertTrue(committee.get("lateral").asBoolean());
+        assertEquals("LATERAL_UNIT", committee.get("unitCategory").asText());
         createdBody(units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"労働組合\"}}, \"unitType\": \"committee\", "
                 + "\"validFrom\": \"2026-04-01\"}"));
         createdBody(units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, \"unitType\": \"department\", \"parentId\": \""
@@ -178,7 +179,8 @@ class OrgUnitsIT {
 
         assertEquals("org_unit.line_below_lateral", errorOf(409, units.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"分科会\"}}, "
                 + "\"parentId\": \"" + committee.get("id").asText() + "\", \"validFrom\": \"2026-04-01\"}")));
-        assertEquals("ref_item.lateral_in_use", errorOf(409, units.putWithVersion("/ref-items/" + type.get("id").asText(),
+        assertEquals("ref_item.unit_category_in_use",
+                errorOf(409, units.putWithVersion("/ref-items/" + type.get("id").asText(),
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}}")));
     }
 
@@ -612,7 +614,8 @@ class OrgUnitsIT {
         createdBody(matrixApi.postJson("/hierarchies", "{\"code\": \"matrix\", \"name\": \"Matrix\"}"));
         // The line is the company, so that the realm can store the period of service below.
         createdBody(matrixApi.postJson("/ref-items",
-                "{\"kind\": \"UNIT_TYPE\", \"code\": \"company\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"Company\"}}, \"legalEntity\": true}"));
+                "{\"kind\": \"UNIT_TYPE\", \"code\": \"company\", \"primaryLanguage\": \"en\", "
+                + "\"names\": {\"en\": {\"name\": \"Company\"}}, \"unitCategory\": \"LEGAL_ENTITY\"}"));
         String line = createdBody(matrixApi.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Line\"}}, \"unitType\": \"company\", \"validFrom\": \"2026-04-01\"}")).get("id").asText();
         String project = createdBody(matrixApi.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Project\"}}, \"validFrom\": \"2026-04-01\"}")).get("id").asText();
@@ -678,15 +681,17 @@ class OrgUnitsIT {
         TestRealm realm = TestRealm.newRealm("org-units-legal-entity");
         Api entityApi = realm.api;
         JsonNode company = createdBody(entityApi.postJson("/ref-items",
-                "{\"kind\": \"UNIT_TYPE\", \"code\": \"company\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社\"}}, \"legalEntity\": true}"));
-        assertTrue(company.get("legalEntity").asBoolean());
+                "{\"kind\": \"UNIT_TYPE\", \"code\": \"company\", \"primaryLanguage\": \"ja\", "
+                + "\"names\": {\"ja\": {\"name\": \"株式会社\"}}, \"unitCategory\": \"LEGAL_ENTITY\"}"));
+        assertEquals("LEGAL_ENTITY", company.get("unitCategory").asText());
         JsonNode department = createdBody(entityApi.postJson("/ref-items",
                 "{\"kind\": \"UNIT_TYPE\", \"code\": \"department\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"部\"}}}"));
-        assertFalse(department.has("legalEntity"));
+        assertEquals("ORDINARY_UNIT", department.get("unitCategory").asText());
         HttpResponse<String> wrongKind = entityApi.postJson("/ref-items",
-                "{\"kind\": \"GRADE\", \"code\": \"g1\", \"primaryLanguage\": \"en\", \"names\": {\"en\": {\"name\": \"G1\"}}, \"legalEntity\": true}");
+                "{\"kind\": \"GRADE\", \"code\": \"g1\", \"primaryLanguage\": \"en\", "
+                + "\"names\": {\"en\": {\"name\": \"G1\"}}, \"unitCategory\": \"LEGAL_ENTITY\"}");
         assertEquals(400, wrongKind.statusCode(), wrongKind.body());
-        assertEquals("ref_item.legal_entity_kind", Api.jsonBody(wrongKind).get("error").asText());
+        assertEquals("ref_item.unit_category_kind", Api.jsonBody(wrongKind).get("error").asText());
 
         String on = "\"validFrom\": \"2026-04-01\"}";
         String holding = createdBody(entityApi.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Holding\"}}, \"unitType\": \"company\", "
@@ -697,8 +702,9 @@ class OrgUnitsIT {
                 + "\"parentId\": \"" + holding + "\", " + on)).get("id").asText();
         createdBody(entityApi.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Untyped\"}}, " + on));
 
-        assertTrue(subsidiary.get("legalEntity").asBoolean());
-        assertFalse(Api.jsonBody(entityApi.sendGet("/org-units/" + sales + "?asOf=2026-04-01")).has("legalEntity"));
+        assertEquals("LEGAL_ENTITY", subsidiary.get("unitCategory").asText());
+        assertEquals("ORDINARY_UNIT", Api.jsonBody(
+                entityApi.sendGet("/org-units/" + sales + "?asOf=2026-04-01")).get("unitCategory").asText());
         JsonNode entities = Api.jsonBody(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2026-04-01"));
         assertEquals(List.of("Subsidiary", "Holding"), Api.namesOf(entities));
         assertEquals(holding, entities.get(0).get("parentId").asText());
@@ -718,9 +724,11 @@ class OrgUnitsIT {
         assertEquals(List.of("Sales Inc.", "Subsidiary", "Holding"),
                 namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2027-04-01")));
 
-        // A change that leaves the mark out takes it away.
+        // A change that leaves the category out gives ordinary units.
         String companyId = company.get("id").asText();
-        assertFalse(Api.jsonBody(entityApi.putWithVersion("/ref-items/" + companyId, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社\"}}}")).has("legalEntity"));
+        assertEquals("ORDINARY_UNIT", Api.jsonBody(entityApi.putWithVersion("/ref-items/" + companyId,
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"株式会社\"}}}"))
+                .get("unitCategory").asText());
         assertEquals(List.of(), namesOf(entityApi.sendGet("/org-units?unitCategory=LEGAL_ENTITY&asOf=2027-04-01")));
     }
 

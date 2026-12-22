@@ -311,9 +311,7 @@ class FixedValuesIT {
             cases.add(new Case(ofUnit, unitRead, field, other));
         }
         cases.add(new Case(ofUnit, unitRead, "validTo", "\"2025-05-01\""));
-        for (String field : List.of("legalEntity", "lateral", "rollup")) {
-            cases.add(new Case(ofUnit, unitRead, field, "true"));
-        }
+        cases.add(new Case(ofUnit, unitRead, "unitCategory", "\"LATERAL_UNIT\""));
         String ofPerson = "/people/" + stored.person();
         cases.add(new Case(ofPerson, readCopy(api, ofPerson), "id", other));
         for (String field : List.of("name", "nameSource", "phoneticName")) {
@@ -385,10 +383,9 @@ class FixedValuesIT {
         assertEquals(before, RealmExportIT.exportRealm(api));
 
         String ofUnit = stored.ofUnit();
-        // Each read is the body of a write. A flag that a read leaves out can be false.
+        // Each read is the body of a write.
         okBody(api.putJson(ofUnit,
-                readCopy(api, ofUnit + "?asOf=2022-01-01").put("legalEntity", false).put("lateral", false)
-                .put("rollup", false).toString()));
+                readCopy(api, ofUnit + "?asOf=2022-01-01").toString()));
         // A change inside the details keeps their end.
         okBody(api.putJson(ofUnit,
                 readCopy(api, ofUnit + "?asOf=2022-01-01").put("validFrom", "2023-04-01").toString()));

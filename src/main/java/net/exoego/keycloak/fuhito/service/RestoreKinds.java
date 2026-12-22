@@ -7,13 +7,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 
 import static net.exoego.keycloak.fuhito.service.RestoreRules.brokenRule;
 import static net.exoego.keycloak.fuhito.service.RestoreRules.checkRule;
@@ -35,13 +36,8 @@ final class RestoreKinds {
 
     // The mark that breaks each rule of the marks.
     private static final Map<String, String> MARKS = Map.of(
-            "ref_item.legal_entity_kind", "legalEntity",
-            "ref_item.acting_head_kind", "actingHead",
-            "ref_item.lateral_kind", "lateral",
-            "ref_item.rollup_kind", "rollup",
-            "ref_item.lateral_legal_entity", "lateral",
-            "ref_item.rollup_lateral", "rollup",
-            "ref_item.rollup_legal_entity", "rollup");
+            "ref_item.unit_category_kind", "unitCategory",
+            "ref_item.acting_head_kind", "actingHead");
 
     private final Map<RefItemId, String> kinds = new HashMap<>();
 
@@ -56,8 +52,8 @@ final class RestoreKinds {
      * @param document the export, whose values are checked, whose references name rows of the export, and whose IDs
      *        are unique
      * @throws FuhitoException when a kind of the export has the code of a fixed kind in any case, an item or a
-     *         definition has an unknown kind, an item has a mark that its kind cannot have or two marks that exclude
-     *         each other, a definition has a kind with a type other than {@code REF_ITEM} or none with it, or a field
+     *         definition has an unknown kind, an item has a mark that its kind cannot have, a unit type has no
+     *         category, a definition has a kind with a type other than {@code REF_ITEM} or none with it, or a field
      *         names an item of another kind. The error is {@code restore.bad_value} and names the list, the ID of the
      *         row, the field, and the error of the write in {@code rule}.
      */
@@ -74,10 +70,15 @@ final class RestoreKinds {
             checkRule("ref-items", item.id(), "kind",
                     () -> RefItemService.knownKind(RefKindCode.ofField("kind", item.kind()), known));
             try {
-                RefItemMarks.requireAllowed(RefKindCode.ofStored(item.kind()), AnyRefItemCode.ofStored(item.code()),
-                        new RefItemService.Marks(item.legalEntity(), item.actingHead(), item.lateral(), item.rollup()));
+                RefItemMarks.requireAllowed(RefKindCode.ofStored(item.kind()), new RefItemService.Marks(
+                        Checks.optionalEnum("unitCategory", UnitCategory.class, item.unitCategory(), null),
+                        item.actingHead()));
             } catch (FuhitoException e) {
                 throw brokenRule("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);
+            }
+            if (RefKind.UNIT_TYPE.name().equals(item.kind())) {
+                checkRule("ref-items", item.id(), "unitCategory",
+                        () -> Checks.requiredValue("unitCategory", item.unitCategory()));
             }
         }
         for (RealmExport.Definition definition : orEmpty(document.attributeDefinitions())) {

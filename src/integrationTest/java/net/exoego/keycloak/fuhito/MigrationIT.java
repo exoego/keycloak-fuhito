@@ -51,9 +51,12 @@ class MigrationIT {
                     .findCorrectDatabaseImplementation(new JdbcConnection(connection));
             runChangeSets(jar, database, FIRST_SCHEMA);
             statement.execute("""
-                    insert into fuhito_ref_item (id, realm_id, kind, code, name, names_i18n, attributes) values
-                    ('item-1', 'realm-1', 'JOB_TITLE', 'chief', '主任', '{"en":"Chief"}', '{}'),
-                    ('item-2', 'realm-1', 'UNIT_TYPE', 'ward', '病棟', '{}', '{}')""");
+                    insert into fuhito_ref_item (id, realm_id, kind, code, name, names_i18n, attributes, legal_entity,
+                    lateral_unit) values
+                    ('item-1', 'realm-1', 'JOB_TITLE', 'chief', '主任', '{"en":"Chief"}', '{}', false, false),
+                    ('item-2', 'realm-1', 'UNIT_TYPE', 'ward', '病棟', '{}', '{}', false, false),
+                    ('item-3', 'realm-1', 'UNIT_TYPE', 'company', '会社', '{}', '{}', true, false),
+                    ('item-4', 'realm-1', 'UNIT_TYPE', 'committee', '委員会', '{}', '{}', false, true)""");
             statement.execute("""
                     insert into fuhito_change_log (id, realm_id, sequence_number, recorded_at, resource_type,
                     resource_id, operation, resource_path, representation) values ('entry-1', 'realm-1', 1,
@@ -69,8 +72,10 @@ class MigrationIT {
             runChangeSets(jar, database, null);
 
             // The items stay. Nothing was released, so their names do not move to the rows of each language.
-            assertEquals(List.of("item-1 chief", "item-2 ward"), queryRows(statement,
-                    "select id, code from fuhito_ref_item order by id"));
+            // The marks of a unit type become its category.
+            assertEquals(List.of("item-1 chief null", "item-2 ward ORDINARY_UNIT", "item-3 company LEGAL_ENTITY",
+                    "item-4 committee LATERAL_UNIT"), queryRows(statement,
+                    "select id, code, unit_category from fuhito_ref_item order by id"));
             assertEquals(List.of("is_primary language name period_id"), queryRows(statement, """
                     select string_agg(column_name, ' ' order by column_name) from information_schema.columns
                     where table_name = 'fuhito_ref_item_name' and column_name in ('period_id', 'language',

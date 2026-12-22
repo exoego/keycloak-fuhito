@@ -98,7 +98,7 @@ class RestoreRulesTest {
                 null, null, "ja", Map.of(), idNamed("corp", RefItemId::new), null, null, 0, Map.of())), List.of(),
                 List.of(), null);
         RealmExport.Item corp = new RealmExport.Item(idNamed("corp", RefItemId::new), 1L, "UNIT_TYPE", "corp", 0,
-                Map.of(), true, true, false, false, false,
+                Map.of(), true, false, "LEGAL_ENTITY",
                 List.of(new RealmExport.ItemNames(idNamed("n-1", RefItemPeriodId::new), null, null, "ja", Map.of())));
         return new RealmExport(RealmExport.FORMAT, null, List.of(corp), null, null, List.of(employer), null,
                 periodsOfService, assignments, lines, null, null, null, null, null);
