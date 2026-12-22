@@ -104,9 +104,10 @@ public class ExternalIdsResource {
     @Operation(
             operationId = "lookUpExternalId",
             summary = "Finds the resource that an ID of a system names.",
-            description = "Every ID of every system counts, also the one of the system that made the resource. A "
-                    + "read stores nothing, so it checks no form. An ID with spaces around it, which no write stores, "
-                    + "finds nothing and fails with 404 and `external_id.unknown`.")
+            description = "Every ID of every system counts, also the one of the system that made the resource. The "
+                    + "system and the ID have the form that a write takes. Another form fails with 400, such as "
+                    + "`invalid.surrounding_space` for an ID with spaces around it. An ID in that form that names no "
+                    + "resource fails with 404 and `external_id.unknown`.")
     @APIResponse(responseCode = "200", description = "The ID with its resource.")
     @BadRequest
     @NotFound
