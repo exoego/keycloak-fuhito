@@ -40,12 +40,12 @@ final class AssignmentImport {
     private final ListIds ids;
     private final AssignmentService service;
     private final AttributeRules rules;
-    private final NewAssignments added;
+    private final AssignmentBatch batch;
     private final Map<AssignmentId, Optional<AssignmentView>> stored = new HashMap<>();
     private final Map<OrgUnitId, Boolean> units = new HashMap<>();
     private final List<Supplier<Write>> writes = new ArrayList<>();
     private final Map<AssignmentId, AssignmentView> views = new HashMap<>();
-    // The other assignments whose read each new assignment changed.
+    // The other assignments whose read each assignment of the batch changed.
     private final Map<AssignmentId, List<PropagatedChange>> propagated = new HashMap<>();
 
     AssignmentImport(PeopleImport document) {
@@ -53,7 +53,7 @@ final class AssignmentImport {
         this.ids = new ListIds(document.externalIds);
         this.service = document.people.assignmentService().rememberingReads();
         this.rules = service.attributeRules();
-        this.added = service.newAssignments(
+        this.batch = service.startBatch(
                 (source, value) -> ids.resourceOf(IdKind.ASSIGNMENT, source, value));
     }
 
@@ -80,10 +80,10 @@ final class AssignmentImport {
             }
             document.rowDone.run();
         }
-        added.insertNew();
+        batch.storePending();
         outcomes.values().forEach(outcome -> document.report.countRow(ASSIGNMENTS, outcome));
-        views.putAll(added.readViews());
-        propagated.putAll(added.changedBy());
+        views.putAll(batch.readViews());
+        propagated.putAll(batch.changedBy());
         writes.forEach(write -> document.report.addWrite(write.get()));
         document.rowDone.run();
     }
@@ -116,6 +116,8 @@ final class AssignmentImport {
             if (row.periodOfServiceId() != null) {
                 periodOfServiceIds.add(row.periodOfServiceId());
             }
+            named.get(i).stream().filter(found::containsKey).forEach(id -> periodOfServiceIds.add(
+                    found.get(id).rows().getFirst().row().periodOfServiceId()));
             if (named.get(i).stream().noneMatch(found::containsKey)) {
                 document.namedRecords(ids, null, IdKind.PERIOD_OF_SERVICE, row.source(),
                                 ExternalId.ofOptionalField("periodOfServiceExternalId",
@@ -127,11 +129,14 @@ final class AssignmentImport {
                         row.orgUnitExternalId())).forEach(orgUnitIds::add);
             }
         }
-        added.readAhead(periodOfServiceIds, orgUnitIds);
+        batch.readAhead(periodOfServiceIds, orgUnitIds);
     }
 
     private Optional<AssignmentView> findAssignment(AssignmentId id) {
-        return stored.computeIfAbsent(id, key -> Optional.ofNullable(service.findAll(List.of(key)).get(key)));
+        return stored.computeIfAbsent(id, key -> {
+            batch.storePending();
+            return Optional.ofNullable(service.findAll(List.of(key)).get(key));
+        });
     }
 
     private Outcome applyRow(ImportAssignmentRow row) {
@@ -157,7 +162,7 @@ final class AssignmentImport {
                     ExternalId.ofOptionalField("externalId", row.externalId()),
                     source);
             AssignmentId id = ids.createWithId(IdKind.ASSIGNMENT, source,
-                    ExternalId.ofOptionalField("externalId", row.externalId()), () -> added.addAssignment(values),
+                    ExternalId.ofOptionalField("externalId", row.externalId()), () -> batch.addAssignment(values),
                     Function.identity());
             writes.add(() -> new AssignmentWrite(true, "", views.get(id),
                     propagated.getOrDefault(id, List.of())));
@@ -171,6 +176,8 @@ final class AssignmentImport {
         }
         ImportMatch.checkFixed(row, id, "validFrom", before.period().from(), row.validFrom());
         boolean changed = false;
+        LocalDate storedEnd = before.period().to();
+        LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         LocalDate date = document.effectiveDate;
         boolean endsBefore = !before.period().endsAfter(date);
         if (!endsBefore) {
@@ -187,15 +194,20 @@ final class AssignmentImport {
                     throw FuhitoException.notFound("assignment.not_valid_on",
                             Map.of("id", id, "date", date.toString()));
                 }
-                recordWrite("/details", first, () -> service.changeDetails(id, wanted));
+                if (Objects.equals(validTo, storedEnd)) {
+                    batch.changeDetails(before.rows().stream().map(AssignmentView.Row::row).toList(), wanted);
+                    stored.remove(id);
+                    writes.add(() -> new AssignmentWrite(false, "/details", views.get(id),
+                            propagated.getOrDefault(id, List.of())));
+                } else {
+                    recordWrite("/details", first, () -> service.changeDetails(id, wanted));
+                }
                 changed = true;
             }
         }
-        LocalDate storedEnd = before.period().to();
-        LocalDate validTo = row.givenOr("validTo", row.validTo(), storedEnd);
         // With no end of its own, an assignment ends with its period of service.
-        if (validTo == null && !Objects.equals(storedEnd, document.people.periodsOfService()
-                .findById(first.periodOfServiceId()).orElseThrow().period().to())) {
+        if (validTo == null && !Objects.equals(storedEnd,
+                batch.periodOfService(first.periodOfServiceId()).orElseThrow().period().to())) {
             recordWrite("/end", first, () -> service.removeEnd(id));
             changed = true;
         } else if (validTo != null && !validTo.equals(storedEnd)) {
@@ -222,10 +234,10 @@ final class AssignmentImport {
     }
 
     private void recordWrite(String suffix, Assignment first, Supplier<AssignmentService.Written> write) {
-        added.insertNew();
+        batch.storePending();
         AssignmentService.Written after = write.get();
         stored.remove(first.assignmentId());
-        added.forgetStoredRows(first.periodOfServiceId());
+        batch.forgetStoredRows(first.periodOfServiceId());
         writes.add(() -> new AssignmentWrite(false, suffix, after.view(), after.propagated()));
         after.others().forEach(other -> writes.add(() -> other));
     }
@@ -252,7 +264,7 @@ final class AssignmentImport {
         }
         if (row.periodOfServiceId() != null) {
             PeriodOfServiceId id = row.periodOfServiceId();
-            if (added.periodOfService(id).isEmpty()) {
+            if (batch.periodOfService(id).isEmpty()) {
                 throw FuhitoException.invalidValue("import.id_unknown", Map.of("id", id));
             }
             return id;

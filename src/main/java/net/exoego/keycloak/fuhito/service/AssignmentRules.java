@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,39 @@ final class AssignmentRules {
                 values.displayOrder() == null ? 0 : values.displayOrder(),
                 attributeRules.checkAttributes(AttributeDefinition.Target.ASSIGNMENT, values.attributes()),
                 source, current == null ? 1 : current.version());
+    }
+
+    /**
+     * New details of an assignment from a date.
+     *
+     * @param claimant the row with the new details
+     * @param shortened the stored row that ends where the new one starts, or null when the new details correct the
+     *        stored row
+     */
+    record DetailChange(Assignment claimant, Assignment shortened) {
+    }
+
+    /**
+     * Checks new details of an assignment. It stores nothing, so a bad value fails before anything is written.
+     *
+     * @param rows every stored row of the assignment
+     * @param request the new details and their first date
+     * @return the rows to store
+     * @throws FuhitoException when the assignment does not hold on the date or a value is bad
+     */
+    DetailChange checkedDetails(List<Assignment> rows, AssignmentValues request) {
+        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
+        AssignmentId id = rows.getFirst().assignmentId();
+        Assignment current = rows.stream()
+                .filter(r -> r.period().containsDate(from))
+                .findFirst()
+                .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
+                        Map.of("id", id, "date", from.toString())));
+        boolean correction = current.period().from().equals(from);
+        List<ValidPeriod> parts = correction ? List.of(current.period()) : current.period().splitAt(from);
+        Assignment claimant = buildRow(correction ? current.rowId() : ExtensionId.randomId(AssignmentRowId::new), id,
+                current.periodOfServiceId(), current.orgUnitId(), parts.getLast(), request, current, current.source());
+        return new DetailChange(claimant, correction ? null : current.withPeriod(parts.getFirst()));
     }
 
     RefItemId usableItemId(RefItemCode<?> code, RefItemId currentId) {
