@@ -60,96 +60,105 @@ class ExternalIdServiceTest {
 
     @Test
     void aResourceGetsTheIdsOfMoreSystemsAndIsFoundByEach() {
-        ExternalIdService.Put payroll = service.putExternalId("ORG_UNIT", resourceNamed("ward"),
+        ExternalIdService.Put payroll = service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
                 sourceSystem("payroll"), externalId("P-9"));
-        service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("budget"), externalId("B-3"));
+        service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("budget"), externalId("B-3"));
 
         assertTrue(payroll.created());
         assertFalse(payroll.view().own());
         assertEquals(List.of("hr=W-1 own", "budget=B-3", "payroll=P-9"),
-                summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
+                summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("ward"))));
         assertEquals(WARD,
-                service.lookUpExternalId("ORG_UNIT", sourceSystem("payroll"), externalId("P-9")).resourceId());
-        assertTrue(service.lookUpExternalId("ORG_UNIT", sourceSystem("hr"), externalId("W-1")).own());
-        assertEquals(List.of(), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("clinic"))));
+                service.lookUpExternalId(ResourceKind.ORG_UNIT, sourceSystem("payroll"),
+                externalId("P-9")).resourceId());
+        assertTrue(service.lookUpExternalId(ResourceKind.ORG_UNIT, sourceSystem("hr"), externalId("W-1")).own());
+        assertEquals(List.of(), summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("clinic"))));
 
         // A second put for the same system replaces the ID, also the one of the system that made the resource.
-        ExternalIdService.Put replaced = service.putExternalId("ORG_UNIT", resourceNamed("ward"),
+        ExternalIdService.Put replaced = service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
                 sourceSystem("payroll"), externalId("P-10"));
         assertFalse(replaced.created());
         assertEquals(payroll.view().rowId(), replaced.view().rowId());
         assertEquals("external_id.unknown",
-                errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", sourceSystem("payroll"), externalId("P-9"))));
-        ExternalIdService.Put own = service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"),
-                externalId("W-2"));
+                errorCodeOf(() -> service.lookUpExternalId(ResourceKind.ORG_UNIT, sourceSystem("payroll"),
+                externalId("P-9"))));
+        ExternalIdService.Put own = service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
+                sourceSystem("hr"), externalId("W-2"));
         assertFalse(own.created());
         assertTrue(own.view().own());
-        assertFalse(service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"),
+        assertFalse(service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("hr"),
                 externalId("W-2")).created());
         assertEquals(sourceSystem("payroll"),
-                service.removeExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll")).source());
+                service.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
+                sourceSystem("payroll")).source());
         assertEquals(List.of("hr=W-2 own", "budget=B-3"),
-                summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
+                summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("ward"))));
     }
 
     @Test
     void theIdOfTheSystemThatMadeAResourceCanGoAndTheResourceKeepsTheSystem() {
-        service.removeExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"));
+        service.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("hr"));
 
-        assertEquals(List.of(), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
+        assertEquals(List.of(), summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("ward"))));
         assertEquals("external_id.unknown",
-                errorCodeOf(() -> service.lookUpExternalId("ORG_UNIT", sourceSystem("hr"), externalId("W-1"))));
+                errorCodeOf(() -> service.lookUpExternalId(ResourceKind.ORG_UNIT, sourceSystem("hr"),
+                externalId("W-1"))));
         assertEquals(Optional.of(new ExternalIdRow.Origin(sourceSystem("hr"))),
                 store.originOf(WARD));
         // Another resource may take the ID now.
         assertEquals(CLINIC,
-                service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("hr"),
+                service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"), sourceSystem("hr"),
                 externalId("W-1")).view().resourceId());
         // The ID of the system that made the resource is new again.
-        assertTrue(service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"),
+        assertTrue(service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("hr"),
                 externalId("W-2")).created());
     }
 
     @Test
     void oneIdNamesOneResource() {
-        service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
+        service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
 
         assertEquals("external_id.taken",
-                errorCodeOf(() -> service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("payroll"),
+                errorCodeOf(() -> service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"),
+                sourceSystem("payroll"),
                 externalId("P-9"))));
         assertEquals("external_id.taken",
-                errorCodeOf(() -> service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("hr"),
+                errorCodeOf(() -> service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"),
+                sourceSystem("hr"),
                 externalId("W-1"))));
         assertEquals("external_id.resource_unknown",
-                errorCodeOf(() -> service.putExternalId("ORG_UNIT", resourceNamed("nope"), sourceSystem("payroll"),
+                errorCodeOf(() -> service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("nope"),
+                sourceSystem("payroll"),
                 externalId("P-1"))));
         assertEquals("external_id.resource_unknown",
-                errorCodeOf(() -> service.putExternalId("PERSON", resourceNamed("ward"), sourceSystem("payroll"),
+                errorCodeOf(() -> service.putExternalId(ResourceKind.PERSON, resourceNamed("ward"),
+                sourceSystem("payroll"),
                 externalId("P-1"))));
         assertEquals("invalid.required",
-                errorCodeOf(() -> service.putExternalId("ORG_UNIT", resourceNamed("clinic"), null, externalId("P-1"))));
-        assertEquals("invalid.choice", errorCodeOf(() -> service.listOfResource("ROOM", resourceNamed("ward"))));
+                errorCodeOf(() -> service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"), null,
+                externalId("P-1"))));
         assertEquals("external_id.not_found",
-                errorCodeOf(() -> service.removeExternalId("ORG_UNIT", resourceNamed("clinic"),
+                errorCodeOf(() -> service.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"),
                 sourceSystem("payroll"))));
         // The same ID in another kind of resource is another ID.
         store.addResource(ResourceKind.PERSON, uuidOf("nurse"), null);
         assertEquals(idNamed("nurse", PersonId::new),
-                service.putExternalId("PERSON", resourceNamed("nurse"), sourceSystem("payroll"),
+                service.putExternalId(ResourceKind.PERSON, resourceNamed("nurse"), sourceSystem("payroll"),
                 externalId("P-9")).view().resourceId());
     }
 
     @Test
     void anIdMayHoldSpacesInside() {
         assertEquals(externalId("P 1"),
-                service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"),
+                service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"),
                 externalId("P 1")).view().externalId());
     }
 
     @Test
     void readsTheIdsOfManyResourcesAtOnce() {
-        service.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
-        service.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("payroll"), externalId("P-8"));
+        service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
+        service.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"), sourceSystem("payroll"),
+                externalId("P-8"));
 
         ExternalIdLists lists = service.readLists(List.of(WARD, CLINIC, idNamed("nope", OrgUnitId::new)));
 
@@ -170,7 +179,7 @@ class ExternalIdServiceTest {
     @Test
     void aCreateStoresItsIdAfterTheCheckAndOnlyThen() {
         store.addResource(ResourceKind.HIERARCHY, uuidOf("taken"), null);
-        service.putExternalId("HIERARCHY", resourceNamed("taken"), sourceSystem("hr"), externalId("H-1"));
+        service.putExternalId(ResourceKind.HIERARCHY, resourceNamed("taken"), sourceSystem("hr"), externalId("H-1"));
         List<String> created = new ArrayList<>();
 
         assertEquals("external_id.taken", errorCodeOf(() -> service.createWithId(IdKind.HIERARCHY, sourceSystem("hr"),
@@ -198,9 +207,7 @@ class ExternalIdServiceTest {
     void aReaderOfTheStructureReadsTheIdsOfTheStructure() {
         assertEquals(List.of(ResourceKind.ORG_UNIT, ResourceKind.REF_ITEM, ResourceKind.REF_KIND,
                 ResourceKind.HIERARCHY, ResourceKind.ATTRIBUTE_DEFINITION),
-                Arrays.stream(ResourceKind.values()).filter(kind -> ExternalIdService.isStructure(kind.name()))
-                        .toList());
-        assertEquals("invalid.choice", errorCodeOf(() -> ExternalIdService.isStructure("ROOM")));
+                Arrays.stream(ResourceKind.values()).filter(ExternalIdService::isStructure).toList());
     }
 
     @Test
@@ -208,9 +215,10 @@ class ExternalIdServiceTest {
         List<String> asked = new ArrayList<>();
         ExternalIdService checking = new ExternalIdService(store, source -> asked.add(source.value()));
 
-        checking.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"), externalId("P-9"));
-        checking.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"), externalId("W-2"));
-        checking.removeExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"));
+        checking.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"),
+                externalId("P-9"));
+        checking.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("hr"), externalId("W-2"));
+        checking.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"));
         checking.createWithId(IdKind.UNIT_ROLE, sourceSystem("sheet"), externalId("R-1"),
                 () -> idNamed("role", UnitRoleId::new), id -> id);
         checking.writeWithId(idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
@@ -229,16 +237,17 @@ class ExternalIdServiceTest {
         store.insertNew(new ExternalIdRow(externalIdRowId("row-r"),
                 idNamed("role", UnitRoleId::new), sourceSystem("sheet"), externalId("R-1"), 1));
 
-        assertFalse(checking.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"),
+        assertFalse(checking.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("hr"),
                 externalId("W-1")).created());
         checking.writeWithId(idNamed("role", UnitRoleId::new), sourceSystem("sheet"),
                 externalId("R-1"), () -> "role");
         checking.writeWithId(idNamed("role", UnitRoleId::new), null, null, () -> "role");
         checking.createWithId(IdKind.UNIT_ROLE, null, null, () -> idNamed("other", UnitRoleId::new), id -> id);
         assertEquals(Optional.of(WARD), checking.resourceOf(IdKind.ORG_UNIT, sourceSystem("hr"), externalId("W-1")));
-        assertEquals(WARD, checking.lookUpExternalId("ORG_UNIT", sourceSystem("hr"), externalId("W-1")).resourceId());
+        assertEquals(WARD,
+                checking.lookUpExternalId(ResourceKind.ORG_UNIT, sourceSystem("hr"), externalId("W-1")).resourceId());
         assertEquals("external_id.not_found",
-                errorCodeOf(() -> checking.removeExternalId("ORG_UNIT", resourceNamed("ward"),
+                errorCodeOf(() -> checking.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
                 sourceSystem("payroll"))));
 
         assertEquals(List.of(), asked);
@@ -251,14 +260,15 @@ class ExternalIdServiceTest {
         });
 
         assertEquals("payroll", assertThrows(IllegalStateException.class,
-                () -> checking.putExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("payroll"),
+                () -> checking.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"), sourceSystem("payroll"),
                 externalId("P-9"))).getMessage());
         // The caller learns that it may not write before it learns that the ID names another resource.
         assertEquals("hr", assertThrows(IllegalStateException.class,
-                () -> checking.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("hr"),
+                () -> checking.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"), sourceSystem("hr"),
                 externalId("W-1"))).getMessage());
         assertEquals("hr", assertThrows(IllegalStateException.class,
-                () -> checking.removeExternalId("ORG_UNIT", resourceNamed("ward"), sourceSystem("hr"))).getMessage());
+                () -> checking.removeExternalId(ResourceKind.ORG_UNIT, resourceNamed("ward"),
+                sourceSystem("hr"))).getMessage());
         List<String> created = new ArrayList<>();
         assertEquals("sheet", assertThrows(IllegalStateException.class,
                 () -> checking.createWithId(IdKind.UNIT_ROLE, sourceSystem("sheet"), externalId("R-1"), () -> {
@@ -267,8 +277,9 @@ class ExternalIdServiceTest {
                 }, id -> id)).getMessage());
 
         assertEquals(List.of(), created);
-        assertEquals(List.of("hr=W-1 own"), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("ward"))));
-        assertEquals(List.of(), summaryOf(service.listOfResource("ORG_UNIT", resourceNamed("clinic"))));
+        assertEquals(List.of("hr=W-1 own"),
+                summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("ward"))));
+        assertEquals(List.of(), summaryOf(service.listOfResource(ResourceKind.ORG_UNIT, resourceNamed("clinic"))));
     }
 
     @Test
@@ -283,10 +294,11 @@ class ExternalIdServiceTest {
 
         assertEquals("left externalId",
                 MaskedOnly.refusedField(
-                        () -> guarding.putExternalId("PERIOD_OF_SERVICE", resourceNamed("old"), sourceSystem("hr"),
+                        () -> guarding.putExternalId(ResourceKind.PERIOD_OF_SERVICE, resourceNamed("old"),
+                        sourceSystem("hr"),
                         externalId("E-1"))));
         assertEquals("left externalId",
-                MaskedOnly.refusedField(() -> guarding.putExternalId("PERSON", resourceNamed("left"),
+                MaskedOnly.refusedField(() -> guarding.putExternalId(ResourceKind.PERSON, resourceNamed("left"),
                 sourceSystem("hr"), externalId("P-1"))));
         assertEquals("left externalId",
                 MaskedOnly.refusedField(() -> guarding.createWithId(IdKind.PERIOD_OF_SERVICE, sourceSystem("hr"),
@@ -295,7 +307,7 @@ class ExternalIdServiceTest {
         // A record that is created with no ID passes, and so does a record of another person.
         PeriodOfServiceId fresh = idNamed("new", PeriodOfServiceId::new);
         assertEquals(fresh, guarding.createWithId(IdKind.PERIOD_OF_SERVICE, null, null, () -> fresh, id -> id));
-        assertTrue(guarding.putExternalId("PERIOD_OF_SERVICE", resourceNamed("current"), sourceSystem("hr"),
+        assertTrue(guarding.putExternalId(ResourceKind.PERIOD_OF_SERVICE, resourceNamed("current"), sourceSystem("hr"),
                 externalId("E-3")).created());
         assertEquals(List.of(),
                 store.ofResource(idNamed("old", PeriodOfServiceId::new)));
@@ -310,14 +322,14 @@ class ExternalIdServiceTest {
                 (source, externalId) -> externalId.value().equals("P-1"), ErasedUsers.NONE));
 
         assertEquals("external_id.removed",
-                errorCodeOf(() -> guarding.putExternalId("PERSON", resourceNamed("back"), sourceSystem("hr"),
+                errorCodeOf(() -> guarding.putExternalId(ResourceKind.PERSON, resourceNamed("back"), sourceSystem("hr"),
                 externalId("P-1"))));
 
-        assertTrue(guarding.putExternalId("ORG_UNIT", resourceNamed("clinic"), sourceSystem("hr"),
+        assertTrue(guarding.putExternalId(ResourceKind.ORG_UNIT, resourceNamed("clinic"), sourceSystem("hr"),
                 externalId("P-1")).created());
-        assertTrue(guarding.putExternalId("PERSON", resourceNamed("back"), sourceSystem("hr"),
+        assertTrue(guarding.putExternalId(ResourceKind.PERSON, resourceNamed("back"), sourceSystem("hr"),
                 externalId("P-2")).created());
-        assertEquals(List.of("hr=P-2"), summaryOf(guarding.listOfResource("PERSON", resourceNamed("back"))));
+        assertEquals(List.of("hr=P-2"), summaryOf(guarding.listOfResource(ResourceKind.PERSON, resourceNamed("back"))));
     }
 
 }

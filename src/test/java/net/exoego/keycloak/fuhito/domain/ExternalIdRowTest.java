@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ExternalIdRowTest {
 
@@ -34,5 +35,15 @@ class ExternalIdRowTest {
         assertEquals(List.of("budget", "hr", "payroll", "time"),
                 sourcesOf(ExternalIdRow.originFirst(ids, new SourceSystem("ledger"))));
         assertEquals(List.of(), ExternalIdRow.originFirst(List.of(), new SourceSystem("hr")));
+    }
+
+    @Test
+    void aRequestNamesAKindOfResourceByItsName() {
+        assertEquals(ExternalIdRow.ResourceKind.ORG_UNIT,
+                ExternalIdRow.ResourceKind.ofField("resourceType", "ORG_UNIT"));
+        assertEquals("invalid.choice", assertThrows(FuhitoException.class,
+                () -> ExternalIdRow.ResourceKind.ofField("resourceType", "ROOM")).errorCode());
+        assertEquals("invalid.required", assertThrows(FuhitoException.class,
+                () -> ExternalIdRow.ResourceKind.ofField("resourceType", null)).errorCode());
     }
 }

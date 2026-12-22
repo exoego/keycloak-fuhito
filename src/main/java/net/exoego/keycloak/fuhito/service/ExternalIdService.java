@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow.ResourceKind;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -84,15 +85,15 @@ public class ExternalIdService {
     /**
      * Stores the ID of one system for a resource, or replaces the one it has.
      *
-     * @param kind the kind of resource as text
+     * @param kind the kind of resource
      * @param resourceId the ID of the resource, which knows its kind
      * @param source the name of the system
      * @param externalId the ID in that system
      * @return the stored ID, and whether it is new
      * @throws FuhitoException when a value is bad, the resource does not exist, or the ID names another resource
      */
-    public Put putExternalId(String kind, AnyResourceId resourceId, SourceSystem source, ExternalId externalId) {
-        return putOfKind(IdKind.ofResourceKind(parseKind(kind)), resourceId, source, externalId);
+    public Put putExternalId(ResourceKind kind, AnyResourceId resourceId, SourceSystem source, ExternalId externalId) {
+        return putOfKind(IdKind.ofResourceKind(kind), resourceId, source, externalId);
     }
 
     private <T extends ResourceId<T>> Put putOfKind(IdKind<T> kind, AnyResourceId resourceId, SourceSystem source,
@@ -156,14 +157,14 @@ public class ExternalIdService {
     /**
      * Removes the ID of one system from a resource. The resource keeps the name of the system that made it.
      *
-     * @param kind the kind of resource as text
+     * @param kind the kind of resource
      * @param resourceId the ID of the resource, which knows its kind
      * @param source the name of the system
      * @return the removed ID
      * @throws FuhitoException when the resource has no ID of that system
      */
-    public View removeExternalId(String kind, AnyResourceId resourceId, SourceSystem source) {
-        ResourceId<?> id = IdKind.ofResourceKind(parseKind(kind))
+    public View removeExternalId(ResourceKind kind, AnyResourceId resourceId, SourceSystem source) {
+        ResourceId<?> id = IdKind.ofResourceKind(kind)
                 .idOf(Checks.requiredValue("resourceId", resourceId).value());
         SourceSystem system = Checks.requiredValue("source", source);
         ExternalIdRow row = store.ofResource(id).stream()
@@ -179,13 +180,13 @@ public class ExternalIdService {
     /**
      * Lists every ID of a resource. The ID of the system that made it comes first, then the others by system.
      *
-     * @param kind the kind of resource as text
+     * @param kind the kind of resource
      * @param resourceId the ID of the resource
      * @return the IDs
      * @throws FuhitoException when the resource does not exist
      */
-    public List<View> listOfResource(String kind, AnyResourceId resourceId) {
-        return listOfResource(IdKind.ofResourceKind(parseKind(kind))
+    public List<View> listOfResource(ResourceKind kind, AnyResourceId resourceId) {
+        return listOfResource(IdKind.ofResourceKind(kind)
                 .idOf(Checks.requiredValue("resourceId", resourceId).value()));
     }
 
@@ -207,17 +208,16 @@ public class ExternalIdService {
     /**
      * Finds the resource that an ID of a system names.
      *
-     * @param kind the kind of resource as text
+     * @param kind the kind of resource
      * @param source the name of the system
      * @param externalId the ID in that system
      * @return the ID with its resource
      * @throws FuhitoException when no resource has the ID
      */
-    public View lookUpExternalId(String kind, SourceSystem source, ExternalId externalId) {
-        ExternalIdRow.ResourceKind of = parseKind(kind);
+    public View lookUpExternalId(ResourceKind kind, SourceSystem source, ExternalId externalId) {
         SourceSystem system = Checks.requiredValue("source", source);
         ExternalId value = Checks.requiredValue("externalId", externalId);
-        ExternalIdRow row = store.findByExternalId(of, system, value).orElseThrow(() -> FuhitoException.notFound(
+        ExternalIdRow row = store.findByExternalId(kind, system, value).orElseThrow(() -> FuhitoException.notFound(
                 "external_id.unknown", Map.of("source", system, "externalId", value)));
         return toView(row, store.originOf(row.resourceId()).orElseThrow());
     }
@@ -319,12 +319,11 @@ public class ExternalIdService {
     /**
      * Tells whether the IDs of a kind name parts of the org structure, which a reader of the structure may read.
      *
-     * @param kind the kind of resource as text
+     * @param kind the kind of resource
      * @return true for org units, reference items and their kinds, hierarchies, and attribute definitions
-     * @throws FuhitoException when the kind is unknown
      */
-    public static boolean isStructure(String kind) {
-        return switch (parseKind(kind)) {
+    public static boolean isStructure(ResourceKind kind) {
+        return switch (kind) {
             case ORG_UNIT, REF_ITEM, REF_KIND, HIERARCHY, ATTRIBUTE_DEFINITION -> true;
             case PERSON, PERIOD_OF_SERVICE, ASSIGNMENT, QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER -> false;
         };
@@ -333,11 +332,6 @@ public class ExternalIdService {
     private ExternalIdRow.Origin originOf(ResourceId<?> resourceId) {
         return store.originOf(resourceId).orElseThrow(() -> FuhitoException.notFound("external_id.resource_unknown",
                 Map.of("resourceType", resourceId.resourceKind().name(), "resourceId", resourceId)));
-    }
-
-    private static ExternalIdRow.ResourceKind parseKind(String kind) {
-        return Checks.optionalEnum("resourceType", ExternalIdRow.ResourceKind.class,
-                Checks.requiredValue("resourceType", kind), null);
     }
 
     private static View toView(ExternalIdRow row, ExternalIdRow.Origin origin) {

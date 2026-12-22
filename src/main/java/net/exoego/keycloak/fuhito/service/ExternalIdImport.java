@@ -9,6 +9,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
+import net.exoego.keycloak.fuhito.domain.ExternalIdRow.ResourceKind;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -59,7 +60,8 @@ final class ExternalIdImport {
             throw FuhitoException.invalidValue("import.duplicate_row",
                     Map.of("externalId", Objects.requireNonNullElse(value, resourceId)));
         }
-        Optional<ExternalIdService.View> stored = externalIds.listOfResource(kind, resourceId).stream()
+        ResourceKind resourceKind = ResourceKind.ofField("resourceType", kind);
+        Optional<ExternalIdService.View> stored = externalIds.listOfResource(resourceKind, resourceId).stream()
                 .filter(view -> view.source().equals(source))
                 .findFirst();
         if (!row.givesKey("externalId", value)) {
@@ -69,14 +71,14 @@ final class ExternalIdImport {
             if (stored.isEmpty()) {
                 return Outcome.UNCHANGED;
             }
-            ExternalIdService.View removed = externalIds.removeExternalId(kind, resourceId, source);
+            ExternalIdService.View removed = externalIds.removeExternalId(resourceKind, resourceId, source);
             report.addWrite(ExternalIdsWrite.ofWritten(removed, externalIds, refKinds));
             return Outcome.CHANGED;
         }
         if (stored.isPresent() && stored.get().externalId().value().equals(value)) {
             return Outcome.UNCHANGED;
         }
-        ExternalIdService.Put put = externalIds.putExternalId(kind, resourceId, source,
+        ExternalIdService.Put put = externalIds.putExternalId(resourceKind, resourceId, source,
                 ExternalId.ofField("externalId", value));
         report.addWrite(ExternalIdsWrite.ofWritten(put.view(), externalIds, refKinds));
         return put.created() ? Outcome.CREATED : Outcome.CHANGED;

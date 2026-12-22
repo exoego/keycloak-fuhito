@@ -54,7 +54,19 @@ public record ExternalIdRow(ExternalIdRowId id, ResourceId<?> resourceId, Source
         /** A hierarchy. */
         HIERARCHY,
         /** The definition of a free attribute. */
-        ATTRIBUTE_DEFINITION
+        ATTRIBUTE_DEFINITION;
+
+        /**
+         * Reads the kind of resource of a request.
+         *
+         * @param field the name of the field
+         * @param text the name of the kind
+         * @return the kind
+         * @throws FuhitoException when the text is missing or names no kind
+         */
+        public static ResourceKind ofField(String field, String text) {
+            return Checks.optionalEnum(field, ResourceKind.class, Checks.requiredValue(field, text), null);
+        }
     }
 
     /**
