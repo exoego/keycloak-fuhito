@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -150,19 +151,21 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
         }
         boolean ordinary = categories.kept().contains(UnitCategory.ORDINARY);
         String marks = Arrays.stream(UnitCategory.values())
-                .filter(category -> categories.kept().contains(category) != ordinary)
-                .map(category -> "g." + markOf(category) + " = true")
+                .flatMap(category -> markOf(category)
+                        .filter(mark -> categories.kept().contains(category) != ordinary)
+                        .stream())
+                .map(mark -> "g." + mark + " = true")
                 .collect(Collectors.joining(" or "));
         return marks.isEmpty() ? "" : (ordinary ? " and not" : " and")
                 + " exists (select 1 from RefItemEntity g where g.id = v.unitTypeId and (" + marks + "))";
     }
 
-    private static String markOf(UnitCategory category) {
+    private static Optional<String> markOf(UnitCategory category) {
         return switch (category) {
-            case ORDINARY -> throw new IllegalArgumentException("An ordinary unit has no mark");
-            case LEGAL_ENTITY -> "legalEntity";
-            case LATERAL -> "lateralUnit";
-            case ROLLUP -> "rollupUnit";
+            case ORDINARY -> Optional.empty();
+            case LEGAL_ENTITY -> Optional.of("legalEntity");
+            case LATERAL -> Optional.of("lateralUnit");
+            case ROLLUP -> Optional.of("rollupUnit");
         };
     }
 
