@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
+import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.jpa.RoleComposites;
 import org.jboss.logging.Logger;
 import org.keycloak.Config;
@@ -110,7 +111,7 @@ public final class FuhitoRoles {
         Map<String, List<String>> contained = ROLES.stream()
                 .collect(Collectors.toMap(Definition::name, Definition::contains));
         RoleComposites.findOtherPairs(em, contained, OF_ADMINS, AdminRoles.REALM_ADMIN,
-                        master == null ? "" : master.getId(), AdminRoles.ADMIN)
+                        master == null ? null : new RealmId(master.getId()), AdminRoles.ADMIN)
                 .forEach(pair -> LOG.warnf("In the realm with the ID %s, the role %s contains the role %s. The "
                         + "extension did not set that. Each holder of %s gets what %s gives.", pair.realmId(),
                         pair.parent(), pair.child(), pair.parent(), pair.child()));
