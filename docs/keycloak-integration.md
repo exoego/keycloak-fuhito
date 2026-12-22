@@ -92,9 +92,12 @@ Each entry has these fields. A field with no value is left out.
 | `orgUnitPath` | The units from the root down to the org unit, each with `id` and `name` |
 | `jobTitle`, `occupation`, `kind` | The codes of the reference items |
 | `effectiveWorkLocation`, `effectiveCostCenter` | The codes of the work location and the cost center that apply today. They are the ones of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy |
+| `organization` | The alias of the Keycloak organization that the org unit belongs to today. It is the one that the unit links, else the one that the nearest unit above in the default hierarchy links. Left out when no such unit links one, or when the realm has Organizations turned off |
 | `head`, `primary` | The flags of the assignment |
 | `staffNumber` | The staff number of the period of service. Only with the setting "Add staff number" |
 | `status` | The employment status today. Only with the setting "Add employment status" |
+
+The alias in `organization` is the key that Keycloak gives an organization in its own claim `organization`. That claim tells the organization that the user logged in to. So an application can keep only the assignments of that organization, from the token alone. Keycloak never changes the alias of an organization.
 
 The names of units are in the language of the user. That is the language that the user picked, else the default language of the realm. A realm with no languages turned on gives English. A unit with no name in that language gives its primary name.
 

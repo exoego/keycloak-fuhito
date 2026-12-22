@@ -6,9 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
+import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
@@ -122,7 +126,8 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
     @Override
     public String getHelpText() {
         return "Adds the org unit assignments of the user that hold today, with job title, occupation, the work"
-                + " location and the cost center that apply, and the path of each org unit.";
+                + " location and the cost center that apply, the path of each org unit, and the Keycloak organization"
+                + " that it belongs to.";
     }
 
     @Override
@@ -207,9 +212,26 @@ public class AssignmentsProtocolMapper extends AbstractOIDCProtocolMapper
         MembershipService membership = new MembershipService(new JpaAssignmentStore(em, realmId),
                 new JpaPeriodOfServiceStore(em, realmId), orgUnits, new JpaRefItemStore(em, realmId), userId -> true,
                 new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()));
+        // The provider of organizations reads the realm from the context, and a session of its own starts with none.
+        own.getContext().setRealm(own.realms().getRealm(realmId.value()));
+        var organizations = new KeycloakOrganizations(own);
         return membership.assignmentsOf(new UserId(userSession.getUser().getId()), null, true).stream()
-                .map(member -> claimEntry(member, language, staffNumber, status))
+                .map(member -> {
+                    Map<String, Object> entry = claimEntry(member, language, staffNumber, status);
+                    organizationOf(member).flatMap(organizations::aliasOf)
+                            .ifPresent(alias -> entry.put("organization", alias));
+                    return entry;
+                })
                 .toList();
+    }
+
+    // The organization that the org unit links, else the one that the nearest unit above in the default hierarchy
+    // links. A rollup unit has no path there.
+    private static Optional<OrganizationId> organizationOf(Member member) {
+        return Stream.concat(Stream.of(member.orgUnit()), member.orgUnitPath().reversed().stream())
+                .map(state -> state.unit().keycloakOrganizationId())
+                .filter(Objects::nonNull)
+                .findFirst();
     }
 
     private static Map<String, Object> claimEntry(Member member, Locale language, boolean staffNumber,
