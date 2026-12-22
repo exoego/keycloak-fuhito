@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -553,7 +554,7 @@ public class OrgUnitsResource {
     static List<OrgUnitRepresentation> toRepresentations(List<OrgUnitState> states, RequestContext context,
             ExternalIdService externalIds, StructureLimit limit) {
         ExternalIdLists ids = externalIds.readLists(states.stream().map(state -> state.unit().id()).toList());
-        String language = context.nameLanguage();
+        Locale language = context.nameLanguage();
         return states.stream().map(limit::withinLimit).map(state -> OrgUnitRepresentation.ofState(state, ids, language))
                 .toList();
     }

@@ -36,6 +36,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The roles over org units of one realm.
@@ -101,7 +102,7 @@ public class UnitRolesResource {
             Cursor.requireAlone(after, first);
             UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(
                     CodeKind.UNIT_ROLE.ofOptionalField("role", role), orgUnitId, asOf);
-            String language = context.nameLanguage();
+            Locale language = context.nameLanguage();
             return Pages.ofEntries(context, service.listUnitRoles(search, Page.ofRequest(first, max), after).stream()
                             .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
                     Page.ofRequest(first, max).max(),

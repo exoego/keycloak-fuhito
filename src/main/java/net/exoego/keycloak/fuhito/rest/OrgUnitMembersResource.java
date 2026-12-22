@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -113,7 +114,7 @@ public class OrgUnitMembersResource {
                     HierarchyCode.ofOptionalField("hierarchy", hierarchy), after,
                     seconded, CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter));
-            String language = context.nameLanguage();
+            Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
                     Page.ofRequest(first, max).max(),

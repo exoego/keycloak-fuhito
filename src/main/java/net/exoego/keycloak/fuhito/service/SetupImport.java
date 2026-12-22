@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -107,10 +109,11 @@ final class SetupImport {
         Optional<RefKindId> stored = match.findStored(source, row.id(),
                 ExternalId.ofOptionalField("externalId", row.externalId()), id -> kinds.codeOf(id).isPresent());
         if (stored.isEmpty()) {
-            Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
+            Map<Locale, RefKindName> names = Merged.mergeNames(row, row.names(), null, Merged.KIND_NAMES);
             report.addWrite(new RefKindWrite(true,
                     match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
-                    () -> kinds.createKind(RefKindCode.ofField("code", row.code()), row.primaryLanguage(), names),
+                    () -> kinds.createKind(RefKindCode.ofField("code", row.code()),
+                            LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()), names),
                     view -> view.id())));
             return Outcome.CREATED;
         }
@@ -119,8 +122,9 @@ final class SetupImport {
         RefKindCode code = ImportMatch.checkFixed(row, id, "code", kinds.codeOf(stored.get()).orElseThrow(),
                 RefKindCode.ofOptionalField("code", row.code()));
         Localized<RefKindName> before = kinds.getKind(code).names();
-        String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(), before.primaryLanguage());
-        Map<String, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
+        Locale primaryLanguage = row.givenOr("primaryLanguage",
+                LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()), before.primaryLanguage());
+        Map<Locale, RefKindName> names = Merged.mergeNames(row, row.names(), before.byLanguage(), Merged.KIND_NAMES);
         if (RefKindName.checkedNames(primaryLanguage, names).equals(before)) {
             return Outcome.UNCHANGED;
         }
@@ -211,11 +215,12 @@ final class SetupImport {
         if (stored.isEmpty()) {
             RefItemService.Marks marks = new RefItemService.Marks(row.legalEntity(), row.actingHead(), row.lateral(),
                     row.rollup());
-            Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
+            Map<Locale, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()),
                     AnyRefItemCode.ofOptionalField("code", row.code()),
-                    row.primaryLanguage(), names, row.displayOrder(), Merged.mergeAttributes(row, row.attributes(),
+                    LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()), names, row.displayOrder(),
+                    Merged.mergeAttributes(row, row.attributes(),
                     null, rules, Target.REF_ITEM), marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
                     created -> created.id());
             report.addWrite(new RefItemWrite(true, item));
@@ -227,9 +232,10 @@ final class SetupImport {
                 RefKindCode.ofOptionalField("kind", row.kind()));
         ImportMatch.checkFixed(row, before.id(), "code", before.code(),
                 AnyRefItemCode.ofOptionalField("code", row.code()));
-        String primaryLanguage = row.givenOr("primaryLanguage", row.primaryLanguage(),
+        Locale primaryLanguage = row.givenOr("primaryLanguage",
+                LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()),
                 before.names().primaryLanguage());
-        Map<String, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),
+        Map<Locale, RefItemName> names = Merged.mergeNames(row, row.names(), before.names().byLanguage(),
                 Merged.ITEM_NAMES);
         Integer displayOrder = row.givenOr("displayOrder", row.displayOrder(), before.displayOrder());
         Map<String, Object> attributes = Merged.mergeAttributes(row, row.attributes(), before.attributes(), rules,

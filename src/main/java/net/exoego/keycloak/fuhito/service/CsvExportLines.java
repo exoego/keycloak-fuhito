@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -38,7 +39,7 @@ final class CsvExportLines {
      * @throws FuhitoException when another write gave the unit a name in a new language after the header was written,
      *         as the row would leave that name out
      */
-    static void requireInHeader(OrgUnitId unitId, Localized<?> names, Set<String> languages) {
+    static void requireInHeader(OrgUnitId unitId, Localized<?> names, Set<Locale> languages) {
         names.byLanguage().keySet().stream()
                 .filter(language -> !language.equals(names.primaryLanguage()) && !languages.contains(language))
                 .findFirst()
@@ -65,14 +66,14 @@ final class CsvExportLines {
     }
 
     // The columns with no language have the primary names. The other languages have columns of their own.
-    static void addOtherLanguages(Localized<?> names, Set<String> languages) {
+    static void addOtherLanguages(Localized<?> names, Set<Locale> languages) {
         names.byLanguage().keySet().stream()
                 .filter(language -> !language.equals(names.primaryLanguage()))
                 .forEach(languages::add);
     }
 
     // A file leaves the columns of a language empty for a resource whose primary language it is.
-    static <T> T otherLanguage(Localized<T> names, String language) {
+    static <T> T otherLanguage(Localized<T> names, Locale language) {
         return language.equals(names.primaryLanguage()) ? null : names.byLanguage().get(language);
     }
 

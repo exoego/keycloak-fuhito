@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.domain;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -67,6 +68,7 @@ public class FuhitoException extends RuntimeException {
             case HierarchyCode code -> code.value();
             case RefKindCode code -> code.value();
             case AnyRefItemCode code -> code.value();
+            case Locale language -> language.toLanguageTag();
             default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
         }));
         return Map.copyOf(texts);

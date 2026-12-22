@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -103,7 +104,8 @@ final class PersonImport {
                 throw FuhitoException.dataConflict("import.user_taken",
                         Map.of("userId", userId, "personId", ofUser.get().id()));
             }
-            PersonValues values = new PersonValues(userId, row.primaryLanguage(),
+            PersonValues values = new PersonValues(userId,
+                    LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()),
                     Merged.mergeNames(row, row.names(), null, Merged.PERSON_NAMES),
                     Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERSON),
                     ExternalId.ofOptionalField("externalId", row.externalId()),
@@ -120,7 +122,8 @@ final class PersonImport {
         UserId linked = keepsUser ? person.userId() : userId;
         Localized<PersonName> names = person.names();
         PersonValues wanted = new PersonValues(linked,
-                row.givenOr("primaryLanguage", row.primaryLanguage(), names == null ? null : names.primaryLanguage()),
+                row.givenOr("primaryLanguage", LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()),
+                        names == null ? null : names.primaryLanguage()),
                 Merged.mergeNames(row, row.names(), names == null ? Map.of() : names.byLanguage(), Merged.PERSON_NAMES),
                 Merged.mergeAttributes(row, row.attributes(), person.attributes(), rules, Target.PERSON),
                 ExternalId.ofOptionalField("externalId", row.externalId()), source);

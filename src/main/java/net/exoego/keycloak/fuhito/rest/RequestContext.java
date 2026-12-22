@@ -128,12 +128,12 @@ public interface RequestContext {
 
     /**
      * Returns the language that the caller reads names in. It is the tag of {@code Accept-Language} with the highest
-     * {@code q}, as the header writes it. A tag with {@code q=0} is never the language.
+     * {@code q}. A tag with {@code q=0} is never the language.
      *
-     * @return the language tag, or null when the request names no language with a weight above 0. The caller then
-     *         reads the primary names.
+     * @return the language, or null when the request names no language with a weight above 0. The caller then reads
+     *         the primary names.
      */
-    String nameLanguage();
+    Locale nameLanguage();
 
     /**
      * Returns the parts of the path of the request after {@code fuhito}, decoded. The first part names a kind of

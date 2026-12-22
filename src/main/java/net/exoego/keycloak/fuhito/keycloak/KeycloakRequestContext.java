@@ -290,8 +290,9 @@ final class KeycloakRequestContext implements RequestContext {
     }
 
     @Override
-    public String nameLanguage() {
-        return languageOf(session).tag();
+    public Locale nameLanguage() {
+        String tag = languageOf(session).tag();
+        return tag == null ? null : Locale.forLanguageTag(tag);
     }
 
     static Locale localeOf(KeycloakSession session) {

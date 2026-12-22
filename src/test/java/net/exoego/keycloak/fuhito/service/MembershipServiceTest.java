@@ -103,8 +103,9 @@ class MembershipServiceTest {
     }
 
     private OrgUnitId createUnit(String name, String unitType, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), TestCodes.unitTypeCode(unitType),
-                parentId, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name),
+                TestCodes.unitTypeCode(unitType), parentId, LocalDate.parse("2026-04-01"), null, null, null,
+                null)).unit().id();
     }
 
     private PeriodOfServiceId employUser(String userId, String staffNumber, String employmentType, String grade) {
@@ -229,10 +230,10 @@ class MembershipServiceTest {
         assertEquals(List.of("doctor"), userIds(service.listMembers(committee, secondedQuery(true, false))));
 
         // The branch is a company of its own for one year. The unit type of the date decides.
-        orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, "ja",
+        orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, TestIds.languageOf("ja"),
                 jaNames("A Branch"), TestCodes.unitTypeCode("company"),
                 null, null));
-        orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2028-04-01"), null, "ja",
+        orgUnits.changeDetails(branchA, new OrgUnitChange(LocalDate.parse("2028-04-01"), null, TestIds.languageOf("ja"),
                 jaNames("A Branch"), TestCodes.unitTypeCode("branch"),
                 null, null));
         assertEquals(List.of(false, true, false), Stream.of("2027-03-31", "2027-04-01", "2028-04-01")
@@ -566,7 +567,7 @@ class MembershipServiceTest {
         OrgUnitId sales = placedUnit("Sales", company, null, "cc-sales");
         OrgUnitId branch = placedUnit("Branch", sales, "nagoya", null);
         OrgUnitId team = placedUnit("Team", sales, null, null);
-        orgUnits.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, "ja",
+        orgUnits.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"),
                 jaNames("Company"), null,
                 TestCodes.workLocationCode("osaka"), TestCodes.costCenterCode("cc-hq"), null, null));
         PeriodOfServiceId idlePeriodOfService = employUser("idle", null, null, null);
@@ -654,7 +655,7 @@ class MembershipServiceTest {
     }
 
     private OrgUnitId placedUnit(String name, OrgUnitId parentId, String workLocation, String costCenter) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null,
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null,
                 TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter), parentId,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
     }

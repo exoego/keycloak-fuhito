@@ -74,7 +74,7 @@ class UnitRoleServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null, parentId,
+        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
                 LocalDate.parse("2026-04-01"), null,
                 null, null, null)).unit().id();
     }
@@ -192,8 +192,9 @@ class UnitRoleServiceTest {
         UnitRoleId role = service.addUnitRole(alice, division, TestCodes.unitRoleCode("approver"), null,
                 LocalDate.parse("2026-04-01"), null).role().id();
         RefItem approver = refItems.findByCode(TestCodes.unitRoleCode("approver")).orElseThrow();
-        new RefItemService(refItems).updateItem(approver.id(), "en", ItemNames.englishNames("Head approver"), null,
-                null, null, RefItemService.Marks.NONE, LocalDate.parse("2026-07-01"));
+        new RefItemService(refItems).updateItem(approver.id(), TestIds.languageOf("en"),
+                ItemNames.englishNames("Head approver"), null, null, null, RefItemService.Marks.NONE,
+                LocalDate.parse("2026-07-01"));
 
         assertEquals(List.of("approver"), service.listUnitRoles(new UnitRoleService.UnitRoleQuery(null, null,
                 LocalDate.parse("2026-06-30")), Page.ofRequest(null, null),
@@ -241,9 +242,8 @@ class UnitRoleServiceTest {
                 LocalDate.parse("2026-09-01"), null)));
         service.addUnitRole(alice, division, TestCodes.unitRoleCode("approver"), null, LocalDate.parse("2026-10-01"),
                 null);
-        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Later"), null, null,
-                LocalDate.parse("2026-07-01"),
-                null, null, null, null)).unit().id();
+        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Later"), null,
+                null, LocalDate.parse("2026-07-01"), null, null, null, null)).unit().id();
         assertEquals("unit_role.org_unit_not_valid",
                 errorCodeOf(() -> service.addUnitRole(alice, later, TestCodes.unitRoleCode("approver"), null,
                 LocalDate.parse("2026-04-01"), null)));

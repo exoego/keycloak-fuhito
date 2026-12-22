@@ -53,17 +53,17 @@ class RefItemsIT {
                 + "\"type\": \"BOOLEAN\"}"));
         createdBody(api.postJson("/attribute-definitions", "{\"target\": \"REF_ITEM\", \"name\": \"note\", \"type\": \"STRING\"}"));
         JsonNode item = createdBody(api.postJson("/ref-items", """
-                {"kind": "UNIT_TYPE", "code": "ward", "primaryLanguage": "JA",
-                 "names": {"JA": {"name": "病棟"}, "en-us": {"name": "Ward"}},
+                {"kind": "UNIT_TYPE", "code": "ward", "primaryLanguage": "ja",
+                 "names": {"ja": {"name": "病棟"}, "en-US": {"name": "Ward"}},
                  "displayOrder": 2, "attributes": {"hasBeds": true, "note": "夜勤あり"}}
                 """));
 
         assertEquals(36, item.get("id").asText().length());
         assertEquals("UNIT_TYPE", item.get("kind").asText());
         assertEquals("病棟", item.get("name").asText());
-        assertEquals("JA", item.get("primaryLanguage").asText());
-        assertEquals("Ward", item.get("names").get("en-us").get("name").asText());
-        assertEquals("病棟", item.get("names").get("JA").get("name").asText());
+        assertEquals("ja", item.get("primaryLanguage").asText());
+        assertEquals("Ward", item.get("names").get("en-US").get("name").asText());
+        assertEquals("病棟", item.get("names").get("ja").get("name").asText());
         assertTrue(item.get("active").asBoolean());
 
         JsonNode read = Api.jsonBody(api.sendGet("/ref-items/" + item.get("id").asText()));

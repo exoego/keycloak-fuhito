@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -14,6 +15,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -285,7 +287,7 @@ public class JpaRefItemStore implements RefItemStore {
         period.names().byLanguage().forEach((language, name) -> {
             RefItemNameEntity row = new RefItemNameEntity();
             row.periodId = period.id().value();
-            row.language = language;
+            row.language = language.toLanguageTag();
             row.realmId = realmId.value();
             row.refItemId = period.refItemId().value();
             row.validFrom = period.validFrom();
@@ -390,10 +392,11 @@ public class JpaRefItemStore implements RefItemStore {
 
     // The rows of one period share its ID. A database puts a missing date first or last by its own rule.
     private static List<RefItemPeriod> toPeriods(List<RefItemNameEntity> rows) {
-        Map<String, Map<String, RefItemName>> names = new LinkedHashMap<>();
+        Map<String, Map<Locale, RefItemName>> names = new LinkedHashMap<>();
         Map<String, RefItemNameEntity> primary = new HashMap<>();
         for (RefItemNameEntity row : rows) {
-            names.computeIfAbsent(row.periodId, id -> new HashMap<>()).put(row.language, new RefItemName(row.name));
+            names.computeIfAbsent(row.periodId, id -> new HashMap<>())
+                    .put(LanguageTags.ofStored(row.language), new RefItemName(row.name));
             if (row.primary) {
                 primary.put(row.periodId, row);
             }
@@ -402,7 +405,8 @@ public class JpaRefItemStore implements RefItemStore {
                 .map(period -> {
                     RefItemNameEntity row = primary.get(period.getKey());
                     return new RefItemPeriod(new RefItemPeriodId(row.periodId), new RefItemId(row.refItemId),
-                            row.validFrom, row.validTo, new Localized<>(row.language, period.getValue()));
+                            row.validFrom, row.validTo, new Localized<>(LanguageTags.ofStored(row.language),
+                            period.getValue()));
                 })
                 .sorted(Comparator.comparing(RefItemPeriod::validFrom,
                         Comparator.nullsFirst(Comparator.naturalOrder())))

@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -19,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -100,8 +102,9 @@ public class RefKindsResource {
             var kind = toRepresentation(externalIds.createWithId(IdKind.REF_KIND,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createKind(RefKindCode.ofOptionalField("code", body.code()), body.primaryLanguage(),
-                            body.names()), view -> view.id()));
+                    () -> service.createKind(RefKindCode.ofOptionalField("code", body.code()),
+                            LanguageTags.ofOptionalField("primaryLanguage", body.primaryLanguage()),
+                            LanguageTags.keysOfField("names", body.names())), view -> view.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, kind.code(), pathOf(kind.code()), kind);
             return Response.status(Response.Status.CREATED).entity(kind).build();
         });
@@ -137,7 +140,9 @@ public class RefKindsResource {
             var kind = toRepresentation(externalIds.writeWithId(stored.id(),
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.renameKind(kindOf(code), body.primaryLanguage(), body.names())));
+                    () -> service.renameKind(kindOf(code),
+                            LanguageTags.ofOptionalField("primaryLanguage", body.primaryLanguage()),
+                            LanguageTags.keysOfField("names", body.names()))));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, code, pathOf(code), kind);
             return kind;
         });
@@ -178,7 +183,7 @@ public class RefKindsResource {
     private List<RefKindRepresentation> toRepresentations(List<RealmKindService.View> kinds) {
         ExternalIdLists ids = externalIds.readLists(
                 kinds.stream().map(RealmKindService.View::id).filter(Objects::nonNull).toList());
-        String language = context.nameLanguage();
+        Locale language = context.nameLanguage();
         return kinds.stream().map(kind -> RefKindRepresentation.ofView(kind, ids, language)).toList();
     }
 

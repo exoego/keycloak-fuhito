@@ -67,7 +67,7 @@ class UserRetirementTest {
     @BeforeEach
     void createAUnit() {
         unit = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems,
-                CLOCK).createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Unit"), null, null,
+                CLOCK).createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Unit"), null, null,
                 LocalDate.parse("2010-04-01"), null, null,
                         null, null)).unit().id();
     }

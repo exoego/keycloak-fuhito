@@ -1,8 +1,10 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -42,9 +44,10 @@ public record RefKindRepresentation(
                 maxLength = 64)
         String primaryLanguage,
         @Schema(
-                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A write stores each tag "
-                        + "as sent, such as `en-us`, and a read gives it so. A fixed kind has none. Two keys that "
-                        + "differ only in case, such as `ja` and `JA`, fail with `invalid.duplicate_language`.")
+                description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A tag is in the form that "
+                        + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` "
+                        + "and not `iw`. Another form fails with 400 and `invalid.language_tag`. A fixed kind has "
+                        + "none.")
         Map<String, RefKindName> names,
         @Schema(
                 description = "True for a kind that every realm has. A write of a stored kind with another value fails "
@@ -79,13 +82,14 @@ public record RefKindRepresentation(
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "fixed", "externalIds");
 
-    static RefKindRepresentation ofView(RealmKindService.View view, ExternalIdLists ids, String language) {
+    static RefKindRepresentation ofView(RealmKindService.View view, ExternalIdLists ids, Locale language) {
         if (view.names() == null) {
             return new RefKindRepresentation(null, view.code().value(), null, null, null, view.fixed(), view.version(),
                     null, null, null);
         }
         return new RefKindRepresentation(view.id(), view.code().value(), view.names().valueIn(language).name(),
-                view.names().primaryLanguage(), view.names().byLanguage(), view.fixed(), view.version(), null, null,
+                LanguageTags.textOf(view.names().primaryLanguage()), LanguageTags.keysAsText(view.names().byLanguage()),
+                view.fixed(), view.version(), null, null,
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(view.id(), null)));
     }
 }

@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -59,7 +60,7 @@ class DerivedPlacesTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId, String workLocation) {
-        return service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames(name), null,
+        return service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null,
                 TestCodes.workLocationCode(workLocation), null, parentId, LocalDate.parse("2026-04-01"), null, null,
                 null, null)).unit().id();
     }
@@ -71,8 +72,8 @@ class DerivedPlacesTest {
     }
 
     private static OrgUnitChange detailsWith(String name, String workLocation, LocalDate validFrom) {
-        return new OrgUnitChange(validFrom, null, "ja", jaNames(name), null, TestCodes.workLocationCode(workLocation),
-                null, null, null);
+        return new OrgUnitChange(validFrom, null, TestIds.languageOf("ja"), jaNames(name), null,
+                TestCodes.workLocationCode(workLocation), null, null, null);
     }
 
     @Test
@@ -94,14 +95,14 @@ class DerivedPlacesTest {
     void aUnitWithBothValuesOfItsOwnReadsNothingAboveIt() {
         refItems.insertItem(new RefItem(itemId("COST_CENTER-cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
                 ItemNames.localizedEnglish("cc"), 0, Map.of(), true));
-        OrgUnitId full = service.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Full"), null,
+        OrgUnitId full = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Full"), null,
                 TestCodes.workLocationCode("tokyo"), TestCodes.costCenterCode("cc"), hospital,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
         assignToUnit("full", full, null);
         int reads = store.defaultsReads;
 
         List<PropagatedChange> propagated = service.changeDetails(full,
-                new OrgUnitChange(LocalDate.parse("2026-05-01"), null, "ja",
+                new OrgUnitChange(LocalDate.parse("2026-05-01"), null, TestIds.languageOf("ja"),
                 jaNames("Full"), null, TestCodes.workLocationCode("osaka"), TestCodes.costCenterCode("cc"), null,
                 null)).propagated();
 
@@ -148,7 +149,8 @@ class DerivedPlacesTest {
         List<ReorganizationService.Result> results = new ReorganizationService(service).applySteps(
                 LocalDate.parse("2026-05-01"),
                 List.of(new ReorganizationStep("change", null, hospital, null,
-                        orgUnitReads.versionOf(hospital), null, null, null, "ja", jaNames("Hospital"), null, "kyoto",
+                        orgUnitReads.versionOf(hospital), null, null, null, "ja",
+                        LanguageTags.keysAsText(jaNames("Hospital")), null, "kyoto",
                         null, null, null, null, null)),
                 ids -> { });
 

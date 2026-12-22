@@ -20,6 +20,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -95,7 +96,8 @@ public final class RealmExportPages {
         return switch (Checks.requiredValue("list", list)) {
             case "ref-kinds" -> toPage(export.refKinds().readPage(afterId, max), kind -> kind.id().value(),
                     kind -> new RealmExport.ExportRefKind(kind.id(), kind.version(), kind.code().value(),
-                            kind.names().primaryLanguage(), kind.names().byLanguage()));
+                            LanguageTags.textOf(kind.names().primaryLanguage()),
+                            LanguageTags.keysAsText(kind.names().byLanguage())));
             case "ref-items" -> refItems(export.refItems().readPage(afterId, max));
             case "attribute-definitions" -> toPage(export.attributeDefinitions().readPage(afterId, max),
                     d -> d.id().value(), d -> new RealmExport.Definition(d.id(),
@@ -143,7 +145,8 @@ public final class RealmExportPages {
                 .namesOf(items.stream().map(RefItem::id).toList()).stream()
                 .collect(Collectors.groupingBy(RefItemPeriod::refItemId, Collectors.mapping(
                         n -> new RealmExport.ItemNames(n.id(), n.validFrom(), n.validTo(),
-                                n.names().primaryLanguage(), n.names().byLanguage()),
+                                LanguageTags.textOf(n.names().primaryLanguage()),
+                                LanguageTags.keysAsText(n.names().byLanguage())),
                         Collectors.toList())));
         return new ExportPage(items.stream()
                 .map(i -> new RealmExport.Item(i.id(), i.version(), i.kind().value(), i.code().value(),
@@ -168,8 +171,9 @@ public final class RealmExportPages {
                 SourceSystem.textOf(unit.source()), BusinessDay.textOf(unit.timeZone()), unit.dayStart(),
                 versions.getOrDefault(unit.id(), List.of()).stream()
                         .map(v -> new RealmExport.Version(v.id(), v.period().from(),
-                                v.period().to(), OrgUnitCode.textOf(v.code()), v.names().primaryLanguage(),
-                                v.names().byLanguage(),
+                                v.period().to(), OrgUnitCode.textOf(v.code()),
+                                LanguageTags.textOf(v.names().primaryLanguage()),
+                                LanguageTags.keysAsText(v.names().byLanguage()),
                                 v.unitTypeId(), v.workLocationId(), v.costCenterId(),
                                 v.displayOrder(), v.attributes()))
                         .toList(),
@@ -194,8 +198,9 @@ public final class RealmExportPages {
         Map<UserId, String> usernames = found.isEmpty() ? Map.of()
                 : users.usernamesOf(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
         return toPage(found, p -> p.id().value(), p -> new PersonRow(p.id(), p.version(),
-                usernames.get(p.userId()), p.names() == null ? null : p.names().primaryLanguage(),
-                p.names() == null ? null : p.names().byLanguage(), p.attributes(), SourceSystem.textOf(p.source()),
+                usernames.get(p.userId()), p.names() == null ? null : LanguageTags.textOf(p.names().primaryLanguage()),
+                p.names() == null ? null : LanguageTags.keysAsText(p.names().byLanguage()), p.attributes(),
+                SourceSystem.textOf(p.source()),
                 Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
     }
 

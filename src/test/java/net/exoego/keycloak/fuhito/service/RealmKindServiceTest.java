@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -68,12 +69,14 @@ class RealmKindServiceTest {
 
     @Test
     void aRealmAddsAKindAndItsItemsAreReferenceItems() {
-        RealmKindService.View location = kinds.createKind(TestIds.refKindCode("work-location"), "ja",
-                Map.of("ja", new RefKindName("勤務地"), "en-us", new RefKindName("Work location")));
+        RealmKindService.View location = kinds.createKind(TestIds.refKindCode("work-location"),
+                TestIds.languageOf("ja"),
+                Map.of(TestIds.languageOf("ja"), new RefKindName("勤務地"), TestIds.languageOf("en-US"),
+                new RefKindName("Work location")));
 
         assertFalse(location.fixed());
-        assertEquals(new Localized<>("ja", Map.of("ja", new RefKindName("勤務地"), "en-us",
-                new RefKindName("Work location"))), location.names());
+        assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("ja"), new RefKindName("勤務地"),
+                TestIds.languageOf("en-US"), new RefKindName("Work location"))), location.names());
         assertEquals(RefKind.values().length + 1, kinds.listKinds().size());
         assertTrue(kinds.listKinds().getFirst().fixed());
         assertEquals(TestIds.refKindCode("work-location"), kinds.listKinds().getLast().code());
@@ -81,19 +84,19 @@ class RealmKindServiceTest {
         assertTrue(kinds.isKnown(TestIds.refKindCode("GRADE")));
         assertFalse(kinds.isKnown(TestIds.refKindCode("cost-center")));
 
-        refItems.createItem(TestIds.refKindCode("work-location"), TestIds.anyRefItemCode("tokyo"), "ja",
-                ItemNames.japaneseNames("東京"), null, null, RefItemService.Marks.NONE);
+        refItems.createItem(TestIds.refKindCode("work-location"), TestIds.anyRefItemCode("tokyo"),
+                TestIds.languageOf("ja"), ItemNames.japaneseNames("東京"), null, null, RefItemService.Marks.NONE);
         assertEquals(List.of("tokyo"),
                 refItems.listItems(TestIds.refKindCode("work-location"), false, null,
                 Page.ofRequest(null, null)).stream()
                 .map(item -> item.code().value()).toList());
         assertEquals("invalid.kind",
                 errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("cost-center"), TestIds.anyRefItemCode("c1"),
-                "en",
+                TestIds.languageOf("en"),
                 ItemNames.englishNames("C1"), null, null, RefItemService.Marks.NONE)));
         assertEquals("ref_item.lateral_kind",
                 errorCodeOf(() -> refItems.createItem(TestIds.refKindCode("work-location"),
-                TestIds.anyRefItemCode("osaka"), "ja",
+                TestIds.anyRefItemCode("osaka"), TestIds.languageOf("ja"),
                 ItemNames.japaneseNames("大阪"), null, null, new RefItemService.Marks(null, null, true))));
 
         // An attribute can point to the kind of the realm.
@@ -127,38 +130,45 @@ class RealmKindServiceTest {
 
     @Test
     void aRenameGivesTheKindOtherNames() {
-        kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"));
+        kinds.createKind(TestIds.refKindCode("site"), TestIds.languageOf("ja"), japaneseNames("拠点"));
 
-        RealmKindService.View renamed = kinds.renameKind(TestIds.refKindCode("site"), "en",
-                Map.of("en", new RefKindName("Site"), "ja", new RefKindName("拠点")));
+        RealmKindService.View renamed = kinds.renameKind(TestIds.refKindCode("site"), TestIds.languageOf("en"),
+                Map.of(TestIds.languageOf("en"), new RefKindName("Site"), TestIds.languageOf("ja"),
+                new RefKindName("拠点")));
 
-        assertEquals(new Localized<>("en", Map.of("en", new RefKindName("Site"), "ja", new RefKindName("拠点"))),
-                renamed.names());
+        assertEquals(new Localized<>(TestIds.languageOf("en"), Map.of(TestIds.languageOf("en"), new RefKindName("Site"),
+                TestIds.languageOf("ja"), new RefKindName("拠点"))), renamed.names());
         assertEquals(renamed, kinds.getKind(TestIds.refKindCode("site")));
         assertEquals("ref_kind.not_found",
-                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("nope"), "ja", japaneseNames("X"))));
+                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("nope"), TestIds.languageOf("ja"),
+                japaneseNames("X"))));
         assertEquals("invalid.primary_language",
-                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("site"), "en", japaneseNames("拠点"))));
+                errorCodeOf(() -> kinds.renameKind(TestIds.refKindCode("site"), TestIds.languageOf("en"),
+                japaneseNames("拠点"))));
     }
 
     @Test
     void rejectsABadKind() {
-        kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"));
+        kinds.createKind(TestIds.refKindCode("site"), TestIds.languageOf("ja"), japaneseNames("拠点"));
 
         assertEquals("ref_kind.code_taken",
-                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("site"), "ja", japaneseNames("拠点"))));
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("site"), TestIds.languageOf("ja"),
+                japaneseNames("拠点"))));
         assertEquals("ref_kind.code_taken",
-                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("grade"), "ja", japaneseNames("等級"))));
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("grade"), TestIds.languageOf("ja"),
+                japaneseNames("等級"))));
         assertEquals("invalid.code",
-                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("x".repeat(33)), "ja", japaneseNames("X"))));
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("x".repeat(33)), TestIds.languageOf("ja"),
+                japaneseNames("X"))));
         assertEquals("invalid.name",
-                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("other"), "ja", japaneseNames(" "))));
+                errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("other"), TestIds.languageOf("ja"),
+                japaneseNames(" "))));
         assertEquals("invalid.required",
                 errorCodeOf(() -> kinds.createKind(TestIds.refKindCode("other"), null, japaneseNames("X"))));
         assertEquals("ref_kind.not_found", errorCodeOf(() -> kinds.deleteKind(TestIds.refKindCode("nope"))));
     }
 
-    private static Map<String, RefKindName> japaneseNames(String name) {
-        return Map.of("ja", new RefKindName(name));
+    private static Map<Locale, RefKindName> japaneseNames(String name) {
+        return Map.of(TestIds.languageOf("ja"), new RefKindName(name));
     }
 }

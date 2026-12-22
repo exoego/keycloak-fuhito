@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -138,8 +139,8 @@ public interface OrgUnitStore {
      * @param date the date
      * @return the languages
      */
-    default Set<String> otherLanguagesOn(LocalDate date) {
-        Set<String> languages = new HashSet<>();
+    default Set<Locale> otherLanguagesOn(LocalDate date) {
+        Set<Locale> languages = new HashSet<>();
         versionsOn(date).forEach(version -> version.names().byLanguage().keySet().stream()
                 .filter(language -> !language.equals(version.names().primaryLanguage()))
                 .forEach(languages::add));

@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
@@ -45,7 +46,7 @@ public record OrgUnitHistoryRepresentation(
             LocalDate validTo) {
     }
 
-    static OrgUnitHistoryRepresentation ofHistory(OrgUnitHistory history, ExternalIdLists ids, String language) {
+    static OrgUnitHistoryRepresentation ofHistory(OrgUnitHistory history, ExternalIdLists ids, Locale language) {
         var unit = history.unit();
         return new OrgUnitHistoryRepresentation(unit.id().value(), unit.version(), SourceSystem.textOf(unit.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(unit.id(), unit.source())),

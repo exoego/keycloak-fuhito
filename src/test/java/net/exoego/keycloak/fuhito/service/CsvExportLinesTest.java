@@ -20,15 +20,19 @@ class CsvExportLinesTest {
     @Test
     void aRowNeedsNoColumnsForThePrimaryLanguage() {
         assertDoesNotThrow(() -> CsvExportLines.requireInHeader(unitId("u-1"),
-                new Localized<>("ja", Map.of("ja", NAME, "en", NAME)), Set.of("en")));
+                new Localized<>(TestIds.languageOf("ja"),
+                Map.of(TestIds.languageOf("ja"), NAME, TestIds.languageOf("en"),
+                NAME)), Set.of(TestIds.languageOf("en"))));
         assertDoesNotThrow(() -> CsvExportLines.requireInHeader(unitId("u-1"),
-                new Localized<>("en", Map.of("en", NAME)), Set.of()));
+                new Localized<>(TestIds.languageOf("en"), Map.of(TestIds.languageOf("en"), NAME)), Set.of()));
     }
 
     @Test
     void aNameInALanguageThatTheHeaderLacksStopsTheExport() {
         FuhitoException error = assertThrows(FuhitoException.class, () -> CsvExportLines.requireInHeader(unitId("u-1"),
-                new Localized<>("ja", Map.of("ja", NAME, "ko", NAME)), Set.of("en")));
+                new Localized<>(TestIds.languageOf("ja"),
+                Map.of(TestIds.languageOf("ja"), NAME, TestIds.languageOf("ko"),
+                NAME)), Set.of(TestIds.languageOf("en"))));
         assertEquals(FuhitoException.Reason.CONFLICT, error.failureReason());
         assertEquals("csv.export_changed", error.errorCode());
         assertEquals(Map.of("id", unitId("u-1").value(), "language", "ko"), error.messageParams());

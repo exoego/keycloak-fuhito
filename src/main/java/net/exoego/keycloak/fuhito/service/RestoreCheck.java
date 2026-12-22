@@ -28,7 +28,9 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.Localized;
+import net.exoego.keycloak.fuhito.domain.OrgUnitName;
 import net.exoego.keycloak.fuhito.domain.PersonName;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefKindName;
@@ -140,18 +142,17 @@ final class RestoreCheck {
 
     private static void requireNames(RealmExport document) {
         orEmpty(document.refKinds()).forEach(k -> checkNames("ref-kinds", k.id(), k.names(),
-                () -> RefKindName.checkedNames(k.primaryLanguage(), k.names())));
+                () -> Localized.ofDocument(k.primaryLanguage(), k.names(), RefKindName::checkedNames)));
         for (RealmExport.Item item : orEmpty(document.refItems())) {
             orEmpty(item.versions()).forEach(n -> checkNames("ref-item-names", n.id(), n.names(),
-                    () -> RefItemName.checkedNames(n.primaryLanguage(), n.names())));
+                    () -> Localized.ofDocument(n.primaryLanguage(), n.names(), RefItemName::checkedNames)));
         }
         for (RealmExport.Unit unit : orEmpty(document.orgUnits())) {
             orEmpty(unit.versions()).forEach(v -> checkNames("org-unit-versions", v.id(), v.names(),
-                    () -> Localized.checkedValues(v.primaryLanguage(), v.names(),
-                            (field, name) -> name.checkedAt(field))));
+                    () -> Localized.ofDocument(v.primaryLanguage(), v.names(), OrgUnitName::checkedNames)));
         }
         orEmpty(document.people()).forEach(p -> checkNames("people", p.id(), p.names(),
-                () -> PersonName.checkedNames(p.primaryLanguage(), p.names())));
+                () -> Localized.ofDocument(p.primaryLanguage(), p.names(), PersonName::checkedNames)));
     }
 
     // Only invalid.primary_language names no field, and it is about primaryLanguage. A write stores the names that
@@ -169,7 +170,7 @@ final class RestoreCheck {
             return;
         }
         names.forEach((tag, name) -> {
-            T same = stored.byLanguage().get(tag);
+            T same = stored.byLanguage().get(LanguageTags.ofStored(tag));
             for (RecordComponent component : name.getClass().getRecordComponents()) {
                 if (!Objects.equals(EmptyValues.valueOf(component, name), EmptyValues.valueOf(component, same))) {
                     throw RestoreRules.brokenRule(list, id, "names." + tag + "." + component.getName(), null);

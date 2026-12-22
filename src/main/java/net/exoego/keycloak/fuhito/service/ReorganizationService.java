@@ -18,6 +18,7 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
@@ -222,7 +223,8 @@ public class ReorganizationService {
         return switch (op) {
             case CREATE -> {
                 OrgUnitState unit = orgUnits.createOrgUnit(new NewOrgUnit(OrgUnitCode.ofOptionalField("code",
-                        step.code()), step.primaryLanguage(), step.names(),
+                        step.code()), LanguageTags.ofOptionalField("primaryLanguage", step.primaryLanguage()),
+                    LanguageTags.keysOfField("names", step.names()),
                         CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                         CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
                         CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()),
@@ -234,7 +236,9 @@ public class ReorganizationService {
                 yield new Result(op, unit);
             }
             case CHANGE -> new Result(op, orgUnits.changeDetails(targetOf(step, created), new OrgUnitChange(date,
-                    OrgUnitCode.ofOptionalField("code", step.code()), step.primaryLanguage(), step.names(),
+                    OrgUnitCode.ofOptionalField("code", step.code()),
+                    LanguageTags.ofOptionalField("primaryLanguage", step.primaryLanguage()),
+                    LanguageTags.keysOfField("names", step.names()),
                     CodeKind.UNIT_TYPE.ofOptionalField("unitType", step.unitType()),
                     CodeKind.WORK_LOCATION.ofOptionalField("workLocation", step.workLocation()),
                     CodeKind.COST_CENTER.ofOptionalField("costCenter", step.costCenter()), step.displayOrder(),

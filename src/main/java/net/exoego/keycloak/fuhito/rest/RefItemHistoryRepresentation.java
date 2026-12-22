@@ -2,8 +2,10 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.RefItemService;
@@ -42,14 +44,15 @@ public record RefItemHistoryRepresentation(
     }
 
     static RefItemHistoryRepresentation ofHistory(RefItemService.History history, ExternalIdLists ids,
-            String language) {
+            Locale language) {
         var item = history.item();
         return new RefItemHistoryRepresentation(item.id().value(), item.version(), item.kind().value(),
                 item.code().value(), ExternalIdPairRepresentation.ofIds(ids.ofResource(item.id(), null)),
                 history.names().stream()
                         .map(period -> new Names(period.validFrom(),
                                 period.validTo(), period.names().valueIn(language).name(),
-                                period.names().primaryLanguage(), period.names().byLanguage()))
+                                LanguageTags.textOf(period.names().primaryLanguage()),
+                                LanguageTags.keysAsText(period.names().byLanguage())))
                         .toList());
     }
 }

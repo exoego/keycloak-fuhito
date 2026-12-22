@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -116,7 +117,7 @@ public class AssignmentsResource {
                     orgUnitId, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
                     CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
                     CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), asOf);
-            String language = context.nameLanguage();
+            Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
                             language, members),

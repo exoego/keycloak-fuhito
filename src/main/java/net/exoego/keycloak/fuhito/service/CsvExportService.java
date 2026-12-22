@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
@@ -182,16 +184,16 @@ public class CsvExportService {
     // Only the kinds that the realm added. A fixed kind is in every realm.
     private void writeRefKinds(Consumer<String> csv, boolean japanese) {
         List<RealmKindService.View> added = kinds.get().stream().filter(kind -> !kind.fixed()).toList();
-        SortedSet<String> languages = new TreeSet<>();
+        SortedSet<Locale> languages = new TreeSet<>(LanguageTags.BY_TAG);
         added.forEach(kind -> addOtherLanguages(kind.names(), languages));
         List<String> header = headersOf(List.of("id", "externalId", "source", "code", "primaryLanguage",
                 "name"), japanese);
-        languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language));
+        languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language.toLanguageTag()));
         writeHeader(csv, header);
         ExternalIdLists ids = externalIds.readLists(added.stream().map(kind -> kind.id()).toList());
         for (RealmKindService.View kind : added) {
             List<String> cells = new ArrayList<>(withIds(ids, kind.id(), kind.code().value(),
-                    kind.names().primaryLanguage(), kind.names().primaryValue().name()));
+                    LanguageTags.textOf(kind.names().primaryLanguage()), kind.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(kind.names(), language))));
             writeLine(csv, cells);
         }
@@ -261,14 +263,14 @@ public class CsvExportService {
                 }
             }
         }
-        SortedSet<String> languages = new TreeSet<>();
+        SortedSet<Locale> languages = new TreeSet<>(LanguageTags.BY_TAG);
         items.forEach(item -> addOtherLanguages(item.names(), languages));
         List<String> attributes = definitions.apply(AttributeDefinition.Target.REF_ITEM).stream()
                 .map(AttributeDefinition::name)
                 .toList();
         List<String> header = headersOf(List.of("id", "externalId", "source", "kind", "code", "primaryLanguage",
                 "name"), japanese);
-        languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language));
+        languages.forEach(language -> header.add(headerOf("name", japanese) + ":" + language.toLanguageTag()));
         header.addAll(headersOf(List.of("displayOrder", "active", "legalEntity", "actingHead", "lateral",
                 "rollup"), japanese));
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
@@ -276,7 +278,7 @@ public class CsvExportService {
         ExternalIdLists ids = externalIds.readLists(items.stream().map(item -> item.id()).toList());
         for (RefItem item : items) {
             List<String> cells = new ArrayList<>(withIds(ids, item.id(), item.kind().value(), item.code().value(),
-                    item.names().primaryLanguage(), item.names().primaryValue().name()));
+                    LanguageTags.textOf(item.names().primaryLanguage()), item.names().primaryValue().name()));
             languages.forEach(language -> cells.add(nameCell(otherLanguage(item.names(), language))));
             cells.add(Integer.toString(item.displayOrder()));
             cells.add(Boolean.toString(item.active()));
@@ -294,7 +296,7 @@ public class CsvExportService {
     // The list of people can be large. It is read twice in pages, first for the languages of the names. The link
     // to a Keycloak user is left out: a blank cell keeps it, and the ID of a removed user would not load again.
     private void writePeople(Consumer<String> csv, boolean japanese) {
-        SortedSet<String> languages = new TreeSet<>();
+        SortedSet<Locale> languages = new TreeSet<>(LanguageTags.BY_TAG);
         eachPageOfPeople(page -> page.stream().map(Person::names).filter(Objects::nonNull)
                 .forEach(names -> addOtherLanguages(names, languages)));
         List<String> attributes = definitions.apply(AttributeDefinition.Target.PERSON).stream()
@@ -304,7 +306,7 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("id", "externalId", "source", "primaryLanguage", "name",
                 "phoneticName"), japanese);
         languages.forEach(language -> nameFields.forEach(field -> header.add(headerOf(field, japanese) + ":"
-                + language)));
+                + language.toLanguageTag())));
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
         eachPageOfPeople(page -> {
@@ -314,7 +316,7 @@ public class CsvExportService {
                 String id = person.id().value();
                 List<String> cells = new ArrayList<>(List.of(id, textOf(ids.externalIdOf(person.id(), person.source())),
                         textOf(person.source()),
-                        names == null ? "" : names.primaryLanguage()));
+                        names == null ? "" : LanguageTags.textOf(names.primaryLanguage())));
                 cells.addAll(nameCells(names == null ? null : names.primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(names == null ? null
                         : otherLanguage(names, language))));
@@ -516,7 +518,8 @@ public class CsvExportService {
 
     private void writeOrgUnits(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         // The header comes before the first row, so the languages of all units are read first.
-        SortedSet<String> languages = new TreeSet<>(orgUnits.otherLanguages(asOf));
+        SortedSet<Locale> languages = new TreeSet<>(LanguageTags.BY_TAG);
+        languages.addAll(orgUnits.otherLanguages(asOf));
         List<String> nameFields = List.of("name", "shortName", "phoneticName");
         List<String> attributes = definitions.apply(AttributeDefinition.Target.ORG_UNIT).stream()
                 .map(AttributeDefinition::name)
@@ -525,7 +528,7 @@ public class CsvExportService {
         List<String> header = headersOf(List.of("id", "externalId", "source", "code", "primaryLanguage", "name",
                 "shortName", "phoneticName"), japanese);
         languages.forEach(language -> nameFields.forEach(field -> header.add(headerOf(field, japanese) + ":"
-                + language)));
+                + language.toLanguageTag())));
         header.addAll(headersOf(List.of("unitType", "workLocation", "costCenter", "parentId", "displayOrder", "validTo",
                 "successorIds", "organizationAlias", "timeZone", "dayStart"), japanese));
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
@@ -543,7 +546,7 @@ public class CsvExportService {
                 requireInHeader(unit.unit().id(), version.names(), languages);
                 List<String> cells = new ArrayList<>(List.of(id,
                         textOf(ids.externalIdOf(unit.unit().id(), unit.unit().source())), textOf(unit.unit().source()),
-                        textOf(version.code()), version.names().primaryLanguage()));
+                        textOf(version.code()), LanguageTags.textOf(version.names().primaryLanguage())));
                 cells.addAll(nameCells(version.names().primaryValue()));
                 languages.forEach(language -> cells.addAll(nameCells(otherLanguage(version.names(), language))));
                 cells.add(textOf(unit.unitType()));

@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.rest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import jakarta.ws.rs.Consumes;
@@ -75,7 +76,7 @@ public class ReorganizationsResource {
                             ids -> context.lockRows(Map.of("org-units", ids))));
             ExternalIdLists ids = externalIds.readLists(
                     applied.stream().map(result -> result.unit().unit().id()).distinct().toList());
-            String language = context.nameLanguage();
+            Locale language = context.nameLanguage();
             List<ChangeRecord> records = new ArrayList<>();
             for (ReorganizationService.Result result : applied) {
                 var unit = OrgUnitRepresentation.ofState(result.unit(), ids, language);

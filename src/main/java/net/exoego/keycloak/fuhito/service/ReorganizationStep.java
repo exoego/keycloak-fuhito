@@ -48,8 +48,9 @@ public record ReorganizationStep(
         @Schema(description = "The language tag of the primary names, for a create or a change. It is the same "
                 + "text as a key of `names`.")
         String primaryLanguage,
-        @Schema(description = "The names by language tag, for a create or a change. A write stores each tag as sent. "
-                + "Two keys that differ only in case, such as `ja` and `JA`, fail with `invalid.duplicate_language`.")
+        @Schema(description = "The names by language tag, for a create or a change. A tag is in the form that "
+                + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` and not "
+                + "`iw`. Another form fails with `invalid.language_tag`.")
         Map<String, OrgUnitName> names,
         @Schema(description = "The code of the unit type, for a create or a change.")
         String unitType,

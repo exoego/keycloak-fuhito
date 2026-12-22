@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.util.Locale;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Localized;
@@ -20,26 +21,26 @@ final class ItemNames {
      * @return the names
      */
     static Localized<RefItemName> localizedEnglish(String name) {
-        return Localized.ofLanguage("en", new RefItemName(name));
+        return Localized.ofLanguage(TestIds.languageOf("en"), new RefItemName(name));
     }
 
     /**
      * Makes the names of a request with one name, in the language {@code en}.
      *
      * @param name the name
-     * @return the names by language tag
+     * @return the names by language
      */
-    static Map<String, RefItemName> englishNames(String name) {
-        return Map.of("en", new RefItemName(name));
+    static Map<Locale, RefItemName> englishNames(String name) {
+        return Map.of(Locale.forLanguageTag("en"), new RefItemName(name));
     }
 
     /**
      * Makes the names of a request with one name, in the language {@code ja}.
      *
      * @param name the name
-     * @return the names by language tag
+     * @return the names by language
      */
-    static Map<String, RefItemName> japaneseNames(String name) {
-        return Map.of("ja", new RefItemName(name));
+    static Map<Locale, RefItemName> japaneseNames(String name) {
+        return Map.of(Locale.forLanguageTag("ja"), new RefItemName(name));
     }
 }

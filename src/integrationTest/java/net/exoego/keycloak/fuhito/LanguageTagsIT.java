@@ -43,55 +43,65 @@ class LanguageTagsIT {
     }
 
     @Test
-    void aWriteStoresEachTagAsSent() throws Exception {
+    void aWriteTakesATagOnlyInTheFormThatJavaGivesBack() throws Exception {
         JsonNode unit = createdBody(api.postJson("/org-units", """
-                {"primaryLanguage": "JA", "validFrom": "2026-04-01", "names": {"JA": {"name": "総務部"},
-                  "en": {"name": "General Affairs"}, "en-us": {"name": "General Affairs (US)"},
-                  "iw": {"name": "מנהלה"}}}
+                {"primaryLanguage": "ja", "validFrom": "2026-04-01", "names": {"ja": {"name": "総務部"},
+                  "en": {"name": "General Affairs"}, "en-US": {"name": "General Affairs (US)"},
+                  "he": {"name": "מנהלה"}}}
                 """));
-        assertEquals("JA", unit.get("primaryLanguage").asText());
-        assertEquals(List.of("JA", "en", "en-us", "iw"), keysOf(unit.get("names")));
+        assertEquals("ja", unit.get("primaryLanguage").asText());
+        assertEquals(List.of("en", "en-US", "he", "ja"), keysOf(unit.get("names")));
         JsonNode read = okBody(api.sendGet("/org-units/" + unit.get("id").asText() + "?asOf=2026-04-01"));
-        assertEquals("JA", read.get("primaryLanguage").asText());
+        assertEquals("ja", read.get("primaryLanguage").asText());
         assertEquals(unit.get("names"), read.get("names"));
         JsonNode person = createdBody(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
-                + "{\"name\": \"鈴木\"}, \"EN-us\": {\"name\": \"Suzuki\"}}}"));
-        assertEquals(List.of("EN-us", "ja"), keysOf(person.get("names")));
+                + "{\"name\": \"鈴木\"}, \"en-US\": {\"name\": \"Suzuki\"}}}"));
+        assertEquals(List.of("en-US", "ja"), keysOf(person.get("names")));
 
-        // primaryLanguage is the same text as a key.
-        assertFails(realm, "invalid.primary_language", Map.of("value", "ja"), () -> api.postJson("/org-units",
-                "{\"primaryLanguage\": \"ja\", \"names\": {\"JA\": {\"name\": \"人事部\"}}, "
-                        + "\"validFrom\": \"2026-04-01\"}"));
-        assertFails(realm, "invalid.primary_language", Map.of("value", "en-US"), () -> api.putWithVersion(
+        // A tag in another form fails, and nothing is written.
+        assertFails(realm, "invalid.language_tag", Map.of("field", "primaryLanguage", "value", "JA"),
+                () -> api.postJson("/org-units", "{\"primaryLanguage\": \"JA\", \"names\": {\"ja\": "
+                        + "{\"name\": \"人事部\"}}, \"validFrom\": \"2026-04-01\"}"));
+        for (String tag : List.of("en-us", "iw", "zh-hant")) {
+            assertFails(realm, "invalid.language_tag", Map.of("field", "names", "value", tag),
+                    () -> api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+                            + "{\"name\": \"人事部\"}, \"" + tag + "\": {\"name\": \"HR\"}}, "
+                            + "\"validFrom\": \"2026-04-01\"}"));
+        }
+        assertFails(realm, "invalid.language_tag", Map.of("field", "names", "value", "en-us"), () -> api.putWithVersion(
                 "/people/" + person.get("id").asText(), "{\"primaryLanguage\": \"en-US\", \"names\": "
                         + "{\"en-us\": {\"name\": \"Suzuki\"}}}"));
+        // primaryLanguage is a key of names.
+        assertFails(realm, "invalid.primary_language", Map.of("value", "ja"), () -> api.postJson("/org-units",
+                "{\"primaryLanguage\": \"ja\", \"names\": {\"en\": {\"name\": \"HR\"}}, "
+                        + "\"validFrom\": \"2026-04-01\"}"));
     }
 
     @Test
-    void aReaderGetsTheNameOfItsTagInAnyCaseElseOfItsLanguageAlone() throws Exception {
+    void aReaderGetsTheNameOfItsLanguageElseOfItsLanguageAlone() throws Exception {
         String id = createdBody(api.postJson("/org-units", """
-                {"primaryLanguage": "JA", "validFrom": "2026-04-01", "names": {"JA": {"name": "経理部"},
-                  "en": {"name": "Accounting"}, "en-us": {"name": "Accounting (US)"},
-                  "iw": {"name": "הנהלת חשבונות"}}}
+                {"primaryLanguage": "ja", "validFrom": "2026-04-01", "names": {"ja": {"name": "経理部"},
+                  "en": {"name": "Accounting"}, "en-US": {"name": "Accounting (US)"},
+                  "he": {"name": "הנהלת חשבונות"}}}
                 """)).get("id").asText();
         Map<String, String> names = new LinkedHashMap<>();
-        for (String language : List.of("ja", "EN-US", "en-GB", "iw", "IW-il", "he", "fr")) {
+        for (String language : List.of("ja", "EN-US", "en-GB", "he", "iw", "IW-il", "fr")) {
             names.put(language, nameIn(language, id));
         }
-        // Locale would turn iw into he. The tag of the reader goes through no such mapping.
-        assertEquals(List.of("経理部", "Accounting (US)", "Accounting", "הנהלת חשבונות", "הנהלת חשבונות", "経理部",
-                "経理部"), List.copyOf(names.values()), names.toString());
+        // A reader reads its tag as Java does, so iw reads the names of he.
+        assertEquals(List.of("経理部", "Accounting (US)", "Accounting", "הנהלת חשבונות", "הנהלת חשבונות",
+                "הנהלת חשבונות", "経理部"), List.copyOf(names.values()), names.toString());
 
         // The tag with the highest q wins, and the first one on a tie. * names no language, and a tag with q=0 is not
         // acceptable.
         Map<String, String> weighted = new LinkedHashMap<>();
         weighted.put("fr;q=0.5, iw;q=0.9, en;q=0.8", "הנהלת חשבונות");
-        weighted.put("*, en-GB;q=0.8, he;q=0.9", "経理部");
+        weighted.put("*, en-GB;q=0.9, he;q=0.8", "Accounting");
         weighted.put("en-GB;q=0.8, EN-us", "Accounting (US)");
-        weighted.put("en;q=0.5, iw;Q=0.5", "Accounting");
+        weighted.put("en;q=0.5, he;Q=0.5", "Accounting");
         weighted.put("*", "経理部");
         weighted.put("ja;q=0, en", "Accounting");
-        weighted.put("en;q=0, iw;q=0.000", "経理部");
+        weighted.put("en;q=0, he;q=0.000", "経理部");
         for (Map.Entry<String, String> header : weighted.entrySet()) {
             assertEquals(header.getValue(), nameIn(header.getKey(), id), header.getKey());
         }
@@ -104,32 +114,34 @@ class LanguageTagsIT {
     }
 
     @Test
-    void anImportRowReplacesAStoredKeyInAnotherCaseWithItsOwnKey() throws Exception {
+    void anImportRowWithATagInAnotherFormFailsAndAGoodOneMergesByLanguage() throws Exception {
         okBody(api.postJson("/imports", """
                 {"effectiveDate": "2026-04-01", "orgUnits": [{"externalId": "R", "primaryLanguage": "ja",
                   "names": {"ja": {"name": "放射線科"}, "en": {"name": "Radiology"}}}]}
                 """));
         String id = idOf(api, "ORG_UNIT", "R");
 
-        // The stored primary language is ja, and the key becomes JA.
-        assertImportFails("orgUnits invalid.primary_language ja", """
+        assertImportFails("orgUnits invalid.language_tag JA", """
                 {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"JA": {"name": "放射線部"}}}]}
                 """);
+        assertImportFails("orgUnits invalid.language_tag EN", """
+                {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"EN": null}}]}
+                """);
         okBody(api.postJson("/imports", """
-                {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "primaryLanguage": "JA",
-                  "names": {"JA": {"shortName": "放射線"}}}]}
+                {"effectiveDate": "2027-04-01",
+                 "orgUnits": [{"externalId": "R", "names": {"ja": {"shortName": "放射線"}}}]}
                 """));
         JsonNode changed = okBody(api.sendGet("/org-units/" + id + "?asOf=2027-04-01"));
-        assertEquals("JA", changed.get("primaryLanguage").asText());
-        assertEquals(List.of("JA", "en"), keysOf(changed.get("names")));
-        assertEquals("放射線科", changed.get("names").get("JA").get("name").asText());
-        assertEquals("放射線", changed.get("names").get("JA").get("shortName").asText());
+        assertEquals("ja", changed.get("primaryLanguage").asText());
+        assertEquals(List.of("en", "ja"), keysOf(changed.get("names")));
+        assertEquals("放射線科", changed.get("names").get("ja").get("name").asText());
+        assertEquals("放射線", changed.get("names").get("ja").get("shortName").asText());
 
-        // A key with null removes the stored key in another case.
+        // A key with null removes the stored names of the language.
         okBody(api.postJson("/imports", """
-                {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"EN": null}}]}
+                {"effectiveDate": "2027-04-01", "orgUnits": [{"externalId": "R", "names": {"en": null}}]}
                 """));
-        assertEquals(List.of("JA"), keysOf(okBody(api.sendGet("/org-units/" + id + "?asOf=2027-04-01")).get("names")));
+        assertEquals(List.of("ja"), keysOf(okBody(api.sendGet("/org-units/" + id + "?asOf=2027-04-01")).get("names")));
         assertEquals(List.of("en", "ja"),
                 keysOf(okBody(api.sendGet("/org-units/" + id + "?asOf=2026-04-01")).get("names")));
     }
