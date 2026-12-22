@@ -49,11 +49,4 @@ public record ImportChangeOrderRow(
         String externalReference,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportChangeOrderRow(ChangeOrderId id, String source, String externalId, String number, String kind,
-            String title, String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId,
-            String approverUsername, String requesterUserId, String requesterUsername, String externalReference) {
-        this(id, source, externalId, number, kind, title, note, orderDate, effectiveDate, approverUserId,
-                approverUsername, requesterUserId, requesterUsername, externalReference, Set.of());
-    }
 }

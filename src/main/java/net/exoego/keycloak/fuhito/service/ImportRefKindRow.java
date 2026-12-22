@@ -40,9 +40,4 @@ public record ImportRefKindRow(
         Map<String, RefKindName> names,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportRefKindRow(RefKindId id, String source, String externalId, String code, String primaryLanguage,
-            Map<String, RefKindName> names) {
-        this(id, source, externalId, code, primaryLanguage, names, Set.of());
-    }
 }

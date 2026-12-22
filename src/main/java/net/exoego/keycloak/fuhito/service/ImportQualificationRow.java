@@ -50,11 +50,4 @@ public record ImportQualificationRow(
         Map<String, Object> attributes,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportQualificationRow(QualificationId id, String source, String externalId, String personExternalId,
-            PersonId personId, String username, String kind, String number, LocalDate validFrom, LocalDate validTo,
-            Map<String, Object> attributes) {
-        this(id, source, externalId, personExternalId, personId, username, kind, number, validFrom, validTo,
-                attributes, Set.of());
-    }
 }

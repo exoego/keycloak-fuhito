@@ -45,9 +45,4 @@ public record ImportPersonRow(
         PersonId id,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportPersonRow(String source, String externalId, String username, String userId, String primaryLanguage,
-            Map<String, PersonName> names, Map<String, Object> attributes, PersonId id) {
-        this(source, externalId, username, userId, primaryLanguage, names, attributes, id, Set.of());
-    }
 }

@@ -51,11 +51,4 @@ public record ImportUnitRoleRow(
         LocalDate validTo,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
-
-    public ImportUnitRoleRow(UnitRoleId id, String source, String externalId, String periodOfServiceExternalId,
-            PeriodOfServiceId periodOfServiceId, String orgUnitExternalId, OrgUnitId orgUnitId, String role,
-            Boolean includesDescendants, LocalDate validFrom, LocalDate validTo) {
-        this(id, source, externalId, periodOfServiceExternalId, periodOfServiceId, orgUnitExternalId, orgUnitId,
-                role, includesDescendants, validFrom, validTo, Set.of());
-    }
 }
