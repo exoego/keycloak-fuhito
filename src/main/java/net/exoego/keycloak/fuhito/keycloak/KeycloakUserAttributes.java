@@ -40,8 +40,8 @@ final class KeycloakUserAttributes implements UserAttributeSource {
 
     @Override
     public Settings syncSettings() {
-        return new Settings(realm.getAttribute(PREFIX + "enabled", false), attributeName("department"),
-                attributeName("title"), attributeName("manager"), attributeName("employeeNumber"), employerCode());
+        return Settings.ofEachField(realm.getAttribute(PREFIX + "enabled", false), this::attributeName,
+                employerCode());
     }
 
     private String employerCode() {
@@ -49,9 +49,9 @@ final class KeycloakUserAttributes implements UserAttributeSource {
         return configured == null || configured.isBlank() ? null : configured.strip();
     }
 
-    private String attributeName(String field) {
-        String configured = realm.getAttribute(PREFIX + "attribute." + field);
-        return configured == null || configured.isBlank() ? field : configured;
+    private String attributeName(SyncField field) {
+        String configured = realm.getAttribute(PREFIX + "attribute." + field.settingName());
+        return configured == null || configured.isBlank() ? field.settingName() : configured;
     }
 
     @Override
@@ -71,21 +71,22 @@ final class KeycloakUserAttributes implements UserAttributeSource {
 
     // Two fields can read one attribute.
     private static Set<String> attributeNames(Settings settings) {
-        return new HashSet<>(List.of(settings.department(), settings.title(), settings.manager(),
-                settings.employeeNumber()));
+        return new HashSet<>(settings.attributeNames().values());
     }
 
     @Override
     public List<Values> usersWithDepartment(Settings settings) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        Set<String> names = attributeNames(settings);
+        Map<SyncField, String> attributes = settings.attributeNames();
         List<Values> result = new ArrayList<>();
+        Set<String> names = attributeNames(settings);
         UserAttributeValues.ofRealm(em, new RealmId(realm.getId()), names).forEach((userId, values) -> {
-            String department = nonBlankValue(values, settings.department());
+            String department = nonBlankValue(values, attributes.get(SyncField.DEPARTMENT));
             if (department != null) {
-                result.add(new Values(new UserId(userId), department, nonBlankValue(values, settings.title()),
-                        KeycloakId.ofText(nonBlankValue(values, settings.manager()), UserId::new),
-                        nonBlankValue(values, settings.employeeNumber())));
+                result.add(new Values(new UserId(userId), department,
+                        nonBlankValue(values, attributes.get(SyncField.TITLE)),
+                        KeycloakId.ofText(nonBlankValue(values, attributes.get(SyncField.MANAGER)), UserId::new),
+                        nonBlankValue(values, attributes.get(SyncField.EMPLOYEE_NUMBER))));
             }
         });
         return result;
