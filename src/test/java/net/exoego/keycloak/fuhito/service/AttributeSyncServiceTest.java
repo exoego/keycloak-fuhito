@@ -72,7 +72,7 @@ class AttributeSyncServiceTest {
 
         @Override
         public Settings syncSettings() {
-            return new Settings(enabled, "department", "title", "manager", "employeeNumber");
+            return Settings.ofEachField(enabled, SyncField::settingName, null);
         }
 
         @Override

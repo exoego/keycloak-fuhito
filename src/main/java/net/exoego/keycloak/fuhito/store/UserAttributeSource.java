@@ -1,8 +1,12 @@
 package net.exoego.keycloak.fuhito.store;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import net.exoego.keycloak.fuhito.domain.UserId;
 
@@ -13,30 +17,69 @@ import net.exoego.keycloak.fuhito.domain.UserId;
 public interface UserAttributeSource {
 
     /**
+     * What the sync reads from a user attribute.
+     */
+    enum SyncField {
+        /** The department, which names an org unit. */
+        DEPARTMENT("department"),
+        /** The title, which names a job title. */
+        TITLE("title"),
+        /** The user ID of the manager. */
+        MANAGER("manager"),
+        /** The staff number. */
+        EMPLOYEE_NUMBER("employeeNumber");
+
+        private final String settingName;
+
+        SyncField(String settingName) {
+            this.settingName = settingName;
+        }
+
+        /**
+         * Gives the name of the field in the settings of the realm. A user attribute has it too when the realm names
+         * no other.
+         *
+         * @return the name
+         */
+        public String settingName() {
+            return settingName;
+        }
+    }
+
+    /**
      * The settings of the realm.
      *
      * @param enabled true when the realm turned the sync on
-     * @param department the name of the user attribute with the department
-     * @param title the name of the user attribute with the title
-     * @param manager the name of the user attribute with the user ID of the manager
-     * @param employeeNumber the name of the user attribute with the staff number
+     * @param attributeNames the name of the user attribute of every field
      * @param employerCode the code of the org unit that employs the people of the sync, or null when the realm
      *        has one legal entity
      */
-    record Settings(boolean enabled, String department, String title, String manager, String employeeNumber,
-            String employerCode) {
+    record Settings(boolean enabled, Map<SyncField, String> attributeNames, String employerCode) {
 
         /**
-         * Makes settings that name no employer.
+         * Takes the settings.
+         *
+         * @throws IllegalArgumentException when a field has no attribute
+         */
+        public Settings {
+            attributeNames = Map.copyOf(attributeNames);
+            if (attributeNames.size() < SyncField.values().length) {
+                throw new IllegalArgumentException("Each field needs the name of an attribute");
+            }
+        }
+
+        /**
+         * Makes the settings with the attribute of each field.
          *
          * @param enabled true when the realm turned the sync on
-         * @param department the name of the user attribute with the department
-         * @param title the name of the user attribute with the title
-         * @param manager the name of the user attribute with the user ID of the manager
-         * @param employeeNumber the name of the user attribute with the staff number
+         * @param attributeOf gives the name of the user attribute of a field
+         * @param employerCode the code of the org unit that employs the people of the sync, or null
+         * @return the settings
          */
-        public Settings(boolean enabled, String department, String title, String manager, String employeeNumber) {
-            this(enabled, department, title, manager, employeeNumber, null);
+        public static Settings ofEachField(boolean enabled, Function<SyncField, String> attributeOf,
+                String employerCode) {
+            return new Settings(enabled, Arrays.stream(SyncField.values())
+                    .collect(Collectors.toMap(Function.identity(), attributeOf)), employerCode);
         }
     }
 
