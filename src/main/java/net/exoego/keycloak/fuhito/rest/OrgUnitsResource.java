@@ -26,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -282,7 +283,6 @@ public class OrgUnitsResource {
                     schema = @Schema(type = SchemaType.ARRAY, implementation = OrgUnitRepresentation.class)))
     @BadRequest
     @ApiErrors
-    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
@@ -292,15 +292,7 @@ public class OrgUnitsResource {
             @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
-            @Parameter(
-                    description = "True for rollup units only, such as regions. False for the other units only. "
-                            + "Leave it out for both.")
-            @QueryParam("rollup") Boolean rollup,
-            @Parameter(
-                    description = "True for the units that are legal entities only, such as companies. False for "
-                            + "the other units only. Leave it out for both. A unit is one when its unit type says so.")
-            @QueryParam("legalEntity") Boolean legalEntity,
+            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
             @Parameter(
                     description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
                             + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "
@@ -319,7 +311,7 @@ public class OrgUnitsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             OrgUnitQuery search = new OrgUnitQuery(q, code,
-                    unitType, lateral, rollup, legalEntity, roots,
+                    unitType, categories, roots,
                     hierarchy, limit.checkedDate(asOf));
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
@@ -336,7 +328,6 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The number of units on all pages.")
     @BadRequest
     @ApiErrors
-    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnits(
             @Parameter(
                     description = "A part of the name, of the short name, or of the phonetic name, in any language, "
@@ -346,15 +337,7 @@ public class OrgUnitsResource {
             @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
             @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
-            @Parameter(
-                    description = "True for rollup units only, such as regions. False for the other units only. "
-                            + "Leave it out for both.")
-            @QueryParam("rollup") Boolean rollup,
-            @Parameter(
-                    description = "True for the units that are legal entities only, such as companies. False for "
-                            + "the other units only. Leave it out for both. A unit is one when its unit type says so.")
-            @QueryParam("legalEntity") Boolean legalEntity,
+            @Parameter(ref = "category") @QueryParam("category") UnitCategories categories,
             @Parameter(
                     description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
                             + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "
@@ -369,7 +352,7 @@ public class OrgUnitsResource {
         return Calls.runOperation(context,
                 () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q,
                 code,
-                unitType, lateral, rollup, legalEntity, roots,
+                unitType, categories, roots,
                 hierarchy, limit.checkedDate(asOf)))));
     }
 

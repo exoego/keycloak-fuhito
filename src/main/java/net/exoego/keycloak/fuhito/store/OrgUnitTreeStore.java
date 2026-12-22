@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 
 /**
@@ -27,50 +28,50 @@ public interface OrgUnitTreeStore {
      *
      * @param hierarchyId the ID of the hierarchy
      * @param rootId the ID of the unit to start from
-     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param categories the categories of units to keep, or null for all
      * @param date the date
      * @param first the number of units to skip
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date, int first,
-            int max);
+    List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories, LocalDate date,
+            int first, int max);
 
     /**
      * Counts the units that {@link #treeOn} lists on all pages together.
      *
      * @param hierarchyId the ID of the hierarchy
      * @param rootId the ID of the unit to start from
-     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param categories the categories of units to keep, or null for all
      * @param date the date
      * @return the number of units
      */
-    long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date);
+    long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories, LocalDate date);
 
     /**
      * Lists a page of the direct children of a unit on a date, in the order of siblings.
      *
      * @param hierarchyId the ID of the hierarchy
      * @param parentId the ID of the parent
-     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param categories the categories of units to keep, or null for all
      * @param date the date
      * @param first the number of units to skip
      * @param max the largest number of units to return
      * @return the units of the page
      */
-    List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date,
-            int first, int max);
+    List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
+            LocalDate date, int first, int max);
 
     /**
      * Counts the units that {@link #childrenOn} lists on all pages together.
      *
      * @param hierarchyId the ID of the hierarchy
      * @param parentId the ID of the parent
-     * @param lateral true for lateral units only, false for line units only, or null for both
+     * @param categories the categories of units to keep, or null for all
      * @param date the date
      * @return the number of children
      */
-    long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date);
+    long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories, LocalDate date);
 
     /**
      * The roots that a search of org units keeps.
@@ -94,13 +95,11 @@ public interface OrgUnitTreeStore {
      * @param text a part of a name, a short name, or a phonetic name in any language, with no regard to case
      * @param code the code
      * @param unitTypeId the ID of the unit type
-     * @param lateral true for lateral units only, false for line units only
-     * @param rollup true for rollup units only, false for the other units
-     * @param legalEntity true for legal entities only, false for the other units
+     * @param categories the categories of units to keep, or null for all
      * @param roots the roots to keep in the hierarchy of the search, or null for every unit
      */
-    record OrgUnitFilter(String text, OrgUnitCode code, RefItemId unitTypeId, Boolean lateral, Boolean rollup,
-            Boolean legalEntity, Roots roots) {
+    record OrgUnitFilter(String text, OrgUnitCode code, RefItemId unitTypeId, UnitCategories categories,
+            Roots roots) {
     }
 
     /**

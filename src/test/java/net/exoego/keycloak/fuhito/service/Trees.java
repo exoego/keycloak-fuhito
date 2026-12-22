@@ -14,7 +14,7 @@ final class Trees {
     static List<OrgUnitState> allUnits(OrgUnitService service, LocalDate asOf, String hierarchy) {
         Page page = Page.ofRequest(null, 1000);
         OrgUnitReadService reads = service.readService();
-        return reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, null, null, true,
+        return reads.listOrgUnits(new OrgUnitQuery(null, null, null, null, true,
                 TestIds.hierarchyCode(hierarchy), asOf), page, null)
                 .stream()
                 .flatMap(root -> reads.listSubtree(root.unit().id(), asOf, TestIds.hierarchyCode(hierarchy), null,

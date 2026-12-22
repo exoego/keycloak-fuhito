@@ -50,11 +50,11 @@ class QueryValuesIT {
             Map.entry("GET /external-ids", List.of("resourceId", "resourceType")),
             Map.entry("GET /external-ids/lookup", List.of("externalId", "resourceType", "source")),
             Map.entry("GET /imports/csv/{list}", List.of("asOf", "header")),
-            Map.entry("GET /org-units", List.of("after", "asOf", "code", "hierarchy", "q", "unitType")),
-            Map.entry("GET /org-units/count", List.of("asOf", "code", "hierarchy", "q", "unitType")),
+            Map.entry("GET /org-units", List.of("after", "asOf", "category", "code", "hierarchy", "q", "unitType")),
+            Map.entry("GET /org-units/count", List.of("asOf", "category", "code", "hierarchy", "q", "unitType")),
             Map.entry("GET /org-units/{id}", List.of("asOf", "hierarchy")),
-            Map.entry("GET /org-units/{id}/children", List.of("asOf", "hierarchy")),
-            Map.entry("GET /org-units/{id}/children/count", List.of("asOf", "hierarchy")),
+            Map.entry("GET /org-units/{id}/children", List.of("asOf", "category", "hierarchy")),
+            Map.entry("GET /org-units/{id}/children/count", List.of("asOf", "category", "hierarchy")),
             Map.entry("GET /org-units/{id}/members", List.of("after", "asOf", "costCenter", "hierarchy", "jobTitle",
                     "occupation", "status", "workLocation")),
             Map.entry("GET /org-units/{id}/members/count", List.of("asOf", "costCenter", "hierarchy", "jobTitle",
@@ -62,8 +62,8 @@ class QueryValuesIT {
             Map.entry("GET /org-units/{id}/path", List.of("asOf", "hierarchy")),
             Map.entry("GET /org-units/{id}/role-holders", List.of("asOf", "role")),
             Map.entry("GET /org-units/{id}/role-holders/count", List.of("asOf", "role")),
-            Map.entry("GET /org-units/{id}/subtree", List.of("asOf", "hierarchy")),
-            Map.entry("GET /org-units/{id}/subtree/count", List.of("asOf", "hierarchy")),
+            Map.entry("GET /org-units/{id}/subtree", List.of("asOf", "category", "hierarchy")),
+            Map.entry("GET /org-units/{id}/subtree/count", List.of("asOf", "category", "hierarchy")),
             Map.entry("GET /people", List.of("after", "q", "staffNumber", "userId")),
             Map.entry("GET /people/count", List.of("q", "staffNumber", "userId")),
             Map.entry("GET /people/{id}/assignments", List.of("asOf")),
@@ -99,16 +99,12 @@ class QueryValuesIT {
     // Each endpoint with its boolean parameters, as the OpenAPI document lists them.
     private static final Map<String, List<String>> BOOLEANS = Map.ofEntries(
             Map.entry("DELETE /attribute-definitions/{id}", List.of("clearValues")),
-            Map.entry("GET /org-units", List.of("lateral", "legalEntity", "rollup", "roots")),
-            Map.entry("GET /org-units/count", List.of("lateral", "legalEntity", "rollup", "roots")),
-            Map.entry("GET /org-units/{id}/children", List.of("lateral")),
-            Map.entry("GET /org-units/{id}/children/count", List.of("lateral")),
+            Map.entry("GET /org-units", List.of("roots")),
+            Map.entry("GET /org-units/count", List.of("roots")),
             Map.entry("GET /org-units/{id}/members", List.of("includeDescendants", "seconded")),
             Map.entry("GET /org-units/{id}/members/count", List.of("includeDescendants", "seconded")),
             Map.entry("GET /org-units/{id}/role-holders", List.of("nearest")),
             Map.entry("GET /org-units/{id}/role-holders/count", List.of("nearest")),
-            Map.entry("GET /org-units/{id}/subtree", List.of("lateral")),
-            Map.entry("GET /org-units/{id}/subtree/count", List.of("lateral")),
             Map.entry("GET /people/{id}/assignments", List.of("includePath")),
             Map.entry("GET /people/{id}/qualifications", List.of("all")),
             Map.entry("GET /ref-items", List.of("includeInactive")),
@@ -212,8 +208,8 @@ class QueryValuesIT {
             assertEquals("400 invalid.type roots boolean", failureOf(api.sendGet("/org-units?" + query)), query);
         }
         // Quarkus REST read these as no value, so the list had every unit.
-        for (String query : List.of("lateral=abc", "lateral=", "lateral", "lateral=TRUE")) {
-            assertEquals("400 invalid.type lateral boolean", failureOf(api.sendGet("/org-units?" + query)), query);
+        for (String query : List.of("roots=abc", "roots=", "roots", "roots=TRUE")) {
+            assertEquals("400 invalid.type roots boolean", failureOf(api.sendGet("/org-units?" + query)), query);
         }
         assertEquals("dryRun は boolean 型の値にしてください。別の型の値は変換しません。本文の \"3\" は数値ではなく、3.0 は整数ではありません。"
                 + "クエリの数値は JSON と同じ形で、0 から 9 の数字だけで書いてください。クエリの真偽値は小文字の true か false にしてください。",
@@ -259,8 +255,9 @@ class QueryValuesIT {
                 Api.namesOf(Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&roots=true"))));
         assertEquals(3, Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&roots=false")).size());
         assertEquals(List.of("法人"),
-                Api.namesOf(Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&legalEntity=true"))));
-        assertEquals(2, Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&legalEntity=false")).size());
+                Api.namesOf(Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&category=LEGAL_ENTITY"))));
+        assertEquals(2,
+                Api.jsonBody(api.sendGet("/org-units?asOf=2026-04-01&category=ORDINARY,LATERAL,ROLLUP")).size());
         assertEquals(List.of("法人"), Api.namesOf(Api.jsonBody(api.sendGet("/org-units?asOf=2020-03-31"))));
         assertEquals(1, Api.jsonBody(api.sendGet("/org-units/" + hospital
                 + "/members?asOf=2026-04-01&includeDescendants=true")).size());

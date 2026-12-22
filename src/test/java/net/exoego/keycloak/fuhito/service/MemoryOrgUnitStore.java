@@ -27,6 +27,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.UnitDefaults;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
@@ -135,33 +137,42 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
     MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     @Override
-    public List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date,
-            int first, int max) {
+    public List<PlacedOrgUnit> treeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories,
+            LocalDate date, int first, int max) {
         OrgUnitTree tree = new OrgUnitTree(this, refItems, date, hierarchyId);
         // As in the database, a unit that does not exist on the date has no tree.
-        return tree.unitExists(rootId) ? toPlaced(filterLateral(lateral, tree.subtreeOf(rootId)), first, max)
+        return tree.unitExists(rootId) ? toPlaced(filterCategories(categories, tree.subtreeOf(rootId)), first, max)
                 : List.of();
     }
 
     @Override
-    public List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date,
-            int first, int max) {
-        return toPlaced(filterLateral(lateral, new OrgUnitTree(this, refItems, date, hierarchyId).childrenOf(parentId)),
-                first, max);
+    public List<PlacedOrgUnit> childrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
+            LocalDate date, int first, int max) {
+        return toPlaced(filterCategories(categories, new OrgUnitTree(this, refItems, date,
+                hierarchyId).childrenOf(parentId)), first, max);
     }
 
     @Override
-    public long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, Boolean lateral, LocalDate date) {
-        return treeOn(hierarchyId, rootId, lateral, date, 0, Integer.MAX_VALUE).size();
+    public long countTreeOn(HierarchyId hierarchyId, OrgUnitId rootId, UnitCategories categories, LocalDate date) {
+        return treeOn(hierarchyId, rootId, categories, date, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, Boolean lateral, LocalDate date) {
-        return childrenOn(hierarchyId, parentId, lateral, date, 0, Integer.MAX_VALUE).size();
+    public long countChildrenOn(HierarchyId hierarchyId, OrgUnitId parentId, UnitCategories categories,
+            LocalDate date) {
+        return childrenOn(hierarchyId, parentId, categories, date, 0, Integer.MAX_VALUE).size();
     }
 
-    private static List<OrgUnitState> filterLateral(Boolean lateral, List<OrgUnitState> states) {
-        return states.stream().filter(state -> lateral == null || state.lateral() == lateral).toList();
+    private List<OrgUnitState> filterCategories(UnitCategories categories, List<OrgUnitState> states) {
+        return states.stream().filter(state -> categories == null || categories.kept().contains(categoryOf(state)))
+                .toList();
+    }
+
+    private UnitCategory categoryOf(OrgUnitState state) {
+        if (legalEntityTypes.contains(state.version().unitTypeId())) {
+            return UnitCategory.LEGAL_ENTITY;
+        }
+        return state.lateral() ? UnitCategory.LATERAL : state.rollup() ? UnitCategory.ROLLUP : UnitCategory.ORDINARY;
     }
 
     @Override
@@ -196,8 +207,7 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
         List<OrgUnitState> units = search.roots() == null ? tree.allUnits()
                 : search.roots() == Roots.LINKED ? tree.linkedRoots()
                 : tree.rootUnits().stream().filter(state -> !state.rollup()).toList();
-        return filterLateral(search.lateral(), units).stream()
-                .filter(state -> search.rollup() == null || state.rollup() == search.rollup())
+        return filterCategories(search.categories(), units).stream()
                 .filter(state -> text == null || state.version().names().byLanguage().values().stream()
                         .flatMap(names -> java.util.stream.Stream.of(names.name(), names.shortName(),
                                 names.phoneticName()))
@@ -205,8 +215,6 @@ final class MemoryOrgUnitStore implements OrgUnitStore, OrgUnitTreeStore {
                 .filter(state -> search.code() == null || search.code().equals(state.version().code()))
                 .filter(state -> search.unitTypeId() == null
                         || search.unitTypeId().equals(state.version().unitTypeId()))
-                .filter(state -> search.legalEntity() == null
-                        || search.legalEntity() == legalEntityTypes.contains(state.version().unitTypeId()))
                 .sorted(Comparator.comparing(OrgUnitState::version, ORDER))
                 .toList();
     }

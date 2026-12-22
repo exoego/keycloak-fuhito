@@ -34,7 +34,7 @@ Each number is the best of five requests, measured by curl on the same machine.
 | Org units, first page | `/org-units?max=100` | 82 |
 | Org units, last page | `/org-units?first=4900&max=100` | 95 |
 | Roots | `/org-units?roots=true` | 6 |
-| Legal entities | `/org-units?legalEntity=true` | 6 |
+| Legal entities | `/org-units?category=LEGAL_ENTITY` | 6 |
 | One org unit | `/org-units/u-4321` | 5 |
 | Children of a division | `/org-units/u-1/children` | 5 |
 | Subtree of the company, first page | `/org-units/u-0/subtree?max=100` | 81 |

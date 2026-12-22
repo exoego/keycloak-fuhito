@@ -15,6 +15,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PlacedOrgUnit;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
@@ -27,7 +29,7 @@ import net.exoego.keycloak.fuhito.store.RefItemStore;
 public class LegalEntityEmployers implements Employers {
 
     private static final OrgUnitTreeStore.OrgUnitFilter LEGAL_ENTITIES = new OrgUnitTreeStore.OrgUnitFilter(null, null,
-            null, null, null, true, null);
+            null, UnitCategories.keepOnly(UnitCategory.LEGAL_ENTITY), null);
 
     private final OrgUnitStore orgUnits;
     private final RefItemStore refItems;

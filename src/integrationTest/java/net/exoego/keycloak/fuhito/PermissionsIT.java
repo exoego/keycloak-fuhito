@@ -107,10 +107,11 @@ class PermissionsIT {
     }
 
     private static List<String> structureReads() {
-        return List.of("", "/org-units", "/org-units?legalEntity=true", "/org-units/" + unit, "/org-units/" + unit + "/children",
-                "/org-units/" + unit + "/subtree", "/org-units/" + unit + "/path", "/org-units/" + unit + "/history",
-                "/hierarchies", "/ref-items?kind=UNIT_TYPE", "/org-units/count", "/org-units/" + unit + "/children/count",
-                "/org-units/" + unit + "/subtree/count", "/hierarchies/count", "/ref-items/count?kind=UNIT_TYPE");
+        return List.of("", "/org-units", "/org-units?category=LEGAL_ENTITY", "/org-units/" + unit,
+                "/org-units/" + unit + "/children", "/org-units/" + unit + "/subtree", "/org-units/" + unit + "/path",
+                "/org-units/" + unit + "/history", "/hierarchies", "/ref-items?kind=UNIT_TYPE", "/org-units/count",
+                "/org-units/" + unit + "/children/count", "/org-units/" + unit + "/subtree/count", "/hierarchies/count",
+                "/ref-items/count?kind=UNIT_TYPE");
     }
 
     // A count needs the same permission as its list.

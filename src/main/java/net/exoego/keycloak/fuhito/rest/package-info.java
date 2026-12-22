@@ -336,6 +336,15 @@
                     @Parameter(name = "asOf", in = ParameterIn.QUERY,
                             description = "The date to read. The default is today in the time zone of the realm.",
                             schema = @Schema(type = SchemaType.STRING, format = "date")),
+                    @Parameter(name = "category", in = ParameterIn.QUERY,
+                            description = "The categories of units to keep, with a comma between them. The default "
+                                    + "is every category. A unit is in one category on a date, by the mark of its "
+                                    + "unit type. `ORDINARY` is a unit with no mark, such as a department. "
+                                    + "`LEGAL_ENTITY` is a legal entity, such as a company. `LATERAL` is a lateral "
+                                    + "unit, such as a committee. `ROLLUP` is a rollup unit, such as a region.",
+                            style = ParameterStyle.FORM, explode = Explode.FALSE,
+                            schema = @Schema(type = SchemaType.ARRAY, implementation = UnitCategory.class,
+                                    minItems = 1, uniqueItems = true)),
                     @Parameter(name = "changeOrder", in = ParameterIn.QUERY,
                             description = """
                                     The ID of the change order that the write belongs to.
@@ -361,10 +370,6 @@
                     @Parameter(name = "jobTitle", in = ParameterIn.QUERY,
                             description = "The code of a job title to keep.",
                             schema = @Schema(type = SchemaType.STRING)),
-                    @Parameter(name = "lateral", in = ParameterIn.QUERY,
-                            description = "True for lateral units only, such as committees. False for line units "
-                                    + "only. Leave it out for both.",
-                            schema = @Schema(type = SchemaType.BOOLEAN)),
                     @Parameter(name = "max", in = ParameterIn.QUERY,
                             description = "The largest number of entries to return.",
                             schema = @Schema(type = SchemaType.INTEGER, format = "int32", minimum = "0", maximum = "1000",
@@ -384,10 +389,13 @@ package net.exoego.keycloak.fuhito.rest;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import org.eclipse.microprofile.openapi.annotations.Components;
 import org.eclipse.microprofile.openapi.annotations.ExternalDocumentation;
 import org.eclipse.microprofile.openapi.annotations.OpenAPIDefinition;
+import org.eclipse.microprofile.openapi.annotations.enums.Explode;
 import org.eclipse.microprofile.openapi.annotations.enums.ParameterIn;
+import org.eclipse.microprofile.openapi.annotations.enums.ParameterStyle;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.info.Info;
 import org.eclipse.microprofile.openapi.annotations.info.License;

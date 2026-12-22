@@ -38,6 +38,7 @@ import net.exoego.keycloak.fuhito.domain.QualificationKindCode;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
+import net.exoego.keycloak.fuhito.domain.UnitCategories;
 import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
@@ -95,7 +96,8 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             Map.entry(OrgUnitCode.class, OrgUnitCode::ofField),
             Map.entry(RefKindCode.class, RefKindCode::ofField),
             Map.entry(SourceSystem.class, SourceSystem::ofField),
-            Map.entry(StaffNumber.class, StaffNumber::ofField));
+            Map.entry(StaffNumber.class, StaffNumber::ofField),
+            Map.entry(UnitCategories.class, UnitCategories::ofField));
 
     // The limits that the OpenAPI document gives to a whole number in a query, by the name of the parameter. Its
     // type gives the others.
