@@ -16,6 +16,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -116,9 +117,9 @@ class UserRetirementTest {
         AssignmentId openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         periodsOfService.changeTerms(open,
                 new TermsChange(LocalDate.parse("2024-04-01"), null, null, EmploymentStatus.ON_LEAVE, null, null));
-        ReportingLineId openLine = lineService.addReportingLine(openAssignment, BOSS, null,
+        ReportingLineId openLine = lineService.addReportingLine(openAssignment, BOSS, LineKind.SOLID,
                 LocalDate.parse("2022-04-01"), null).id();
-        lineService.addReportingLine(pastAssignment, BOSS, null, LocalDate.parse("2015-04-01"), null);
+        lineService.addReportingLine(pastAssignment, BOSS, LineKind.SOLID, LocalDate.parse("2015-04-01"), null);
         PeriodOfServiceId other = employUser("bob", LocalDate.parse("2022-04-01"), null);
         assignFrom(other, LocalDate.parse("2022-04-01"));
 
@@ -143,7 +144,7 @@ class UserRetirementTest {
         AssignmentId fixedAssignment = assignFrom(fixed, LocalDate.parse("2026-04-01"));
         PeriodOfServiceId startsToday = employUser("alice", LocalDate.parse("2026-06-15"), null, unitId("company-b"));
         AssignmentId todayAssignment = assignFrom(startsToday, LocalDate.parse("2026-06-15"));
-        lineService.addReportingLine(todayAssignment, BOSS, null, LocalDate.parse("2026-06-15"), null);
+        lineService.addReportingLine(todayAssignment, BOSS, LineKind.SOLID, LocalDate.parse("2026-06-15"), null);
         PeriodOfServiceId future = employUser("alice", LocalDate.parse("2027-04-01"), null);
         assignFrom(future, LocalDate.parse("2027-04-01"));
 
@@ -169,10 +170,10 @@ class UserRetirementTest {
         PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         AssignmentId assignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         AssignmentId later = assignFrom(open, LocalDate.parse("2026-07-01"));
-        ReportingLineId line = lineService.addReportingLine(assignment, BOSS, null, LocalDate.parse("2022-04-01"), null)
-                .id();
-        ReportingLineId laterLine = lineService.addReportingLine(later, BOSS, null, LocalDate.parse("2026-07-01"), null)
-                .id();
+        ReportingLineId line = lineService.addReportingLine(assignment, BOSS, LineKind.SOLID,
+                LocalDate.parse("2022-04-01"), null).id();
+        ReportingLineId laterLine = lineService.addReportingLine(later, BOSS, LineKind.SOLID,
+                LocalDate.parse("2026-07-01"), null).id();
         unitRoles.insertNew(new UnitRole(unitRoleId("role-1"), open, null, userId("alice"), unit, itemId("hr-contact"),
                 false, ValidPeriod.startingAt(LocalDate.parse("2022-04-01")), 1));
         unitRoles.insertNew(new UnitRole(unitRoleId("role-2"), open, null, userId("alice"), unit, itemId("hr-contact"),
@@ -244,12 +245,13 @@ class UserRetirementTest {
     void theLinesToARemovedManagerEndToday() {
         PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2022-04-01"), null);
         AssignmentId assignment = assignFrom(periodOfService, LocalDate.parse("2022-04-01"));
-        lineService.addReportingLine(assignment, BOSS, "SOLID", LocalDate.parse("2022-04-01"), null);
-        lineService.addReportingLine(assignment, BOSS, "DOTTED", LocalDate.parse("2023-04-01"),
+        lineService.addReportingLine(assignment, BOSS, LineKind.SOLID, LocalDate.parse("2022-04-01"), null);
+        lineService.addReportingLine(assignment, BOSS, LineKind.DOTTED, LocalDate.parse("2023-04-01"),
                 LocalDate.parse("2024-04-01"));
-        ReportingLine future = lineService.addReportingLine(assignment, BOSS, "DOTTED",
+        ReportingLine future = lineService.addReportingLine(assignment, BOSS, LineKind.DOTTED,
                 LocalDate.parse("2027-04-01"), null);
-        lineService.addReportingLine(assignment, personId("other"), "DOTTED", LocalDate.parse("2022-04-01"), null);
+        lineService.addReportingLine(assignment, personId("other"), LineKind.DOTTED, LocalDate.parse("2022-04-01"),
+                null);
 
         assertEquals(List.of("UPDATE FUHITO_REPORTING_LINE", "DELETE FUHITO_REPORTING_LINE " + future.id()),
                 describeWrites(retirement.retireUser(userId("boss"))).stream()

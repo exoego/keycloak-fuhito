@@ -74,18 +74,18 @@ public class ReportingLineService {
      *
      * @param assignmentId the ID of the assignment of the person who reports
      * @param managerPersonId the ID of the person who is the manager
-     * @param kind {@code SOLID} or {@code DOTTED}, or null for {@code SOLID}
+     * @param kind the kind
      * @param validFrom the first date of the line
      * @param validTo the first date after the line, or null
      * @return the new line
      * @throws FuhitoException when a value is bad, the line is not inside the assignment, the manager is the
      *         person, or the assignment has a solid line on the same dates already
      */
-    public ReportingLine addReportingLine(AssignmentId assignmentId, PersonId managerPersonId, String kind,
+    public ReportingLine addReportingLine(AssignmentId assignmentId, PersonId managerPersonId, LineKind kind,
             LocalDate validFrom, LocalDate validTo) {
         Checks.requiredValue("assignmentId", assignmentId);
         Checks.requiredValue("managerPersonId", managerPersonId);
-        LineKind lineKind = Checks.optionalEnum("kind", LineKind.class, kind, LineKind.SOLID);
+        Checks.requiredValue("kind", kind);
         LocalDate from = Checks.requiredValue("validFrom", validFrom);
         LocalDate to = validTo;
         List<Assignment> rows = sources.assignments().rowsOf(assignmentId);
@@ -100,11 +100,11 @@ public class ReportingLineService {
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
                 periodOfServiceOf(rows.getFirst()).map(PeriodOfService::personId).orElse(null));
-        if (lineKind == LineKind.SOLID) {
+        if (kind == LineKind.SOLID) {
             ReportingLineRules.requireNoOtherSolid(assignmentId, period, store.findByAssignment(assignmentId));
         }
         ReportingLine line = new ReportingLine(ExtensionId.randomId(ReportingLineId::new), assignmentId,
-                managerPersonId, manager.userId(), lineKind, period, 1);
+                managerPersonId, manager.userId(), kind, period, 1);
         store.insertNew(line);
         return line;
     }

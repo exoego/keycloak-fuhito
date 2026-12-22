@@ -492,8 +492,8 @@ public class AttributeSyncService {
         }
         if (wanted != null) {
             record.accept(new ReportingLineWrite(true, "",
-                    from.lineService()
-                            .addReportingLine(assignmentId, managerPersonId, "SOLID", today, null)));
+                    from.lineService().addReportingLine(assignmentId, managerPersonId, ReportingLine.LineKind.SOLID,
+                            today, null)));
         }
         tally.reportingLinesChanged++;
     }
