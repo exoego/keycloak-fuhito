@@ -14,10 +14,12 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
+import net.exoego.keycloak.fuhito.domain.ReportingLine.LineKind;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -91,7 +93,8 @@ public class ReportingLinesResource {
             var line = toRepresentation(externalIds.createWithId(IdKind.REPORTING_LINE,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.addReportingLine(assignmentId, manager, body.kind(), body.validFrom(),
+                    () -> service.addReportingLine(assignmentId, manager,
+                            Checks.optionalEnum("kind", LineKind.class, body.kind(), LineKind.SOLID), body.validFrom(),
                             body.validTo()),
                     created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, line.id().value(), pathOf(line.id()), line);

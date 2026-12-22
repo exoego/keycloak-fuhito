@@ -123,7 +123,7 @@ final class ReportingLineImport {
         ImportReportingLineRow row = line.row();
         report.addWrite(new ReportingLineWrite(true, "",
                 match.createWithId(line.source(), ExternalId.ofOptionalField("externalId", row.externalId()),
-                () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind().name(),
+                () -> lines.addReportingLine(line.assignmentId(), line.managerId(), line.kind(),
                         row.validFrom() == null ? date : row.validFrom(), row.validTo()),
                 created -> created.id())));
         return Outcome.CREATED;
