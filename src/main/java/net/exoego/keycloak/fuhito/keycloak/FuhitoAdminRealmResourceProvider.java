@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.jpa.StatementTimeout;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
+import net.exoego.keycloak.fuhito.store.JobRunStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
@@ -144,7 +145,7 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                         Instant.now().truncatedTo(ChronoUnit.MILLIS)),
                 new FuhitoResource.Pieces() {
                     @Override
-                    public <T> T runAlone(String job, boolean record, Supplier<T> run) {
+                    public <T> T runAlone(JobRunStore.Job job, boolean record, Supplier<T> run) {
                         return OneAtATime.outsideTransaction(request, () -> OneAtATime.runJob(
                                 session.getKeycloakSessionFactory(), job, realmId, record, run));
                     }

@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
 import net.exoego.keycloak.fuhito.service.SyncReport;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
+import net.exoego.keycloak.fuhito.store.JobRunStore.Job;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -84,7 +85,8 @@ public class AttributeSyncResource {
     public JobRunRepresentation getLastSyncRun() {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> runs.lastRun("sync").map(run -> JobRunRepresentation.ofRun(run, Instant.now()))
-                        .orElseThrow(() -> FuhitoException.notFound("job.never_ran", Map.of("job", "sync"))));
+                () -> runs.lastRun(Job.SYNC).map(run -> JobRunRepresentation.ofRun(run, Instant.now()))
+                        .orElseThrow(() -> FuhitoException.notFound("job.never_ran",
+                                Map.of("job", Job.SYNC.apiName()))));
     }
 }

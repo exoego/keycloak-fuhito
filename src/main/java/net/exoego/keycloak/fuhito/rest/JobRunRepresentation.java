@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.store.JobRunStore.JobRun;
+import net.exoego.keycloak.fuhito.store.JobRunStore.State;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -37,10 +38,10 @@ public record JobRunRepresentation(
     private static final ObjectMapper JSON = new ObjectMapper();
 
     static JobRunRepresentation ofRun(JobRun run, Instant now) {
-        boolean abandoned = run.state().equals("RUNNING") && run.startedAt().plus(ABANDONED_AFTER).isBefore(now);
+        boolean abandoned = run.state() == State.RUNNING && run.startedAt().plus(ABANDONED_AFTER).isBefore(now);
         Map<String, Object> report = run.report() == null ? null
                 : Unchecked.runIo(() -> JSON.readValue(run.report(), new TypeReference<Map<String, Object>>() { }));
-        return new JobRunRepresentation(run.job(), abandoned ? "ABANDONED" : run.state(), run.startedAt().toString(),
-                Objects.toString(run.endedAt(), null), report, run.errorCode());
+        return new JobRunRepresentation(run.job().apiName(), abandoned ? "ABANDONED" : run.state().name(),
+                run.startedAt().toString(), Objects.toString(run.endedAt(), null), report, run.errorCode());
     }
 }
