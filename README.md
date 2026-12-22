@@ -4,6 +4,8 @@
 
 A Keycloak extension that stores organization structure and its history for each realm.
 
+![Systems write org changes to fuhito inside a Keycloak realm. Other systems read the org structure on any date, and tokens carry the assignments of today.](docs/images/concept.svg)
+
 It answers questions like these.
 
 - Which org units exist, and how do they form a tree?
