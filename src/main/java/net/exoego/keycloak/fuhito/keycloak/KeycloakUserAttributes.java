@@ -77,15 +77,16 @@ final class KeycloakUserAttributes implements UserAttributeSource {
     @Override
     public List<Values> usersWithDepartment(Settings settings) {
         EntityManager em = session.getProvider(JpaConnectionProvider.class).getEntityManager();
-        Set<String> names = attributeNames(settings);
+        Map<SyncField, String> attributes = settings.attributeNames();
         List<Values> result = new ArrayList<>();
+        Set<String> names = attributeNames(settings);
         UserAttributeValues.ofRealm(em, new RealmId(realm.getId()), names).forEach((userId, values) -> {
-            String department = nonBlankValue(values, settings.attributeNames().get(SyncField.DEPARTMENT));
+            String department = nonBlankValue(values, attributes.get(SyncField.DEPARTMENT));
             if (department != null) {
                 result.add(new Values(new UserId(userId), department,
-                        nonBlankValue(values, settings.attributeNames().get(SyncField.TITLE)),
-                        KeycloakId.ofText(nonBlankValue(values, settings.attributeNames().get(SyncField.MANAGER)), UserId::new),
-                        nonBlankValue(values, settings.attributeNames().get(SyncField.EMPLOYEE_NUMBER))));
+                        nonBlankValue(values, attributes.get(SyncField.TITLE)),
+                        KeycloakId.ofText(nonBlankValue(values, attributes.get(SyncField.MANAGER)), UserId::new),
+                        nonBlankValue(values, attributes.get(SyncField.EMPLOYEE_NUMBER))));
             }
         });
         return result;
