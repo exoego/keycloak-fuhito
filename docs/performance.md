@@ -440,10 +440,24 @@ Each file has one person, one period of service, and one assignment for each of 
 What the runs showed.
 
 - The time grows about in line with the number of rows.
-- A new row takes about 0.2 ms. A changed assignment takes about 3 ms. Why is not known yet.
+- A new row takes about 0.2 ms. A changed assignment took about 3 ms. Each one ran 20 statements of its own.
 - One file of 9.7 MiB that changed the names and the assignments of 37,000 people did not end in 300 seconds. The transaction of Keycloak timed out then. The import failed with the status 500 and wrote nothing.
 - An import holds the realm alone for all of its time. So the other writes of the realm wait that long, at most the 300 seconds above.
 - A removal of a user in Keycloak that came 3 seconds after the start of the import of 41,000 new people waited 21 seconds and then went through. That was before such a change got a wait of 5 seconds. See "A change in Keycloak that waits for a bulk write" in [keycloak-integration.md](keycloak-integration.md).
+
+### Changed assignments, stored together
+
+Later, an import stores the new details of assignments together, as it does with new assignments. A row that also changes the end of its assignment is still stored alone.
+
+Run on 2026-12-23 before and after that change, with Keycloak 26.8.2 and PostgreSQL 18, on the same laptop. One run each. The laptop was slower than in the runs above, so compare only the numbers here. The files are the ones above, with one that sets `allocationPercent` of each assignment.
+
+| N | Before | After | Statements for each row, before | After |
+|---|---|---|---|---|
+| 5,000 | 21.0 s | 3.2 s | 20 | 4 |
+| 10,000 | 46.0 s | 6.6 s | 20 | 4 |
+| 20,000 | | 14.0 s | | 4 |
+
+New rows and changed names took the same time before and after.
 
 ## What the numbers say
 

@@ -160,24 +160,24 @@ public class AssignmentService {
      *         the external ID belongs to another assignment
      */
     public Written addAssignment(AssignmentValues request) {
-        NewAssignments adds = newAssignments(externalIds);
+        AssignmentBatch adds = startBatch(externalIds);
         AssignmentId id = adds.addAssignment(request);
-        adds.insertNew();
+        adds.storePending();
         return new Written(getAssignment(id), writesOfSwitched(adds.switched), adds.endings.changedOthers());
     }
 
     /**
-     * Starts new assignments of one list of writes.
+     * Starts the batch of one list of writes.
      *
      * @param ids finds the assignment that an ID of a system names
-     * @return the new assignments
+     * @return the batch
      */
-    NewAssignments newAssignments(ExternalIdWrites.Lookup<AssignmentId> ids) {
-        return newAssignments(new ExternalIdWrites<>(externalIdStore, IdKind.ASSIGNMENT, ids, guards));
+    AssignmentBatch startBatch(ExternalIdWrites.Lookup<AssignmentId> ids) {
+        return startBatch(new ExternalIdWrites<>(externalIdStore, IdKind.ASSIGNMENT, ids, guards));
     }
 
-    private NewAssignments newAssignments(ExternalIdWrites<AssignmentId> ids) {
-        return new NewAssignments(this, rules, ids, store, externalIdStore, periodsOfService, orgUnits, guards);
+    private AssignmentBatch startBatch(ExternalIdWrites<AssignmentId> ids) {
+        return new AssignmentBatch(this, rules, ids, store, externalIdStore, periodsOfService, orgUnits, guards);
     }
 
     /**
@@ -194,34 +194,19 @@ public class AssignmentService {
      */
     public Written changeDetails(AssignmentId id, AssignmentValues request) {
         Checks.requiredValue("body", request);
-        LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
+        Checks.requiredValue("validFrom", request.validFrom());
         List<Assignment> rows = requireRows(id);
-        Assignment current = rows.stream()
-                .filter(r -> r.period().containsDate(from))
-                .findFirst()
-                .orElseThrow(() -> FuhitoException.notFound("assignment.not_valid_on",
-                        Map.of("id", id, "date", from.toString())));
+        AssignmentRules.DetailChange change = rules.checkedDetails(rows, request);
+        Assignment claimant = change.claimant();
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         endings.noteRows(rows);
-
-        List<AssignmentId> holders;
-        if (current.period().from().equals(from)) {
-            Assignment corrected = rules.buildRow(current.rowId(), id, current.periodOfServiceId(), current.orgUnitId(),
-                    current.period(), request, current, current.source());
-            guards.masked().requireNone(id, "attributes",
-                    corrected.attributes());
-            holders = rules.claimPrimary(corrected, request, endings);
-            store.updateExisting(corrected);
+        guards.masked().requireNone(id, "attributes", claimant.attributes());
+        List<AssignmentId> holders = rules.claimPrimary(claimant, request, endings);
+        if (change.shortened() == null) {
+            store.updateExisting(claimant);
         } else {
-            List<ValidPeriod> parts = current.period().splitAt(from);
-            // Build the new row first, so that a bad value fails before anything is written.
-            Assignment next = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), id,
-                    current.periodOfServiceId(), current.orgUnitId(), parts.get(1), request, current, current.source());
-            guards.masked().requireNone(id, "attributes",
-                    next.attributes());
-            holders = rules.claimPrimary(next, request, endings);
-            store.updateExisting(current.withPeriod(parts.getFirst()));
-            store.insertNew(next);
+            store.updateExisting(change.shortened());
+            store.insertNew(claimant);
         }
         return new Written(getAssignment(id), writesOfSwitched(holders), endings.changedOthers());
     }

@@ -295,6 +295,11 @@ public class JpaAssignmentStore implements AssignmentStore {
     public void updateAll(List<Assignment> rows) {
         Versions.countUpAssignments(em, realmId,
                 rows.stream().map(row -> row.assignmentId().value()).collect(Collectors.toSet()));
+        // The session then has every row, so the lookups below read nothing.
+        em.createQuery("select a from AssignmentEntity a where %s".formatted(ManyIds.isOneOf("a.id", "ids")),
+                        AssignmentEntity.class)
+                .setParameter("ids", ManyIds.arrayOf(rows.stream().map(row -> row.rowId().value()).toList()))
+                .getResultList();
         for (Assignment row : rows) {
             copyToEntity(row,
                     Rows.requireInRealm(em, AssignmentEntity.class, row.rowId().value(), realmId,

@@ -493,7 +493,7 @@ public class PeriodsOfServiceResource {
         Iterator<PeriodOfServiceRepresentation> periodsOfService = toRepresentations(transfers.stream()
                 .flatMap(transfer -> Stream.of(transfer.ended(), transfer.started()))
                 .toList()).iterator();
-        Iterator<AssignmentRepresentation> newAssignments = AssignmentsResource.toRepresentations(assignments.getAll(
+        Iterator<AssignmentRepresentation> startBatch = AssignmentsResource.toRepresentations(assignments.getAll(
                 transfers.stream().flatMap(transfer -> transfer.assignmentIds().stream()).toList()), externalIds)
                 .iterator();
         Iterator<ReportingLineRepresentation> newLines = ReportingLinesResource.toRepresentations(transfers.stream()
@@ -515,7 +515,7 @@ public class PeriodsOfServiceResource {
             changes.addAll(takeNext(cutChanges, cutOfTransfer.next().size()));
             changes.add(new RequestContext.ChangeRecord(Change.CREATE, RESOURCE_TYPE, started.id().value(),
                     "fuhito/periods-of-service/" + started.id(), started));
-            var assignmentsOfTransfer = takeNext(newAssignments, transfer.assignmentIds().size());
+            var assignmentsOfTransfer = takeNext(startBatch, transfer.assignmentIds().size());
             assignmentsOfTransfer.forEach(assignment -> changes.add(new RequestContext.ChangeRecord(Change.CREATE,
                     AssignmentsResource.RESOURCE_TYPE, assignment.id().value(), "fuhito/assignments/" + assignment.id(),
                     assignment)));

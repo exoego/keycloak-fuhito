@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,10 +33,10 @@ import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireInsidePe
 import static net.exoego.keycloak.fuhito.service.AssignmentRules.requireOrgUnitCovers;
 
 /**
- * The new assignments of one list of writes. Each one is checked against the stored assignments and the new
- * ones before it. All of them are stored together.
+ * The new assignments and the new details of assignments of one list of writes. Each one is checked against the stored
+ * assignments and the ones before it. All of them are stored together.
  */
-final class NewAssignments {
+final class AssignmentBatch {
 
     final Set<AssignmentId> switched = new LinkedHashSet<>();
     final EndedOnStartChanges endings;
@@ -54,8 +55,14 @@ final class NewAssignments {
     private final Map<AssignmentId, Assignment> added = new LinkedHashMap<>();
     private final List<ExternalIdRow> rows = new ArrayList<>();
     private final List<AssignmentId> inserted = new ArrayList<>();
+    // The new details that are not stored yet.
+    private final List<Assignment> updates = new ArrayList<>();
+    private final List<Assignment> splits = new ArrayList<>();
+    private final Set<AssignmentId> changed = new LinkedHashSet<>();
+    private final Set<PeriodOfServiceId> changedPeriods = new HashSet<>();
+    private final Map<AssignmentId, AssignmentView> changedViews = new HashMap<>();
 
-    NewAssignments(AssignmentService service, AssignmentRules rules, ExternalIdWrites<AssignmentId> ids,
+    AssignmentBatch(AssignmentService service, AssignmentRules rules, ExternalIdWrites<AssignmentId> ids,
             AssignmentStore store, ExternalIdStore externalIdStore, PeriodOfServiceStore periodsOfService,
             OrgUnitStore orgUnits, Guards guards) {
         this.service = service;
@@ -117,7 +124,7 @@ final class NewAssignments {
 
     /**
      * Checks a new assignment as {@link AssignmentService#addAssignment(AssignmentValues)} does, and keeps it for
-     * {@link #insertNew}.
+     * {@link #storePending}.
      *
      * @param request the values of the request
      * @return the ID of the new assignment
@@ -153,15 +160,56 @@ final class NewAssignments {
         return assignmentId;
     }
 
+    /**
+     * Checks new details of a stored assignment as {@link AssignmentService#changeDetails} does, and keeps them for
+     * {@link #storePending}. No other assignment gives the primary flag to it.
+     *
+     * @param rows every row of the assignment, which no pending write changes
+     * @param request the new details and their first date
+     */
+    void changeDetails(List<Assignment> rows, AssignmentValues request) {
+        AssignmentRules.DetailChange change = rules.checkedDetails(rows, request);
+        Assignment claimant = change.claimant();
+        PeriodOfServiceId periodOfServiceId = claimant.periodOfServiceId();
+        guards.masked().requireNone(claimant.assignmentId(), "attributes", claimant.attributes());
+        rules.claimPrimary(claimant, request, rowsOf(periodOfServiceId), endings);
+        // The database refuses two primary rows on one date after each statement. So the row that gave up the flag
+        // is stored before this one takes it.
+        if (claimant.primary() && changedPeriods.contains(periodOfServiceId)) {
+            storePending();
+        }
+        endings.noteRows(rows);
+        List<Assignment> ofPeriod = rowsOf(periodOfServiceId);
+        Assignment update = change.shortened() == null ? claimant : change.shortened();
+        ofPeriod.replaceAll(row -> row.rowId().equals(update.rowId()) ? update : row);
+        updates.add(update);
+        if (change.shortened() != null) {
+            ofPeriod.add(claimant);
+            splits.add(claimant);
+        }
+        changed.add(claimant.assignmentId());
+        changedPeriods.add(periodOfServiceId);
+    }
+
     private List<Assignment> rowsOf(PeriodOfServiceId periodOfServiceId) {
         return ofPeriodOfService.computeIfAbsent(periodOfServiceId,
                 id -> new ArrayList<>(store.rowsOfPeriodOfService(id)));
     }
 
     /**
-     * Stores the new assignments that are not stored yet, with their IDs of other systems.
+     * Stores the new assignments that are not stored yet, with their IDs of other systems, and the new details.
      */
-    void insertNew() {
+    void storePending() {
+        // A stored row gets shorter before the row that follows it.
+        if (!changed.isEmpty()) {
+            store.updateAll(List.copyOf(updates));
+            store.insertAll(List.copyOf(splits));
+            changedViews.putAll(service.findAll(changed));
+            updates.clear();
+            splits.clear();
+            changed.clear();
+            changedPeriods.clear();
+        }
         store.insertAll(List.copyOf(added.values()));
         externalIdStore.insertAll(List.copyOf(rows));
         inserted.addAll(added.keySet());
@@ -170,19 +218,21 @@ final class NewAssignments {
     }
 
     /**
-     * Reads the new assignments that {@link #insertNew} stored, with one read for each kind of record.
+     * Reads the assignments that {@link #storePending} stored, with one read for each kind of record.
      *
      * @return the assignments, by ID
      */
     Map<AssignmentId, AssignmentView> readViews() {
-        return service.findAll(inserted);
+        Map<AssignmentId, AssignmentView> views = new HashMap<>(changedViews);
+        views.putAll(service.findAll(inserted));
+        return views;
     }
 
     /**
-     * Finds the other assignments whose {@code endedOnStart} the new assignments that {@link #insertNew} stored
-     * changed, and counts up their versions.
+     * Finds the other assignments whose {@code endedOnStart} the writes that {@link #storePending} stored changed, and
+     * counts up their versions.
      *
-     * @return the propagated changes by the ID of the new assignment that caused them
+     * @return the propagated changes by the ID of the assignment that caused them
      */
     Map<AssignmentId, List<PropagatedChange>> changedBy() {
         return endings.changedBy();
