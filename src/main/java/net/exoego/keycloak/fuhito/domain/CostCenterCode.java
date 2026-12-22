@@ -2,12 +2,15 @@ package net.exoego.keycloak.fuhito.domain;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * The code of a cost center, an item of reference data.
  *
  * @param value the code
  */
+@Schema(type = SchemaType.STRING, maxLength = 64, pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 public record CostCenterCode(String value) implements RefItemCode<CostCenterCode> {
 
     /**

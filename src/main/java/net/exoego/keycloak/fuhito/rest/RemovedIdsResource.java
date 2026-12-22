@@ -64,15 +64,15 @@ public class RemovedIdsResource {
     @ApiErrors
     public Response allowRemovedId(
             @Parameter(description = "The name of the system, for an ID.", schema = @Schema(maxLength = 64))
-            @QueryParam("source") String source,
+            @QueryParam("source") SourceSystem source,
             @Parameter(description = "The ID in that system.", schema = @Schema(maxLength = 255))
-            @QueryParam("externalId") String externalId,
+            @QueryParam("externalId") ExternalId externalId,
             @Parameter(description = "The ID of the Keycloak user, in place of `source` and `externalId`.")
             @QueryParam("userId") String userId) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            String entry = service.allowAgain(SourceSystem.ofOptionalField("source", source),
-                    ExternalId.ofOptionalField("externalId", externalId), userId);
+            String entry = service.allowAgain(source,
+                    externalId, userId);
             context.recordChange(Change.DELETE, RESOURCE_TYPE, entry, "fuhito/removed-ids/" + entry, null);
             return Response.noContent().build();
         });

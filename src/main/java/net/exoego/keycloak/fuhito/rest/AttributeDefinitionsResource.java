@@ -86,10 +86,10 @@ public class AttributeDefinitionsResource {
                     description = "The kind of resource to keep.",
                     schema = @Schema(enumeration = {"ORG_UNIT", "PERSON", "EMPLOYMENT_TERMS", "ASSIGNMENT",
                         "QUALIFICATION", "REF_ITEM"}))
-            @QueryParam("target") String target) {
+            @QueryParam("target") AttributeDefinition.Target target) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(service.listDefinitions(AttributeDefinition.targetOf(target))));
+                () -> toRepresentations(service.listDefinitions(target)));
     }
 
     @GET

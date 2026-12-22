@@ -425,6 +425,10 @@ components:
     AssignmentId:
       format: uuid
       type: string
+    AssignmentKindCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     AssignmentRowId:
       format: uuid
       type: string
@@ -537,6 +541,15 @@ components:
     AttributeDefinitionId:
       format: uuid
       type: string
+    AttributeTarget:
+      type: string
+      enum:
+      - ORG_UNIT
+      - PERSON
+      - EMPLOYMENT_TERMS
+      - ASSIGNMENT
+      - QUALIFICATION
+      - REF_ITEM
     ChangeLogEntry:
       required:
       - id
@@ -619,6 +632,29 @@ components:
           description: The sequence number of the entry of the write that caused a
             propagated change. Only a propagated change with the cause `WRITE` has
             it.
+    ChangeLogEntryKind:
+      type: string
+      enum:
+      - WRITE
+      - PROPAGATED
+    ChangeLogResourceType:
+      type: string
+      enum:
+      - FUHITO_ORG_UNIT
+      - FUHITO_PERSON
+      - FUHITO_PERSON_DATA
+      - FUHITO_REMOVED_ID
+      - FUHITO_PERIOD_OF_SERVICE
+      - FUHITO_ASSIGNMENT
+      - FUHITO_QUALIFICATION
+      - FUHITO_REPORTING_LINE
+      - FUHITO_UNIT_ROLE
+      - FUHITO_CHANGE_ORDER
+      - FUHITO_REF_ITEM
+      - FUHITO_REF_KIND
+      - FUHITO_HIERARCHY
+      - FUHITO_ATTRIBUTE_DEFINITION
+      - FUHITO_RESTORE
     ChangeOrder:
       required:
       - title
@@ -728,6 +764,10 @@ components:
           readOnly: true
     ChangeOrderId:
       format: uuid
+      type: string
+    CostCenterCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
       type: string
     Count:
       required:
@@ -1453,6 +1493,10 @@ components:
           format: date
           examples:
           - 2022-03-10
+    ExternalEmployerCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     ExternalId:
       required:
       - resourceType
@@ -1516,6 +1560,9 @@ components:
     ExternalIdRowId:
       format: uuid
       type: string
+    ExternalIdText:
+      maxLength: 255
+      type: string
     Hierarchy:
       required:
       - code
@@ -1568,6 +1615,10 @@ components:
           description: "Every ID that a system has for the hierarchy, by system. A\
             \ write of a stored hierarchy with another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    HierarchyCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     HierarchyId:
       format: uuid
       type: string
@@ -2732,6 +2783,10 @@ components:
           type: string
           description: "The error code of a failed run, as an error response has it.\
             \ `internal` when the error has no code."
+    JobTitleCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     Leave:
       required:
       - version
@@ -3014,6 +3069,10 @@ components:
           description: The ID of the period of service at the new employer.
           $ref: "#/components/schemas/PeriodOfServiceId"
           type: string
+    OccupationCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     OrgUnit:
       type: object
       required:
@@ -3213,6 +3272,10 @@ components:
             \ below it. `PUT /org-units/{id}/time-settings` changes it. A write of\
             \ a stored unit with another value fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    OrgUnitCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     OrgUnitHistory:
       required:
       - id
@@ -3809,6 +3872,10 @@ components:
     QualificationId:
       format: uuid
       type: string
+    QualificationKindCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     RealmExport:
       description: "Every stored row of a realm, with every period. `POST /restore`\
         \ loads it into a realm that has no data of the extension, or in place of\
@@ -4108,6 +4175,10 @@ components:
       - EXTERNAL_EMPLOYER
       description: The kinds of reference items. Each realm defines its own items
         for each kind.
+    RefKindCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     RefKindDefinition:
       required:
       - code
@@ -4470,6 +4541,21 @@ components:
     ResourceId:
       format: uuid
       type: string
+    ResourceKind:
+      type: string
+      enum:
+      - ORG_UNIT
+      - PERSON
+      - PERIOD_OF_SERVICE
+      - ASSIGNMENT
+      - QUALIFICATION
+      - REPORTING_LINE
+      - UNIT_ROLE
+      - CHANGE_ORDER
+      - REF_ITEM
+      - REF_KIND
+      - HIERARCHY
+      - ATTRIBUTE_DEFINITION
     Return:
       required:
       - version
@@ -4550,6 +4636,10 @@ components:
           examples:
           - 2022-03-10
           description: The first date after the role. It is missing for no end.
+    SourceSystem:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     Staff:
       required:
       - orgUnitId
@@ -4663,6 +4753,10 @@ components:
           readOnly: true
           type: object
           $ref: "#/components/schemas/Assignment"
+    StaffNumber:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     SyncFailed:
       type: object
       required:
@@ -5006,8 +5100,16 @@ components:
             $ref: "#/components/schemas/ExternalIdPair"
           description: "Every ID that a system has for the role, by system."
           readOnly: true
+    UnitRoleCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
     UnitRoleId:
       format: uuid
+      type: string
+    UnitTypeCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
       type: string
     UserHistory:
       required:
@@ -5037,6 +5139,8 @@ components:
           items:
             $ref: "#/components/schemas/Assignment"
           description: "The assignments with their details, oldest first."
+    UserId:
+      type: string
     Version:
       required:
       - version
@@ -5055,6 +5159,10 @@ components:
           type: integer
           format: int64
           description: The version of the resource that the caller read.
+    WorkLocationCode:
+      maxLength: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      type: string
   responses:
     BadRequest:
       description: |
@@ -5404,7 +5512,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/AssignmentKindCode"
       - description: The ID of an org unit to keep. The units below do not count.
         name: orgUnitId
         in: query
@@ -5488,7 +5596,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/AssignmentKindCode"
       - description: The ID of an org unit to keep. The units below do not count.
         name: orgUnitId
         in: query
@@ -5749,7 +5857,6 @@ paths:
       parameters:
       - description: The kind of resource to keep.
         schema:
-          type: string
           enum:
           - ORG_UNIT
           - PERSON
@@ -5757,6 +5864,7 @@ paths:
           - ASSIGNMENT
           - QUALIFICATION
           - REF_ITEM
+          $ref: "#/components/schemas/AttributeTarget"
         name: target
         in: query
       responses:
@@ -6036,10 +6144,10 @@ paths:
           \ changes. `PROPAGATED` lists only the propagated changes. Without it, both\
           \ are listed."
         schema:
-          type: string
           enum:
           - WRITE
           - PROPAGATED
+          $ref: "#/components/schemas/ChangeLogEntryKind"
         name: kind
         in: query
       - description: "The ID of the resource. Without it, the writes to every resource\
@@ -6051,7 +6159,6 @@ paths:
       - description: "The type of the resource. Without it, the writes to every type\
           \ are listed."
         schema:
-          type: string
           enum:
           - FUHITO_ORG_UNIT
           - FUHITO_PERSON
@@ -6068,6 +6175,7 @@ paths:
           - FUHITO_HIERARCHY
           - FUHITO_ATTRIBUTE_DEFINITION
           - FUHITO_RESTORE
+          $ref: "#/components/schemas/ChangeLogResourceType"
         name: resourceType
         in: query
       - $ref: "#/components/parameters/first"
@@ -6111,10 +6219,10 @@ paths:
       - description: "`WRITE` counts only the writes, and `PROPAGATED` only the propagated\
           \ changes that are kept. Without it, both are counted."
         schema:
-          type: string
           enum:
           - WRITE
           - PROPAGATED
+          $ref: "#/components/schemas/ChangeLogEntryKind"
         name: kind
         in: query
       - description: "The ID of the resource. Without it, the writes to every resource\
@@ -6126,7 +6234,6 @@ paths:
       - description: "The type of the resource. Without it, the writes to every type\
           \ are counted."
         schema:
-          type: string
           enum:
           - FUHITO_ORG_UNIT
           - FUHITO_PERSON
@@ -6143,6 +6250,7 @@ paths:
           - FUHITO_HIERARCHY
           - FUHITO_ATTRIBUTE_DEFINITION
           - FUHITO_RESTORE
+          $ref: "#/components/schemas/ChangeLogResourceType"
         name: resourceType
         in: query
       responses:
@@ -6570,7 +6678,7 @@ paths:
         name: staffNumber
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/StaffNumber"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/employerId"
       - $ref: "#/components/parameters/externalEmployer"
@@ -6756,7 +6864,7 @@ paths:
         name: resourceType
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ResourceKind"
       responses:
         "200":
           description: The IDs.
@@ -6800,12 +6908,12 @@ paths:
         name: resourceType
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ResourceKind"
       - description: The name of the system.
         required: true
         schema:
-          type: string
           maxLength: 64
+          $ref: "#/components/schemas/SourceSystem"
         name: source
         in: query
       - description: The version of the ID that the caller read.
@@ -6847,7 +6955,7 @@ paths:
         name: externalId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ExternalIdText"
       - description: "The kind of resource, ORG_UNIT, PERSON, PERIOD_OF_SERVICE, ASSIGNMENT,\
           \ QUALIFICATION, REPORTING_LINE, UNIT_ROLE, CHANGE_ORDER, REF_ITEM, REF_KIND,\
           \ HIERARCHY, or ATTRIBUTE_DEFINITION."
@@ -6855,13 +6963,13 @@ paths:
         name: resourceType
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/ResourceKind"
       - description: The name of the system.
         required: true
         name: source
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/SourceSystem"
       responses:
         "200":
           description: The ID with its resource.
@@ -7296,8 +7404,8 @@ paths:
           $ref: "#/components/schemas/LocalDate"
       - description: The name of the system that the rows come from.
         schema:
-          type: string
           default: import
+          $ref: "#/components/schemas/SourceSystem"
         name: source
         in: query
       - $ref: "#/components/parameters/changeOrder"
@@ -7345,13 +7453,13 @@ paths:
         name: code
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitCode"
       - description: The code of the hierarchy of the parents and of `roots`. The
           default is the hierarchy `default`.
         name: hierarchy
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/HierarchyCode"
       - description: "True for the units that are legal entities only, such as companies.\
           \ False for the other units only. Leave it out for both. A unit is one when\
           \ its unit type says so."
@@ -7384,7 +7492,7 @@ paths:
         name: unitType
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/UnitTypeCode"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/firstWithoutAfter"
@@ -7464,13 +7572,13 @@ paths:
         name: code
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/OrgUnitCode"
       - description: The code of the hierarchy of `roots`. The default is the hierarchy
           `default`.
         name: hierarchy
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/HierarchyCode"
       - description: "True for the units that are legal entities only, such as companies.\
           \ False for the other units only. Leave it out for both. A unit is one when\
           \ its unit type says so."
@@ -7503,7 +7611,7 @@ paths:
         name: unitType
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/UnitTypeCode"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/lateral"
       responses:
@@ -7819,7 +7927,7 @@ paths:
         name: costCenter
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/CostCenterCode"
       - description: True to also list the members of every unit below.
         schema:
           type: boolean
@@ -7846,7 +7954,7 @@ paths:
         name: workLocation
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/WorkLocationCode"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
@@ -7897,7 +8005,7 @@ paths:
         name: costCenter
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/CostCenterCode"
       - description: True to also count the members of every unit below.
         schema:
           type: boolean
@@ -7924,7 +8032,7 @@ paths:
         name: workLocation
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/WorkLocationCode"
       - $ref: "#/components/parameters/hierarchy"
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/jobTitle"
@@ -8344,13 +8452,13 @@ paths:
         name: staffNumber
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/StaffNumber"
       - description: "The ID of a Keycloak user, to return only the person that is\
           \ linked to it."
         name: userId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/UserId"
       - $ref: "#/components/parameters/firstWithoutAfter"
       - $ref: "#/components/parameters/max"
       responses:
@@ -8432,13 +8540,13 @@ paths:
         name: staffNumber
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/StaffNumber"
       - description: "The ID of a Keycloak user, to count only the person that is\
           \ linked to it."
         name: userId
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/UserId"
       responses:
         "200":
           description: The number of people on all pages.
@@ -8998,7 +9106,7 @@ paths:
         name: staffNumber
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/StaffNumber"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/employerId"
       - $ref: "#/components/parameters/externalEmployer"
@@ -9060,7 +9168,7 @@ paths:
         name: staffNumber
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/StaffNumber"
       - $ref: "#/components/parameters/employerId"
       - $ref: "#/components/parameters/externalEmployer"
       responses:
@@ -9496,7 +9604,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/QualificationKindCode"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/firstWithoutAfter"
       - $ref: "#/components/parameters/max"
@@ -9579,7 +9687,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/QualificationKindCode"
       responses:
         "200":
           description: The number of qualifications on all pages.
@@ -9722,7 +9830,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/RefKindCode"
       - $ref: "#/components/parameters/first"
       - $ref: "#/components/parameters/max"
       responses:
@@ -9800,7 +9908,7 @@ paths:
         name: kind
         in: query
         schema:
-          type: string
+          $ref: "#/components/schemas/RefKindCode"
       responses:
         "200":
           description: The number of items on all pages.
@@ -10132,14 +10240,14 @@ paths:
       parameters:
       - description: The ID in that system.
         schema:
-          type: string
           maxLength: 255
+          $ref: "#/components/schemas/ExternalIdText"
         name: externalId
         in: query
       - description: "The name of the system, for an ID."
         schema:
-          type: string
           maxLength: 64
+          $ref: "#/components/schemas/SourceSystem"
         name: source
         in: query
       - description: "The ID of the Keycloak user, in place of `source` and `externalId`."

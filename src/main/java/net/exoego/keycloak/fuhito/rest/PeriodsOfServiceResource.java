@@ -23,6 +23,7 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -133,9 +134,9 @@ public class PeriodsOfServiceResource {
     @ApiErrors
     public Response listPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
-            @QueryParam("staffNumber") String staffNumber,
+            @QueryParam("staffNumber") StaffNumber staffNumber,
             @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
-            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
+            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") ExternalEmployerCode externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
             @QueryParam("asOf") LocalDate asOf,
@@ -151,9 +152,8 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            PeriodOfServiceQuery search = new PeriodOfServiceQuery(StaffNumber.ofOptionalField("staffNumber",
-                    staffNumber), employerId, CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer",
-                    externalEmployer), asOf, contractEndFrom, contractEndTo, today.ofRealm());
+            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber, employerId, externalEmployer, asOf,
+                    contractEndFrom, contractEndTo, today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -171,9 +171,9 @@ public class PeriodsOfServiceResource {
     @ApiErrors
     public CountRepresentation countPeriodsOfService(
             @Parameter(description = "A staff number to keep.")
-            @QueryParam("staffNumber") String staffNumber,
+            @QueryParam("staffNumber") StaffNumber staffNumber,
             @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
-            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") String externalEmployer,
+            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") ExternalEmployerCode externalEmployer,
             @Parameter(
                     description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
             @QueryParam("asOf") LocalDate asOf,
@@ -186,8 +186,8 @@ public class PeriodsOfServiceResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        StaffNumber.ofOptionalField("staffNumber", staffNumber), employerId,
-                        CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", externalEmployer), asOf,
+                        staffNumber, employerId,
+                        externalEmployer, asOf,
                         contractEndFrom, contractEndTo, today.ofRealm()))));
     }
 

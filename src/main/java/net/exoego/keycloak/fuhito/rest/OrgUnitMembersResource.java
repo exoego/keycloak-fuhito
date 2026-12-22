@@ -11,11 +11,13 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.MemberQuery;
 import net.exoego.keycloak.fuhito.service.MembershipService;
@@ -75,17 +77,17 @@ public class OrgUnitMembersResource {
     public Response listOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(
                     description = "True to also list the members of every unit below.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
             @Parameter(
                     description = "An employment status to keep.",
                     schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") String status,
+            @QueryParam("status") EmploymentStatus status,
             @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
                     + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
                     + "to keep everyone else. The default is everyone.")
@@ -94,12 +96,12 @@ public class OrgUnitMembersResource {
                     description = "The code of a work location to keep. It keeps the members whose work location "
                             + "that applies on the date is this one. That is the one of the assignment, else the one "
                             + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") String workLocation,
+            @QueryParam("workLocation") WorkLocationCode workLocation,
             @Parameter(
                     description = "The code of a cost center to keep. It keeps the members whose cost center that "
                             + "applies on the date is this one. That is the one of the assignment, else the one of "
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") String costCenter,
+            @QueryParam("costCenter") CostCenterCode costCenter,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
@@ -108,12 +110,12 @@ public class OrgUnitMembersResource {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             MemberQuery query = new MemberQuery(asOf, includeDescendants,
-                    CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                    CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
-                    Checks.optionalEnum("status", EmploymentStatus.class, status, null), first, max,
-                    HierarchyCode.ofOptionalField("hierarchy", hierarchy), after,
-                    seconded, CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
-                    CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter));
+                    occupation,
+                    jobTitle,
+                    status, first, max,
+                    hierarchy, after,
+                    seconded, workLocation,
+                    costCenter);
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
@@ -138,17 +140,17 @@ public class OrgUnitMembersResource {
     public CountRepresentation countOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(
                     description = "True to also count the members of every unit below.",
                     schema = @Schema(defaultValue = "false"))
             @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
             @Parameter(
                     description = "An employment status to keep.",
                     schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") String status,
+            @QueryParam("status") EmploymentStatus status,
             @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
                     + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
                     + "to keep everyone else. The default is everyone.")
@@ -157,20 +159,20 @@ public class OrgUnitMembersResource {
                     description = "The code of a work location to keep. It keeps the members whose work location "
                             + "that applies on the date is this one. That is the one of the assignment, else the one "
                             + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") String workLocation,
+            @QueryParam("workLocation") WorkLocationCode workLocation,
             @Parameter(
                     description = "The code of a cost center to keep. It keeps the members whose cost center that "
                             + "applies on the date is this one. That is the one of the assignment, else the one of "
                             + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") String costCenter) {
+            @QueryParam("costCenter") CostCenterCode costCenter) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
-                new MemberQuery(asOf, includeDescendants, CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
-                Checks.optionalEnum("status", EmploymentStatus.class, status, null), null, null,
-                HierarchyCode.ofOptionalField("hierarchy", hierarchy), null,
+                new MemberQuery(asOf, includeDescendants, occupation,
+                jobTitle,
+                status, null, null,
+                hierarchy, null,
                 seconded,
-                CodeKind.WORK_LOCATION.ofOptionalField("workLocation", workLocation),
-                CodeKind.COST_CENTER.ofOptionalField("costCenter", costCenter)))));
+                workLocation,
+                costCenter))));
     }
 }

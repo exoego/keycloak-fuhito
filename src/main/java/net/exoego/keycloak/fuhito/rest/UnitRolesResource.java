@@ -18,6 +18,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -90,7 +91,7 @@ public class UnitRolesResource {
     @BadRequest
     @ApiErrors
     public Response listUnitRoles(
-            @Parameter(ref = "role") @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") UnitRoleCode role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") OrgUnitId orgUnitId,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
@@ -101,7 +102,7 @@ public class UnitRolesResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             UnitRoleService.UnitRoleQuery search = new UnitRoleService.UnitRoleQuery(
-                    CodeKind.UNIT_ROLE.ofOptionalField("role", role), orgUnitId, asOf);
+                    role, orgUnitId, asOf);
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context, service.listUnitRoles(search, Page.ofRequest(first, max), after).stream()
                             .map(holder -> RoleHolderRepresentation.ofHolder(holder, language)).toList(),
@@ -119,14 +120,14 @@ public class UnitRolesResource {
     @BadRequest
     @ApiErrors
     public CountRepresentation countUnitRoles(
-            @Parameter(ref = "role") @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") UnitRoleCode role,
             @Parameter(description = "The ID of an org unit to keep. The units above do not count.")
             @QueryParam("orgUnitId") OrgUnitId orgUnitId,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(service.countUnitRoles(new UnitRoleService.UnitRoleQuery(
-                        CodeKind.UNIT_ROLE.ofOptionalField("role", role), orgUnitId, asOf))));
+                        role, orgUnitId, asOf))));
     }
 
     @POST

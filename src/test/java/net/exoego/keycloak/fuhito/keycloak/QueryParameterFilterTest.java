@@ -27,7 +27,9 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +66,11 @@ class QueryParameterFilterTest {
         @DELETE
         public String removeVersion(@QueryParam("version") Long version) {
             return String.valueOf(version);
+        }
+
+        @GET
+        public String listOfTitle(@QueryParam("jobTitle") JobTitleCode jobTitle) {
+            return String.valueOf(jobTitle);
         }
 
         @GET
@@ -179,12 +186,12 @@ class QueryParameterFilterTest {
         for (String text : List.of("", " ", "   ", "\t", "\n", "\r\n", "\u3000", "\u2003", " \t\u3000", "\u00A0",
                 "\u2007", "\u202F", "x", " x ", "2026-04-01", "MONDAY")) {
             boolean blankInABody = blankInABody(text);
-            for (String name : List.of("q", "day")) {
-                assertEquals(blankInABody ? fieldProblem(QueryParameterFilter.BLANK, name) : Optional.empty(),
-                        QueryParameterFilter.firstProblem(search, Map.of(name, List.of(text))), name + " " + text);
-            }
-            // Any other text is a bad date.
+            assertEquals(blankInABody ? fieldProblem(QueryParameterFilter.BLANK, "q") : Optional.empty(),
+                    QueryParameterFilter.firstProblem(search, Map.of("q", List.of(text))), text);
+            // Any other text is a bad date, and most are no name of a day.
             if (blankInABody) {
+                assertEquals(fieldProblem(QueryParameterFilter.BLANK, "day"),
+                        QueryParameterFilter.firstProblem(search, Map.of("day", List.of(text))), text);
                 assertEquals(fieldProblem(QueryParameterFilter.BLANK, "on"),
                         QueryParameterFilter.firstProblem(search, Map.of("on", List.of(text))), text);
             }
@@ -439,5 +446,43 @@ class QueryParameterFilterTest {
             }
         }
         return null;
+    }
+
+    // A text of a body fails the same way.
+    @Test
+    void aConstantOfAnEnumHasItsExactName() throws Exception {
+        Method search = endpointNamed("searchText");
+
+        for (String bad : List.of("x", "monday", " MONDAY", "0")) {
+            assertEquals(Optional.of(new QueryParameterFilter.Problem("invalid.choice", Map.of("field", "day",
+                    "value", bad))), QueryParameterFilter.firstProblem(search, Map.of("day", List.of(bad))), bad);
+        }
+        assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(search, Map.of("day", List.of("MONDAY"))));
+    }
+
+    @Test
+    void aCodeHasTheFormOfABody() throws Exception {
+        Method list = endpointNamed("listOfTitle");
+
+        assertEquals(fieldProblem("invalid.code", "jobTitle"),
+                QueryParameterFilter.firstProblem(list, Map.of("jobTitle", List.of("a b"))));
+        assertEquals(fieldProblem(QueryParameterFilter.BLANK, "jobTitle"),
+                QueryParameterFilter.firstProblem(list, Map.of("jobTitle", List.of(" "))));
+        assertEquals(Optional.empty(), QueryParameterFilter.firstProblem(list, Map.of("jobTitle", List.of("nurse"))));
+    }
+
+    // JAX-RS makes the value with the constructor, so the filter must refuse each text that the constructor refuses.
+    @Test
+    void theFilterKnowsTheFormOfEachTypeThatAnEndpointTakes() {
+        Set<Class<?>> anyText = Set.of(String.class, UserId.class);
+        Set<Class<?>> unknown = new HashSet<>();
+        for (Method method : resourceEndpoints().values()) {
+            unknown.addAll(QueryParameterFilter.takenParameters(method).values());
+        }
+        assertTrue(unknown.contains(JobTitleCode.class));
+        unknown.removeIf(type -> !QueryParameterFilter.jsonType(type).equals("string") || anyText.contains(type)
+                || type.isEnum() || ExtensionId.class.isAssignableFrom(type)
+                || QueryParameterFilter.READERS.containsKey(type));
+        assertEquals(Set.of(), unknown);
     }
 }

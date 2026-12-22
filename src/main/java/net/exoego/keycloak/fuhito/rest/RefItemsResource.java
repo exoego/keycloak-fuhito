@@ -83,7 +83,7 @@ public class RefItemsResource {
     @ApiErrors
     public List<RefItemRepresentation> listRefItems(
             @Parameter(required = true, description = "A fixed kind such as `UNIT_TYPE`, or the code of a kind that the realm added.")
-            @QueryParam("kind") String kind,
+            @QueryParam("kind") RefKindCode kind,
             @Parameter(description = "True to also return inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive,
             @Parameter(description = "The date of the names. The default is today in the time zone of the realm.")
@@ -92,7 +92,7 @@ public class RefItemsResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> toRepresentations(service.listItems(RefKindCode.ofOptionalField("kind", kind), includeInactive,
+                () -> toRepresentations(service.listItems(kind, includeInactive,
                 limit.checkedDate(asOf), Page.ofRequest(first, max)).stream().map(limit::withinLimit).toList()));
     }
 
@@ -107,12 +107,12 @@ public class RefItemsResource {
     @ApiErrors
     public CountRepresentation countRefItems(
             @Parameter(required = true, description = "A fixed kind such as `UNIT_TYPE`, or the code of a kind that the realm added.")
-            @QueryParam("kind") String kind,
+            @QueryParam("kind") RefKindCode kind,
             @Parameter(description = "True to also count inactive items.", schema = @Schema(defaultValue = "false"))
             @QueryParam("includeInactive") boolean includeInactive) {
         context.requireReadStructure();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countItems(RefKindCode.ofOptionalField("kind", kind),
+                () -> new CountRepresentation(service.countItems(kind,
                 includeInactive)));
     }
 

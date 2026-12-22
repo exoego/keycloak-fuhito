@@ -4,6 +4,8 @@ import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * The ID that an outside system has for a resource, such as a number of an employee. Two IDs match only when they
@@ -11,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  *
  * @param value the text of the ID
  */
+@Schema(name = "ExternalIdText", type = SchemaType.STRING, maxLength = 255)
 public record ExternalId(String value) {
 
     private static final int MAX_LENGTH = 255;

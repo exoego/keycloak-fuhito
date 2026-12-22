@@ -15,7 +15,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
@@ -86,13 +85,13 @@ public class PeopleResource {
     @ApiErrors
     public Response listPeople(
             @Parameter(description = "The ID of a Keycloak user, to return only the person that is linked to it.")
-            @QueryParam("userId") String userId,
+            @QueryParam("userId") UserId userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
                     + "a person with a Keycloak user, also the first name or the last name of the user. The username "
                     + "and the email of the user are not searched.")
             @QueryParam("q") String q,
             @Parameter(description = "A staff number that a period of service of the person has.")
-            @QueryParam("staffNumber") String staffNumber,
+            @QueryParam("staffNumber") StaffNumber staffNumber,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
@@ -100,8 +99,8 @@ public class PeopleResource {
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> Pages.ofEntries(context,
-                toRepresentations(service.listPeople(KeycloakId.ofText(userId, UserId::new), q,
-                StaffNumber.ofOptionalField("staffNumber", staffNumber), first, max, after)),
+                toRepresentations(service.listPeople(userId, q,
+                staffNumber, first, max, after)),
                 Page.ofRequest(first, max).max(), person -> Cursor.encodeValues(Cursor.PEOPLE, person.id().value())));
     }
 
@@ -113,17 +112,17 @@ public class PeopleResource {
     @ApiErrors
     public CountRepresentation countPeople(
             @Parameter(description = "The ID of a Keycloak user, to count only the person that is linked to it.")
-            @QueryParam("userId") String userId,
+            @QueryParam("userId") UserId userId,
             @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
                     + "a person with a Keycloak user, also the first name or the last name of the user. The username "
                     + "and the email of the user are not searched.")
             @QueryParam("q") String q,
             @Parameter(description = "A staff number that a period of service of the person has.")
-            @QueryParam("staffNumber") String staffNumber) {
+            @QueryParam("staffNumber") StaffNumber staffNumber) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(
-                service.countPeople(KeycloakId.ofText(userId, UserId::new), q,
-                StaffNumber.ofOptionalField("staffNumber", staffNumber))));
+                service.countPeople(userId, q,
+                staffNumber)));
     }
 
     @POST

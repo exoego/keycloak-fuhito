@@ -10,8 +10,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
@@ -60,7 +60,7 @@ public class OrgUnitRoleHoldersResource {
     @ApiErrors
     public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
-            @Parameter(ref = "role") @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") UnitRoleCode role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
@@ -71,7 +71,7 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
         return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.listHolders(id, CodeKind.UNIT_ROLE.ofOptionalField("role", role), nearest, asOf,
+                unitRoles.listHolders(id, role, nearest, asOf,
                 Page.ofRequest(first, max)), externalIds));
     }
 
@@ -87,7 +87,7 @@ public class OrgUnitRoleHoldersResource {
     @ApiErrors
     public CountRepresentation countOrgUnitRoleHolders(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
-            @Parameter(ref = "role") @QueryParam("role") String role,
+            @Parameter(ref = "role") @QueryParam("role") UnitRoleCode role,
             @Parameter(
                     description = "True to keep, for each role, only the holders of the nearest unit. A holder of "
                             + "a unit above is then left out when a nearer unit has a holder of the same role.",
@@ -97,6 +97,6 @@ public class OrgUnitRoleHoldersResource {
         context.requireRead();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(unitRoles.countHolders(id,
-                CodeKind.UNIT_ROLE.ofOptionalField("role", role), nearest, asOf)));
+                role, nearest, asOf)));
     }
 }
