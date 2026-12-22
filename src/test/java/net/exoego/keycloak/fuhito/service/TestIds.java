@@ -3,6 +3,7 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
@@ -242,6 +243,16 @@ final class TestIds {
      */
     static RefKindCode refKindCode(String code) {
         return code == null ? null : new RefKindCode(code);
+    }
+
+    /**
+     * Makes the code of an item of any kind from its text.
+     *
+     * @param code the text, or null
+     * @return the code, or null for no text
+     */
+    static AnyRefItemCode anyRefItemCode(String code) {
+        return code == null ? null : new AnyRefItemCode(code);
     }
 
     /**

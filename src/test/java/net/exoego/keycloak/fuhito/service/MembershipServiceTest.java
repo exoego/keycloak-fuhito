@@ -81,8 +81,8 @@ class MembershipServiceTest {
                 {"ASSIGNMENT_KIND", "regular"}, {"WORK_LOCATION", "tokyo"}, {"WORK_LOCATION", "osaka"},
                 {"WORK_LOCATION", "nagoya"}, {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-hq"},
                 {"COST_CENTER", "cc-sales"}}) {
-            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
-                    ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
+                    TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         hospital = createUnit("Hospital", "company", null);
         nursing = createUnit("Nursing", hospital);

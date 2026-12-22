@@ -40,8 +40,8 @@ class LeaveServiceTest {
     void employTheNurse() {
         for (String[] item : new String[][] {{"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"},
                 {"LEAVE_REASON", "parental"}}) {
-            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
-                    ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
+                    TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
                 LocalDate.parse("2026-04-01"),

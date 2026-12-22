@@ -48,7 +48,7 @@ class QualificationServiceTest {
     @BeforeEach
     void defineKinds() {
         for (String code : List.of("physician-license", "narcotics-license", "specialist")) {
-            refItems.insertItem(new RefItem(itemId("kind-" + code), RefKind.QUALIFICATION, code,
+            refItems.insertItem(new RefItem(itemId("kind-" + code), RefKind.QUALIFICATION, TestIds.anyRefItemCode(code),
                     ItemNames.localizedEnglish(code), 0, Map.of(), true));
         }
     }
@@ -65,9 +65,9 @@ class QualificationServiceTest {
 
     @Test
     void listsQualificationsByKindAndDate() {
-        refItems.insertItem(new RefItem(itemId("license"), RefKind.QUALIFICATION, "license",
+        refItems.insertItem(new RefItem(itemId("license"), RefKind.QUALIFICATION, TestIds.anyRefItemCode("license"),
                 ItemNames.localizedEnglish("License"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("course"), RefKind.QUALIFICATION, "course",
+        refItems.insertItem(new RefItem(itemId("course"), RefKind.QUALIFICATION, TestIds.anyRefItemCode("course"),
                 ItemNames.localizedEnglish("Course"), 0, Map.of(), true));
         service.addQualification(valuesOf("doctor", "license", "1", LocalDate.parse("2010-05-01"), null));
         service.addQualification(valuesOf("nurse", "license", "2", LocalDate.parse("2020-05-01"),
@@ -190,8 +190,8 @@ class QualificationServiceTest {
     void aQualificationMayKeepADeactivatedKindButNotTakeANewOne() {
         QualificationId id = service.addQualification(valuesOf("doctor", "specialist", null,
                 LocalDate.parse("2018-04-01"), null)).qualification().id();
-        refItems.updateExisting(new RefItem(itemId("kind-specialist"), RefKind.QUALIFICATION, "specialist",
-                ItemNames.localizedEnglish("x"), 0, Map.of(), false));
+        refItems.updateExisting(new RefItem(itemId("kind-specialist"), RefKind.QUALIFICATION,
+                TestIds.anyRefItemCode("specialist"), ItemNames.localizedEnglish("x"), 0, Map.of(), false));
 
         assertEquals(TestCodes.qualificationKindCode("specialist"),
                 service.replaceQualification(id, valuesOf(null, "specialist", "N", LocalDate.parse("2018-04-01"),

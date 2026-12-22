@@ -85,8 +85,8 @@ class AssignmentServiceTest {
     }
 
     private RefItem createItem(RefKind kind, String code, boolean active) {
-        RefItem item = new RefItem(itemId(kind + "-" + code), kind, code, ItemNames.localizedEnglish(code), 0, Map.of(),
-                active);
+        RefItem item = new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
+                ItemNames.localizedEnglish(code), 0, Map.of(), active);
         refItems.insertItem(item);
         return item;
     }
@@ -421,8 +421,8 @@ class AssignmentServiceTest {
                 null, null, null, null,
                 null)).view().assignmentId();
         refItems.updateExisting(
-                new RefItem(old.id(), RefKind.JOB_TITLE, "old-title", ItemNames.localizedEnglish("old"), 0, Map.of(),
-                        false));
+                new RefItem(old.id(), RefKind.JOB_TITLE, TestIds.anyRefItemCode("old-title"),
+                ItemNames.localizedEnglish("old"), 0, Map.of(), false));
 
         assertEquals(TestCodes.jobTitleCode("old-title"),
                 service.changeDetails(id, detailsFrom(LocalDate.parse("2026-10-01"), "old-title",

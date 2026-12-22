@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
@@ -112,7 +113,7 @@ public interface RefItemStore {
      * @param kind the kind of the item
      * @param code the code of the item
      */
-    record ItemCode(RefKindCode kind, String code) {
+    record ItemCode(RefKindCode kind, AnyRefItemCode code) {
     }
 
     /**
@@ -131,7 +132,7 @@ public interface RefItemStore {
      * @param code the code
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findByCode(RefKindCode kind, String code);
+    Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code);
 
     /**
      * Finds an item of a fixed kind by its code, which knows its kind.
@@ -140,7 +141,7 @@ public interface RefItemStore {
      * @return the item, or empty when the realm has no such item
      */
     default Optional<RefItem> findByCode(RefItemCode<?> code) {
-        return findByCode(code.refKind().kindCode(), code.value());
+        return findByCode(code.refKind().kindCode(), new AnyRefItemCode(code.value()));
     }
 
     /**
@@ -151,7 +152,7 @@ public interface RefItemStore {
      * @param date the date of the names
      * @return the item, or empty when the realm has no such item
      */
-    Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date);
+    Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code, LocalDate date);
 
     /**
      * Lists every period of the names of an item.

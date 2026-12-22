@@ -36,7 +36,7 @@ class LegalEntityEmployersTest {
     @BeforeEach
     void defineTheUnitTypes() {
         refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
-        refItems.insertItem(new RefItem(itemId("type-ward"), RefKind.UNIT_TYPE, "ward",
+        refItems.insertItem(new RefItem(itemId("type-ward"), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
                 ItemNames.localizedEnglish("Ward"), 0, Map.of(), true));
         store.legalEntityTypes.add(itemId("type-company"));
     }
@@ -121,12 +121,12 @@ class LegalEntityEmployersTest {
     // The realm has no legal entity here, so the rule never looks at the org units for an external employer.
     @Test
     void aNamedExternalEmployerMustBeAnActiveItemOfItsKind() {
-        refItems.insertItem(new RefItem(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, "staffing",
+        refItems.insertItem(new RefItem(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("staffing"),
                 ItemNames.localizedEnglish("Staffing"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("closed"), RefKind.EXTERNAL_EMPLOYER, "closed",
+        refItems.insertItem(new RefItem(itemId("closed"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("closed"),
                 ItemNames.localizedEnglish("Closed"), 0, Map.of(), false));
-        refItems.insertItem(new RefItem(itemId("grade"), RefKind.GRADE, "g1", ItemNames.localizedEnglish("G1"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(itemId("grade"), RefKind.GRADE, TestIds.anyRefItemCode("g1"),
+                ItemNames.localizedEnglish("G1"), 0, Map.of(), true));
 
         assertEquals(Employer.externalEmployer(itemId("agency")),
                 employers.employerOf(null, TestCodes.externalEmployerCode("staffing"), DAY));

@@ -14,6 +14,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
@@ -175,7 +176,8 @@ public class RefItemsResource {
             var item = toRepresentation(externalIds.createWithId(IdKind.REF_ITEM,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createItem(RefKindCode.ofOptionalField("kind", body.kind()), body.code(),
+                    () -> service.createItem(RefKindCode.ofOptionalField("kind", body.kind()),
+                            AnyRefItemCode.ofOptionalField("code", body.code()),
                     body.primaryLanguage(), body.names(), body.displayOrder(), body.attributes(), body.toMarks(),
                     !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
@@ -211,7 +213,7 @@ public class RefItemsResource {
         return Calls.runGuarded(context, body, () -> service.versionOf(id), () -> {
             RefItem stored = service.getItem(id);
             Checks.fixedValue("kind", stored.kind(), RefKindCode.ofOptionalField("kind", body.kind()));
-            Checks.fixedValue("code", stored.code(), body.code());
+            Checks.fixedValue("code", stored.code(), AnyRefItemCode.ofOptionalField("code", body.code()));
             Writes.requireNoSource(body.source(), body.externalId());
             Writes.requireRead(body, () -> toRepresentation(service.getItem(id, body.validFrom())),
                     RefItemRepresentation.READ_ONLY);

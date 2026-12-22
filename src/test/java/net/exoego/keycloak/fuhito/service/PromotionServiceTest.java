@@ -64,8 +64,8 @@ class PromotionServiceTest {
         for (String[] item : new String[][] {{"OCCUPATION", "nurse"}, {"JOB_TITLE", "staff"}, {"JOB_TITLE", "chief"},
                 {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"}, {"ASSIGNMENT_KIND", "regular"},
                 {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-1"}}) {
-            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), item[1],
-                    ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
+            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
+                    TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
         }
         OrgUnitId ward = orgUnits.createOrgUnit(new NewOrgUnit(null, "ja", jaNames("Ward"), null, null,
                 LocalDate.parse("2026-04-01"),

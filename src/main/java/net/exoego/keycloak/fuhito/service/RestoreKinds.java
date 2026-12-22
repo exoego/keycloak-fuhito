@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -73,7 +74,7 @@ final class RestoreKinds {
             checkRule("ref-items", item.id(), "kind",
                     () -> RefItemService.knownKind(RefKindCode.ofField("kind", item.kind()), known));
             try {
-                RefItemMarks.requireAllowed(RefKindCode.ofStored(item.kind()), item.code(),
+                RefItemMarks.requireAllowed(RefKindCode.ofStored(item.kind()), AnyRefItemCode.ofStored(item.code()),
                         new RefItemService.Marks(item.legalEntity(), item.actingHead(), item.lateral(), item.rollup()));
             } catch (FuhitoException e) {
                 throw brokenRule("ref-items", item.id(), MARKS.get(e.errorCode()), e.errorCode()).causedBy(e);

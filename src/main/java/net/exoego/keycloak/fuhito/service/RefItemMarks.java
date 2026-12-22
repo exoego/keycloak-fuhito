@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
@@ -23,7 +24,7 @@ final class RefItemMarks {
      * @param marks the marks
      * @throws FuhitoException when the kind cannot have a mark, or a unit type has two marks
      */
-    static void requireAllowed(RefKindCode kind, String code, RefItemService.Marks marks) {
+    static void requireAllowed(RefKindCode kind, AnyRefItemCode code, RefItemService.Marks marks) {
         boolean legalEntity = checkedMark(kind, RefKind.UNIT_TYPE, marks.legalEntity(), "ref_item.legal_entity_kind");
         checkedMark(kind, RefKind.ASSIGNMENT_KIND, marks.actingHead(), "ref_item.acting_head_kind");
         boolean lateral = checkedMark(kind, RefKind.UNIT_TYPE, marks.lateral(), "ref_item.lateral_kind");

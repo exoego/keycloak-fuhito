@@ -26,10 +26,10 @@ class RefItemLookupTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     RefItemLookupTest() {
-        refItems.insertItem(new RefItem(TOKYO, RefKind.WORK_LOCATION, "TYO", ItemNames.localizedEnglish("Tokyo"), 0,
-                Map.of(), true));
-        refItems.insertItem(new RefItem(SALES, RefKind.COST_CENTER, "C100", ItemNames.localizedEnglish("Sales"), 0,
-                Map.of(), true));
+        refItems.insertItem(new RefItem(TOKYO, RefKind.WORK_LOCATION, TestIds.anyRefItemCode("TYO"),
+                ItemNames.localizedEnglish("Tokyo"), 0, Map.of(), true));
+        refItems.insertItem(new RefItem(SALES, RefKind.COST_CENTER, TestIds.anyRefItemCode("C100"),
+                ItemNames.localizedEnglish("Sales"), 0, Map.of(), true));
     }
 
     @Test
@@ -54,7 +54,7 @@ class RefItemLookupTest {
     void givesTheItemsThatItRead() {
         Function<RefItemId, RefItem> item = RefItemLookup.itemLookup(refItems, Stream.of(TOKYO, null, GONE));
 
-        assertEquals("TYO", item.apply(TOKYO).code());
+        assertEquals(TestIds.anyRefItemCode("TYO"), item.apply(TOKYO).code());
         assertNull(item.apply(GONE));
         assertNull(item.apply(null));
         assertThrows(IllegalArgumentException.class, () -> item.apply(SALES));

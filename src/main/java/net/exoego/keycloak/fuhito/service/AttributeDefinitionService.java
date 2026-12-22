@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -60,8 +61,7 @@ public class AttributeDefinitionService implements AttributeRules {
      */
     public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
             RefItemStore refItems) {
-        this(store, values, refItems,
-                code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf));
+        this(store, values, refItems, code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf));
     }
 
     /**
@@ -314,7 +314,8 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param items tells whether an item has a kind and a code
      * @return the rules
      */
-    static AttributeRules ofDefinitions(List<AttributeDefinition> definitions, BiPredicate<RefKindCode, String> items) {
+    static AttributeRules ofDefinitions(List<AttributeDefinition> definitions,
+            BiPredicate<RefKindCode, AnyRefItemCode> items) {
         Map<AttributeDefinition.Target, List<AttributeDefinition>> byTarget =
                 new EnumMap<>(AttributeDefinition.Target.class);
         definitions.forEach(d -> byTarget.computeIfAbsent(d.target(), target -> new ArrayList<>()).add(d));
@@ -323,7 +324,7 @@ public class AttributeDefinitionService implements AttributeRules {
 
     // Rules against the definitions that a function gives for each kind of resource.
     private record Rules(Function<AttributeDefinition.Target, List<AttributeDefinition>> definitions,
-            BiPredicate<RefKindCode, String> items) implements AttributeRules {
+            BiPredicate<RefKindCode, AnyRefItemCode> items) implements AttributeRules {
 
         @Override
         public Map<String, Object> checkAttributes(AttributeDefinition.Target target, Map<String, Object> attributes) {
@@ -338,7 +339,7 @@ public class AttributeDefinitionService implements AttributeRules {
         }
     }
 
-    private boolean hasItem(RefKindCode kind, String code) {
+    private boolean hasItem(RefKindCode kind, AnyRefItemCode code) {
         return refItems.findByCode(kind, code).isPresent();
     }
 
@@ -352,7 +353,7 @@ public class AttributeDefinitionService implements AttributeRules {
 
     private static Map<String, Object> checkAttributes(AttributeDefinition.Target target,
             Map<String, Object> attributes, List<AttributeDefinition> definitions,
-            BiPredicate<RefKindCode, String> items) {
+            BiPredicate<RefKindCode, AnyRefItemCode> items) {
         Map<String, Object> given = AttributeSize.requireWithinLimit(attributes == null ? Map.of() : attributes);
         // A CSV cell cannot hold an empty text or an empty list, so a stored value must not be one either.
         EmptyValues.rejectEmptyValues("attributes", given);
@@ -402,7 +403,7 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     private static boolean fitsAll(AttributeDefinition definition, Object value,
-            BiPredicate<RefKindCode, String> items) {
+            BiPredicate<RefKindCode, AnyRefItemCode> items) {
         if (!definition.multiple()) {
             return fitsType(definition, value, items);
         }
@@ -415,14 +416,15 @@ public class AttributeDefinitionService implements AttributeRules {
     }
 
     private static boolean fitsType(AttributeDefinition definition, Object value,
-            BiPredicate<RefKindCode, String> items) {
+            BiPredicate<RefKindCode, AnyRefItemCode> items) {
         return switch (definition.type()) {
             case STRING -> value instanceof String;
             // A client that reads a number as a double, such as JavaScript or a spreadsheet, must read the same one.
             case NUMBER -> value instanceof Number number && JsonNumbers.fitsDouble(number);
             case BOOLEAN -> value instanceof Boolean;
             case DATE -> value instanceof String text && isDate(text);
-            case REF_ITEM -> value instanceof String code && items.test(definition.refKind(), code);
+            case REF_ITEM -> AnyRefItemCode.inAttributeValue(value)
+                    .filter(code -> items.test(definition.refKind(), code)).isPresent();
         };
     }
 

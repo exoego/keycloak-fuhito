@@ -64,8 +64,8 @@ class UnitRoleServiceTest {
         store.refItems = refItems;
         orgUnitStore.unitRoles = store;
         for (String code : List.of("hr-contact", "approver")) {
-            refItems.insertItem(new RefItem(itemId(code), RefKind.UNIT_ROLE, code, ItemNames.localizedEnglish(code), 0,
-                    Map.of(), true));
+            refItems.insertItem(new RefItem(itemId(code), RefKind.UNIT_ROLE, TestIds.anyRefItemCode(code),
+                    ItemNames.localizedEnglish(code), 0, Map.of(), true));
         }
         division = createUnit("Division", null);
         ward = createUnit("Ward", division);
@@ -135,7 +135,7 @@ class UnitRoleServiceTest {
 
     @Test
     void listsTheRolesOfADateAcrossTheRealmByIdWithTheirNames() {
-        refItems.insertItem(new RefItem(itemId("safety"), RefKind.UNIT_ROLE, "safety-officer",
+        refItems.insertItem(new RefItem(itemId("safety"), RefKind.UNIT_ROLE, TestIds.anyRefItemCode("safety-officer"),
                 ItemNames.localizedEnglish("Safety officer"), 0, Map.of(), true));
         UnitRoleId contact = service.addUnitRole(alice, division, TestCodes.unitRoleCode("hr-contact"), true,
                 LocalDate.parse("2026-04-01"), null).role().id();

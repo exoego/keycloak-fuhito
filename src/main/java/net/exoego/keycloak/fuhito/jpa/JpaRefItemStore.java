@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -139,7 +140,8 @@ public class JpaRefItemStore implements RefItemStore {
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList()
                 .forEach(row -> codes.put(new RefItemId((String) row[0]),
-                new ItemCode(RefKindCode.ofStored((String) row[1]), (String) row[2])));
+                new ItemCode(RefKindCode.ofStored((String) row[1]),
+                        AnyRefItemCode.ofStored((String) row[2]))));
         return codes;
     }
 
@@ -149,15 +151,15 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     @Override
-    public Optional<RefItem> findByCode(RefKindCode kind, String code) {
+    public Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code) {
         return findByCode(kind, code, null);
     }
 
     @Override
-    public Optional<RefItem> findByCode(RefKindCode kind, String code, LocalDate date) {
+    public Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code, LocalDate date) {
         return firstItem(onDate(ITEMS + " and r.kind = :kind and r.code = :code", date)
                 .setParameter("kind", kind.value())
-                .setParameter("code", code));
+                .setParameter("code", code.value()));
     }
 
     // With no date, the names of the last period.
@@ -210,9 +212,9 @@ public class JpaRefItemStore implements RefItemStore {
                         e.attributes, :pattern, e.attributes, :name, :code) as boolean)"""
                         .formatted(holderOf(definition.target()), ofItems ? " and e.id <> :id" : ""), String.class)
                 .setParameter("realmId", realmId.value())
-                .setParameter("pattern", "%\"" + item.code() + "\"%")
+                .setParameter("pattern", "%\"" + item.code().value() + "\"%")
                 .setParameter("name", definition.name())
-                .setParameter("code", item.code());
+                .setParameter("code", item.code().value());
         if (ofItems) {
             query.setParameter("id", item.id().value());
         }
@@ -236,7 +238,7 @@ public class JpaRefItemStore implements RefItemStore {
         entity.id = item.id().value();
         entity.realmId = realmId.value();
         entity.kind = item.kind().value();
-        entity.code = item.code();
+        entity.code = item.code().value();
         entity.version = item.version();
         entity.counted = true;
         copyChangeable(item, entity);
@@ -358,7 +360,8 @@ public class JpaRefItemStore implements RefItemStore {
         Map<RefItemId, RefItemPeriod> byItem = new HashMap<>();
         periods.forEach(period -> byItem.put(period.refItemId(), period));
         return items.stream()
-                .map(e -> new RefItem(new RefItemId(e.id), RefKindCode.ofStored(e.kind), e.code, null, e.displayOrder,
+                .map(e -> new RefItem(new RefItemId(e.id), RefKindCode.ofStored(e.kind),
+                AnyRefItemCode.ofStored(e.code), null, e.displayOrder,
                 e.attributes, e.active, e.legalEntity, e.actingHead, e.lateralUnit, e.rollupUnit, e.version, null, null)
                         .withNames(byItem.get(new RefItemId(e.id))))
                 .toList();

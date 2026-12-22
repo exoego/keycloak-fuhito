@@ -66,6 +66,7 @@ public class FuhitoException extends RuntimeException {
             case OrgUnitCode code -> code.value();
             case HierarchyCode code -> code.value();
             case RefKindCode code -> code.value();
+            case AnyRefItemCode code -> code.value();
             default -> throw new IllegalArgumentException("Not a text or an ID: " + name);
         }));
         return Map.copyOf(texts);
