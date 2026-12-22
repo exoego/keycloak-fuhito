@@ -107,9 +107,9 @@ class OrgUnitVersionPlanIT {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
             statement.execute("""
-                    insert into fuhito_ref_item (id, realm_id, kind, code, attributes, legal_entity) values
-                    ('ex-new-company', 'ex-new-realm', 'UNIT_TYPE', 'company', '{}', true),
-                    ('ex-new-department', 'ex-new-realm', 'UNIT_TYPE', 'department', '{}', false)""");
+                    insert into fuhito_ref_item (id, realm_id, kind, code, attributes, unit_category) values
+                    ('ex-new-company', 'ex-new-realm', 'UNIT_TYPE', 'company', '{}', 'LEGAL_ENTITY'),
+                    ('ex-new-department', 'ex-new-realm', 'UNIT_TYPE', 'department', '{}', 'ORDINARY_UNIT')""");
             statement.execute("""
                     update fuhito_org_unit_version set unit_type_id = case when org_unit_id = 'ex-new-unit-3'
                     then 'ex-new-department' else 'ex-new-company' end

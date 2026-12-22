@@ -73,7 +73,7 @@ class OrgUnitLinkPlanIT {
     private static final List<String> ROOTS = List.of(
             PAGE.formatted(ON_DATE.formatted("v"), NO_PARENT + """
                      and not exists (select 1 from fuhito_ref_item g where g.id = v.unit_type_id
-                    and g.rollup_unit = true)"""),
+                    and g.unit_category in ('ROLLUP_UNIT'))"""),
             """
             select count(v.id) from fuhito_org_unit_version v join fuhito_org_unit u on u.id = v.org_unit_id
             where v.realm_id = 'ex-new-realm' and %s and %s""".formatted(ON_DATE.formatted("v"), NO_PARENT),

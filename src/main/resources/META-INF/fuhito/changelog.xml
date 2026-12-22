@@ -1569,10 +1569,8 @@
                 WHEN LATERAL_UNIT THEN 'LATERAL_UNIT' WHEN ROLLUP_UNIT THEN 'ROLLUP_UNIT' ELSE 'ORDINARY_UNIT' END
                 WHERE KIND = 'UNIT_TYPE'
         </sql>
-        <dropColumn tableName="FUHITO_REF_ITEM">
-            <column name="LEGAL_ENTITY"/>
-            <column name="LATERAL_UNIT"/>
-            <column name="ROLLUP_UNIT"/>
-        </dropColumn>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LEGAL_ENTITY"/>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LATERAL_UNIT"/>
+        <dropColumn tableName="FUHITO_REF_ITEM" columnName="ROLLUP_UNIT"/>
     </changeSet>
 </databaseChangeLog>
