@@ -175,7 +175,7 @@ public class ImportsResource {
             @Parameter(
                     description = "The name of the system that the rows come from.",
                     schema = @Schema(defaultValue = "import"))
-            @QueryParam("source") String source,
+            @QueryParam("source") SourceSystem source,
             @HeaderParam("Content-Type") String contentType,
             byte[] file) {
         context.requireBulkWrite();
@@ -187,7 +187,7 @@ public class ImportsResource {
             // The framework reads text as UTF-8 whatever the request says, so the bytes are decoded here.
             String csv = CsvFile.decodeFile(Checks.requiredValue("body", file), charsetOf(contentType));
             var result = csvService.applyCsv(name, csv, effectiveDate, dryRun,
-                    SourceSystem.ofOptionalField("source", source));
+                    source);
             return finishImport(result.report(),
                     ImportReportRepresentation.ofCsvResult(result, dryRun, context.messageLocale()), dryRun);
         });

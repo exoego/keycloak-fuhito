@@ -1,9 +1,12 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 /**
  * The type of a written resource in the change log and in the admin event log. The name of a constant is the text
  * that both logs keep.
  */
+@Schema(name = "ChangeLogResourceType")
 public enum ResourceType {
     /** An org unit. */
     FUHITO_ORG_UNIT,

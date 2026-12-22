@@ -4,12 +4,15 @@ import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * The ID of a Keycloak user.
  *
  * @param value the text that Keycloak gave
  */
+@Schema(type = SchemaType.STRING)
 public record UserId(String value) implements KeycloakId {
 
     /**

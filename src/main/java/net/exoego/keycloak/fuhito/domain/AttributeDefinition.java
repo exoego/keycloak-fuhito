@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.domain;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 /**
  * The definition of one free attribute of one kind of resource in a realm.
  *
@@ -19,6 +21,7 @@ public record AttributeDefinition(AttributeDefinitionId id, Target target, Strin
     /**
      * The kinds of resources that have free attributes.
      */
+    @Schema(name = "AttributeTarget")
     public enum Target {
         /** The details of an org unit. */
         ORG_UNIT,

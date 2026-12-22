@@ -82,11 +82,11 @@ public class ExternalIdsResource {
     @ApiErrors
     public List<ExternalIdRepresentation> listExternalIds(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
-            @QueryParam("resourceType") String resourceType,
+            @QueryParam("resourceType") ResourceKind resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
             @QueryParam("resourceId") AnyResourceId resourceId) {
         return Calls.runOperation(context, () -> {
-            ResourceKind kind = ResourceKind.ofField("resourceType", resourceType);
+            ResourceKind kind = Checks.requiredValue("resourceType", resourceType);
             requireRead(kind);
             String resource = ExtensionId.textOf(resourceId);
             // A unit that starts after the last date that a limited caller may read stays unknown to it.
@@ -113,17 +113,17 @@ public class ExternalIdsResource {
     @ApiErrors
     public ExternalIdRepresentation lookUpExternalId(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
-            @QueryParam("resourceType") String resourceType,
+            @QueryParam("resourceType") ResourceKind resourceType,
             @Parameter(description = "The name of the system.", required = true)
-            @QueryParam("source") String source,
+            @QueryParam("source") SourceSystem source,
             @Parameter(description = "The ID in that system.", required = true)
-            @QueryParam("externalId") String externalId) {
+            @QueryParam("externalId") ExternalId externalId) {
         return Calls.runOperation(context, () -> {
-            ResourceKind kind = ResourceKind.ofField("resourceType", resourceType);
+            ResourceKind kind = Checks.requiredValue("resourceType", resourceType);
             requireRead(kind);
             ExternalIdService.View found = service.lookUpExternalId(kind,
-                    SourceSystem.ofOptionalField("source", source),
-                    ExternalId.ofOptionalField("externalId", externalId));
+                    source,
+                    externalId);
             if (found.resourceKind() == ResourceKind.ORG_UNIT
                     && limit.hidesUnit(IdKind.ORG_UNIT.idOf(found.resourceId().value()),
                     orgUnits::firstDate)) {
@@ -156,7 +156,8 @@ public class ExternalIdsResource {
             Calls.checkedBody(body);
             ResourceKind kind = ResourceKind.ofField("resourceType", body.resourceType());
             lockOwner(kind, ExtensionId.textOf(body.resourceId()));
-            requireVersion(kind, body.resourceId(), body.source(), body.version());
+            requireVersion(kind, body.resourceId(), SourceSystem.ofOptionalField("source", body.source()),
+                    body.version());
             ExternalIdService.View view = service.putExternalId(kind, body.resourceId(),
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId())).view();
@@ -181,22 +182,22 @@ public class ExternalIdsResource {
     @ApiErrors
     public Response deleteExternalId(
             @Parameter(description = "The kind of resource, " + KINDS, required = true)
-            @QueryParam("resourceType") String resourceType,
+            @QueryParam("resourceType") ResourceKind resourceType,
             @Parameter(description = "The ID of the resource.", required = true)
             @QueryParam("resourceId") AnyResourceId resourceId,
             @Parameter(description = "The name of the system.", required = true, schema = @Schema(maxLength = 64))
-            @QueryParam("source") String source,
+            @QueryParam("source") SourceSystem source,
             @Parameter(
                     description = "The version of the ID that the caller read.",
                     required = true)
             @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
-            ResourceKind kind = ResourceKind.ofField("resourceType", resourceType);
+            ResourceKind kind = Checks.requiredValue("resourceType", resourceType);
             lockOwner(kind, ExtensionId.textOf(resourceId));
             requireVersion(kind, resourceId, source, version);
             recordOwner(service.removeExternalId(kind, resourceId,
-                    SourceSystem.ofOptionalField("source", source)));
+                    source));
             return Response.noContent().build();
         });
     }
@@ -219,9 +220,9 @@ public class ExternalIdsResource {
     }
 
     // A new ID needs no version. JPA checks the version of the row again when it writes it.
-    private void requireVersion(ResourceKind kind, AnyResourceId resourceId, String source, Long version) {
+    private void requireVersion(ResourceKind kind, AnyResourceId resourceId, SourceSystem source, Long version) {
         service.listOfResource(kind, resourceId).stream()
-                .filter(stored -> stored.source().value().equals(source))
+                .filter(stored -> stored.source().equals(source))
                 .findFirst()
                 .ifPresent(stored -> Checks.currentVersion(version, stored.version()));
     }

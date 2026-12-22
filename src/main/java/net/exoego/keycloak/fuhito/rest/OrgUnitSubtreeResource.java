@@ -62,14 +62,14 @@ public class OrgUnitSubtreeResource {
     public List<OrgUnitRepresentation> listOrgUnitSubtree(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> OrgUnitsResource.toRepresentations(
                 service.listSubtree(id, limit.checkedDate(id, asOf, service::firstDate),
-                HierarchyCode.ofOptionalField("hierarchy", hierarchy), lateral, Page.ofRequest(first, max)),
+                hierarchy, lateral, Page.ofRequest(first, max)),
                 context, externalIds, limit));
     }
 
@@ -87,11 +87,11 @@ public class OrgUnitSubtreeResource {
     public CountRepresentation countOrgUnitSubtree(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> new CountRepresentation(service.countSubtree(id,
-                limit.checkedDate(id, asOf, service::firstDate), HierarchyCode.ofOptionalField("hierarchy", hierarchy),
+                limit.checkedDate(id, asOf, service::firstDate), hierarchy,
                 lateral)));
     }
 }

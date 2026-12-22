@@ -17,7 +17,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -27,6 +26,7 @@ import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -183,14 +183,14 @@ public class OrgUnitsResource {
     @ApiErrors
     public OrgUnitRepresentation moveOrgUnit(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy,
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
             ParentChangeRepresentation body) {
         // Alone, so that no other move changes the parents between the cycle check and the write.
         context.requireWrite(() -> true);
         return Calls.runGuarded(context, body, () -> reads.versionOf(id),
                 () -> recordUpdate(pathOf(id) + "/parent",
                         service.moveOrgUnit(id, body.parentId(), body.validFrom(),
-                                HierarchyCode.ofOptionalField("hierarchy", hierarchy))));
+                                hierarchy)));
     }
 
     @DELETE
@@ -289,9 +289,9 @@ public class OrgUnitsResource {
                             + "with no regard to case.")
             @QueryParam("q") String q,
             @Parameter(description = "The code of the unit on the date.")
-            @QueryParam("code") String code,
+            @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
-            @QueryParam("unitType") String unitType,
+            @QueryParam("unitType") UnitTypeCode unitType,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(
                     description = "True for rollup units only, such as regions. False for the other units only. "
@@ -310,7 +310,7 @@ public class OrgUnitsResource {
             @Parameter(
                     description = "The code of the hierarchy of the parents and of `roots`. The default is the "
                             + "hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
+            @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
@@ -318,9 +318,9 @@ public class OrgUnitsResource {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            OrgUnitQuery search = new OrgUnitQuery(q, OrgUnitCode.ofOptionalField("code", code),
-                    CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType), lateral, rollup, legalEntity, roots,
-                    HierarchyCode.ofOptionalField("hierarchy", hierarchy), limit.checkedDate(asOf));
+            OrgUnitQuery search = new OrgUnitQuery(q, code,
+                    unitType, lateral, rollup, legalEntity, roots,
+                    hierarchy, limit.checkedDate(asOf));
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -343,9 +343,9 @@ public class OrgUnitsResource {
                             + "with no regard to case.")
             @QueryParam("q") String q,
             @Parameter(description = "The code of the unit on the date.")
-            @QueryParam("code") String code,
+            @QueryParam("code") OrgUnitCode code,
             @Parameter(description = "The code of the unit type.")
-            @QueryParam("unitType") String unitType,
+            @QueryParam("unitType") UnitTypeCode unitType,
             @Parameter(ref = "lateral") @QueryParam("lateral") Boolean lateral,
             @Parameter(
                     description = "True for rollup units only, such as regions. False for the other units only. "
@@ -363,14 +363,14 @@ public class OrgUnitsResource {
             @QueryParam("roots") boolean roots,
             @Parameter(
                     description = "The code of the hierarchy of `roots`. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") String hierarchy,
+            @QueryParam("hierarchy") HierarchyCode hierarchy,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q,
-                OrgUnitCode.ofOptionalField("code", code),
-                CodeKind.UNIT_TYPE.ofOptionalField("unitType", unitType), lateral, rollup, legalEntity, roots,
-                HierarchyCode.ofOptionalField("hierarchy", hierarchy), limit.checkedDate(asOf)))));
+                code,
+                unitType, lateral, rollup, legalEntity, roots,
+                hierarchy, limit.checkedDate(asOf)))));
     }
 
     @GET
@@ -386,11 +386,11 @@ public class OrgUnitsResource {
     public List<OrgUnitRepresentation> getOrgUnitPath(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentations(reads.pathOf(id, readableDate(id, asOf),
-                HierarchyCode.ofOptionalField("hierarchy", hierarchy))));
+                hierarchy)));
     }
 
     @PUT
@@ -581,11 +581,11 @@ public class OrgUnitsResource {
     public OrgUnitRepresentation getOrgUnit(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") String hierarchy) {
+            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy) {
         context.requireReadStructure();
         return Calls.runOperation(context,
                 () -> toRepresentation(limit.withinLimit(reads.getOrgUnit(id, readableDate(id, asOf),
-                        HierarchyCode.ofOptionalField("hierarchy", hierarchy)))));
+                        hierarchy))));
     }
 
     private LocalDate readableDate(OrgUnitId id, LocalDate asOf) {

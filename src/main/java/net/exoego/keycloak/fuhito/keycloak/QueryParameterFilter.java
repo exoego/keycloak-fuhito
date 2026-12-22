@@ -3,12 +3,14 @@ package net.exoego.keycloak.fuhito.keycloak;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.QueryParam;
@@ -18,11 +20,27 @@ import jakarta.ws.rs.container.ResourceInfo;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
+import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
+import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.HierarchyCode;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.NumberText;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
+import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
+import net.exoego.keycloak.fuhito.domain.QualificationKindCode;
+import net.exoego.keycloak.fuhito.domain.RefKindCode;
+import net.exoego.keycloak.fuhito.domain.SourceSystem;
+import net.exoego.keycloak.fuhito.domain.StaffNumber;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
+import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
+import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.keycloak.services.ErrorResponseException;
 import org.keycloak.utils.KeycloakSessionUtil;
@@ -33,8 +51,9 @@ import org.keycloak.utils.KeycloakSessionUtil;
  * form of JSON or is outside its limits. JAX-RS would answer 404 or take {@code ５}, {@code +5}, and an empty value.
  * It rejects a boolean other than {@code true} or {@code false}, which JAX-RS would read as false or as no value. It
  * rejects a text that is empty or only spaces, which JAX-RS would read as no value or take. It rejects a date that
- * {@link Checks#optionalDate(String, String)} does not take, and an {@link ExtensionId} that
- * {@link ExtensionId#hasForm(String)} does not take. Only an endpoint of the extension is checked, so every endpoint
+ * {@link Checks#optionalDate(String, String)} does not take, an {@link ExtensionId} that
+ * {@link ExtensionId#hasForm(String)} does not take, a code that its type does not take, and a text that names no
+ * constant of an enum. Only an endpoint of the extension is checked, so every endpoint
  * of Keycloak takes its query as before.
  */
 @Provider
@@ -46,6 +65,7 @@ public class QueryParameterFilter implements ContainerRequestFilter {
     static final String OUT_OF_RANGE = "invalid.out_of_range";
     static final String BLANK = "invalid.blank";
     static final String ID = "invalid.id";
+    static final String CHOICE = "invalid.choice";
 
     private static final Map<Class<?>, Limits> WHOLE = Map.of(
             Integer.class, new Limits(Integer.MIN_VALUE, Integer.MAX_VALUE),
@@ -54,6 +74,28 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             Long.TYPE, new Limits(Long.MIN_VALUE, Long.MAX_VALUE));
 
     private static final Set<Class<?>> BOOLEAN = Set.of(Boolean.class, Boolean.TYPE);
+
+    /**
+     * Checks a text of a query as its type does in a body, by the type. JAX-RS makes the value later with the
+     * constructor of the type, and would answer 404 for a text that the constructor refuses.
+     */
+    static final Map<Class<?>, BiConsumer<String, String>> READERS = Map.ofEntries(
+            Map.entry(LocalDate.class, Checks::optionalDate),
+            Map.entry(JobTitleCode.class, CodeKind.JOB_TITLE::ofField),
+            Map.entry(OccupationCode.class, CodeKind.OCCUPATION::ofField),
+            Map.entry(AssignmentKindCode.class, CodeKind.ASSIGNMENT_KIND::ofField),
+            Map.entry(UnitTypeCode.class, CodeKind.UNIT_TYPE::ofField),
+            Map.entry(UnitRoleCode.class, CodeKind.UNIT_ROLE::ofField),
+            Map.entry(WorkLocationCode.class, CodeKind.WORK_LOCATION::ofField),
+            Map.entry(CostCenterCode.class, CodeKind.COST_CENTER::ofField),
+            Map.entry(ExternalEmployerCode.class, CodeKind.EXTERNAL_EMPLOYER::ofField),
+            Map.entry(QualificationKindCode.class, CodeKind.QUALIFICATION::ofField),
+            Map.entry(ExternalId.class, ExternalId::ofField),
+            Map.entry(HierarchyCode.class, HierarchyCode::ofField),
+            Map.entry(OrgUnitCode.class, OrgUnitCode::ofField),
+            Map.entry(RefKindCode.class, RefKindCode::ofField),
+            Map.entry(SourceSystem.class, SourceSystem::ofField),
+            Map.entry(StaffNumber.class, StaffNumber::ofField));
 
     // The limits that the OpenAPI document gives to a whole number in a query, by the name of the parameter. Its
     // type gives the others.
@@ -148,16 +190,22 @@ public class QueryParameterFilter implements ContainerRequestFilter {
         return Optional.empty();
     }
 
-    // A date and an ID are texts with a form of their own.
+    // The types that a query takes as a text with a form of its own.
     private static Optional<Problem> formProblem(Class<?> type, String name, String value) {
         if (ExtensionId.class.isAssignableFrom(type) && !ExtensionId.hasForm(value)) {
             return Optional.of(new Problem(ID, Map.of("field", name, "value", value)));
         }
-        if (type != LocalDate.class) {
+        if (type.isEnum()) {
+            return Arrays.stream(type.getEnumConstants()).anyMatch(each -> ((Enum<?>) each).name().equals(value))
+                    ? Optional.empty()
+                    : Optional.of(new Problem(CHOICE, Map.of("field", name, "value", value)));
+        }
+        BiConsumer<String, String> reader = READERS.get(type);
+        if (reader == null) {
             return Optional.empty();
         }
         try {
-            Checks.optionalDate(name, value);
+            reader.accept(name, value);
             return Optional.empty();
         } catch (FuhitoException e) {
             return Optional.of(new Problem(e.errorCode(), e.messageParams()));

@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.domain;
 
 import java.time.Instant;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 /**
  * One entry of the change log. Entries are only added, never changed.
  * The valid period of a row says when a fact is true. An entry says when the system learned it, and from whom.
@@ -38,6 +40,7 @@ public record ChangeLogEntry(String id, long sequence, Instant recordedAt, Entry
     /**
      * The kind of an entry.
      */
+    @Schema(name = "ChangeLogEntryKind")
     public enum EntryKind {
         /** A write to the resource. */
         WRITE,

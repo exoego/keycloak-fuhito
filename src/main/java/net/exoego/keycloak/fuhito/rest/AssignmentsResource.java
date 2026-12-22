@@ -16,8 +16,10 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.CodeKind;
+import net.exoego.keycloak.fuhito.domain.JobTitleCode;
+import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
@@ -102,10 +104,10 @@ public class AssignmentsResource {
     public Response listAssignments(
             @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
             @QueryParam("orgUnitId") OrgUnitId orgUnitId,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
-            @QueryParam("kind") String kind,
+            @QueryParam("kind") AssignmentKindCode kind,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
@@ -114,9 +116,9 @@ public class AssignmentsResource {
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
             MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(
-                    orgUnitId, CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
-                    CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                    CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), asOf);
+                    orgUnitId, jobTitle,
+                    occupation,
+                    kind, asOf);
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
@@ -137,17 +139,17 @@ public class AssignmentsResource {
     public CountRepresentation countAssignments(
             @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
             @QueryParam("orgUnitId") OrgUnitId orgUnitId,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") String jobTitle,
-            @Parameter(ref = "occupation") @QueryParam("occupation") String occupation,
+            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
+            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
             @Parameter(description = "The code of an assignment kind to keep.")
-            @QueryParam("kind") String kind,
+            @QueryParam("kind") AssignmentKindCode kind,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
         return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
                 new MembershipService.AssignmentQuery(orgUnitId,
-                        CodeKind.JOB_TITLE.ofOptionalField("jobTitle", jobTitle),
-                        CodeKind.OCCUPATION.ofOptionalField("occupation", occupation),
-                        CodeKind.ASSIGNMENT_KIND.ofOptionalField("kind", kind), asOf))));
+                        jobTitle,
+                        occupation,
+                        kind, asOf))));
     }
 
     @POST

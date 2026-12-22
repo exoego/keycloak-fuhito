@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.domain;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * The name of an outside system, such as {@code hr}. A record keeps the system that made it, and an external ID
@@ -9,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  *
  * @param value the code of the system
  */
+@Schema(type = SchemaType.STRING, maxLength = 64, pattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 public record SourceSystem(String value) {
 
     /**
