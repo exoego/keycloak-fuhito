@@ -42,16 +42,6 @@ public interface UserDirectory {
     }
 
     /**
-     * Finds the username of a user.
-     *
-     * @param userId the ID of the user
-     * @return the username, or empty when the realm has no such user
-     */
-    default Optional<String> usernameOf(UserId userId) {
-        return Optional.empty();
-    }
-
-    /**
      * Returns the name of a user as Keycloak has it, for a person record that has no name of its own.
      *
      * @param userId the ID of the user
@@ -68,9 +58,7 @@ public interface UserDirectory {
      * @return the username by the ID of the user. A user that the realm does not have is left out.
      */
     default Map<UserId, String> usernamesOf(Collection<UserId> userIds) {
-        Map<UserId, String> found = new HashMap<>();
-        userIds.forEach(id -> usernameOf(id).ifPresent(name -> found.put(id, name)));
-        return found;
+        return Map.of();
     }
 
     /**

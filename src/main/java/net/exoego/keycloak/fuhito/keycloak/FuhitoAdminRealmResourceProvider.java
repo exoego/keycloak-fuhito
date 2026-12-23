@@ -99,11 +99,6 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                     }
 
                     @Override
-                    public Optional<String> usernameOf(UserId userId) {
-                        return Optional.ofNullable(usernamesOf(List.of(userId)).get(userId));
-                    }
-
-                    @Override
                     public Optional<String> displayName(UserId userId) {
                         return Optional.ofNullable(displayNames(List.of(userId)).get(userId));
                     }
