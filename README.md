@@ -34,7 +34,7 @@ What works today:
 - Change orders with an approver, and a change log of every write.
 - Reorganizations of many org units in one transaction.
 - Bulk import by JSON and CSV with a dry run.
-- A protocol mapper that adds current assignments to tokens.
+- Protocol mappers that add current assignments and roles over org units to tokens.
 - An optional link from an org unit to a Keycloak organization.
 - A sync from user attributes that an identity provider fills over SCIM.
 - Messages in English and Japanese.

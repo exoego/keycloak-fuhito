@@ -90,6 +90,8 @@ Each entry has these fields. A field with no value is left out.
 | `assignmentId` | The ID of the assignment |
 | `orgUnitId`, `orgUnitName`, `orgUnitCode` | The org unit |
 | `orgUnitPath` | The units from the root down to the org unit, each with `id` and `name` |
+| `unitType` | The code of the unit type of the org unit |
+| `unitCategory` | The category of the org unit, which is `ORDINARY_UNIT`, `LEGAL_ENTITY`, `LATERAL_UNIT`, or `ROLLUP_UNIT`. A committee is a `LATERAL_UNIT`, for example |
 | `jobTitle`, `occupation`, `kind` | The codes of the reference items |
 | `effectiveWorkLocation`, `effectiveCostCenter` | The codes of the work location and the cost center that apply today. They are the ones of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy |
 | `organization` | The alias of the Keycloak organization that the org unit belongs to today. It is the one that the unit links, else the one that the nearest unit above in the default hierarchy links. Left out when no such unit links one, or when the realm has Organizations turned off |
@@ -136,6 +138,8 @@ With the default, the claim holds this many assignments. They have an org unit c
 |---|---|---|
 | 4 | 6 | 6,494 |
 | 8 | 4 | 6,531 |
+
+The tokens were measured before the entries got `organization`, `unitType`, and `unitCategory`. These add about 80 bytes to an entry. The same number of assignments still fits.
 
 The token without the claim has about 1,400 characters, and each realm role of the user with a name of 20 letters adds about 31.
 These servers take a token of this many characters with their default settings.

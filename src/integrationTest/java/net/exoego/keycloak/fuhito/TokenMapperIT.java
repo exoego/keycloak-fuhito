@@ -192,7 +192,10 @@ class TokenMapperIT {
         String physician = createUser("physician");
         String hospital = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"X病院\"}}, \"code\": \"x-hospital\", \"validFrom\": \"2020-04-01\"}");
         String medicine = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"内科\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
-        String committee = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医療安全委員会\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
+        createAt("/ref-items", "{\"kind\": \"UNIT_TYPE\", \"code\": \"committee\", \"unitCategory\": \"LATERAL_UNIT\", "
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員会\"}}}");
+        String committee = createAt("/org-units", "{\"unitType\": \"committee\", \"primaryLanguage\": \"ja\", "
+                + "\"names\": {\"ja\": {\"name\": \"医療安全委員会\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
         String ended = createAt("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"旧部署\"}}, \"parentId\": \"" + hospital + "\", \"validFrom\": \"2020-04-01\"}");
         assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"OCCUPATION\", \"code\": \"physician\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"医師\"}}}").statusCode());
         assertEquals(201, api.postJson("/ref-items", "{\"kind\": \"JOB_TITLE\", \"code\": \"chair\", \"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"委員長\"}}}").statusCode());
@@ -219,11 +222,16 @@ class TokenMapperIT {
         assertEquals("D-1", primary.get("staffNumber").asText());
         assertEquals("ACTIVE", primary.get("status").asText());
         assertFalse(primary.has("jobTitle"));
+        // A unit with no unit type is an ordinary one.
+        assertFalse(primary.has("unitType"));
+        assertEquals("ORDINARY_UNIT", primary.get("unitCategory").asText());
         assertFalse(primary.has("effectiveWorkLocation"));
         assertFalse(primary.has("effectiveCostCenter"));
         JsonNode chair = org.get(1);
         assertEquals(committee, chair.get("orgUnitId").asText());
         assertEquals("chair", chair.get("jobTitle").asText());
+        assertEquals("committee", chair.get("unitType").asText());
+        assertEquals("LATERAL_UNIT", chair.get("unitCategory").asText());
         assertTrue(chair.get("head").asBoolean());
         assertEquals(org, claimsOf(tokens.get("id_token").asText()).get("org"));
         // A mapper that does not ask for them leaves the staff number and the status out.
