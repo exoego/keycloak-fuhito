@@ -416,10 +416,10 @@ public class OrgUnitService {
         if (!to.isAfter(versions.getFirst().period().from())) {
             throw FuhitoException.notFound("org_unit.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
+        guards.units().requireUnit(id, last.period());
         if (to.equals(current)) {
             return reads.getOrgUnit(id, to.minusDays(1));
         }
-        guards.units().requireUnit(id, last.period());
         rules.requireLaterThanPredecessors(id, new ValidPeriod(versions.getFirst().period().from(), to));
         if (current != null) {
             rules.requireNoSuccessors(id);
@@ -481,8 +481,8 @@ public class OrgUnitService {
     public OrgUnitState removeEnd(OrgUnitId id) {
         rules.requireUnit(id);
         OrgUnitVersion last = store.versionsOf(id).getLast();
+        guards.units().requireUnit(id, last.period());
         if (last.period().to() != null) {
-            guards.units().requireUnit(id, last.period());
             rules.requireNoSuccessors(id);
             lengthenParentLinks(id, last, null);
         }

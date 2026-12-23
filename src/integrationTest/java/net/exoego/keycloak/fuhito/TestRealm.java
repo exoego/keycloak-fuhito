@@ -99,6 +99,8 @@ final class TestRealm {
         }
         attributes.putIfAbsent("fuhito.sources.admin-cli", SOURCES);
         attributes.putIfAbsent("fuhito.masterSources.admin-cli", SOURCES);
+        attributes.putIfAbsent("fuhito.allowedOrgUnits.admin-cli", "*");
+        attributes.putIfAbsent("fuhito.masterAllowedOrgUnits.admin-cli", "*");
         realm.setAttributes(attributes);
         var keys = new MultivaluedHashMap<String, ComponentExportRepresentation>();
         keys.add("org.keycloak.keys.KeyProvider", keyComponent("rsa", "rsa", Map.of("privateKey", PRIVATE_KEY)));

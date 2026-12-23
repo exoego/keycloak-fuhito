@@ -2,7 +2,6 @@ package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,12 +15,8 @@ import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.keycloak.OAuth2Constants;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
-import org.keycloak.admin.client.KeycloakBuilder;
-import org.keycloak.representations.idm.ClientRepresentation;
-import org.keycloak.representations.idm.ClientScopeRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.keycloak.representations.userprofile.config.UPConfig;
@@ -38,12 +33,10 @@ class SourcesOfAClientIT {
 
     private static final String MASTER = "master";
     private static final String MANAGEMENT = "realm-management";
-    private static final String SECRET = "secret-of-the-client";
     private static final ObjectMapper JSON = new ObjectMapper();
     // A client of the master realm and a client of the realm with the same client ID.
     private static final String SHARED = "central-" + UUID.randomUUID();
-    private static final List<Keycloak> LOGINS = new ArrayList<>();
-    private static final List<String> MASTER_CLIENTS = new ArrayList<>();
+    private static final ServiceClients CLIENTS = new ServiceClients();
 
     private static TestRealm realm;
     private static Api admin;
@@ -56,74 +49,30 @@ class SourcesOfAClientIT {
 
     @BeforeAll
     static void createClients() {
-        realm = TestRealm.newRealm("sources", Map.of(
+        var settings = new HashMap<>(Map.of(
                 "fuhito.sources.hr-system", "hr",
                 "fuhito.sources.payroll-system", " payroll\timport ",
                 "fuhito.sources.bad-setting", "hr,payroll",
                 "fuhito.sources." + SHARED, "hr",
-                "fuhito.masterSources." + SHARED, "sheet"));
+                "fuhito.masterSources." + SHARED, "sheet",
+                "fuhito.masterAllowedOrgUnits." + SHARED, "*"));
+        for (String client : List.of("hr-system", "payroll-system", "no-setting", "bad-setting", "late-setting", SHARED)) {
+            settings.put("fuhito.allowedOrgUnits." + client, "*");
+        }
+        realm = TestRealm.newRealm("sources", settings);
         admin = realm.api;
-        hr = apiOfClient(realm.name, realm.name, "hr-system", MANAGEMENT, "fuhito-manage");
-        payroll = apiOfClient(realm.name, realm.name, "payroll-system", MANAGEMENT, "fuhito-manage");
-        unset = apiOfClient(realm.name, realm.name, "no-setting", MANAGEMENT, "fuhito-manage");
-        bad = apiOfClient(realm.name, realm.name, "bad-setting", MANAGEMENT, "fuhito-manage");
-        local = apiOfClient(realm.name, realm.name, SHARED, MANAGEMENT, "fuhito-manage");
-        central = apiOfClient(realm.name, MASTER, SHARED, realm.name + "-realm", "fuhito-manage");
+        hr = CLIENTS.createClient(realm.name, realm.name, "hr-system", MANAGEMENT, "fuhito-manage");
+        payroll = CLIENTS.createClient(realm.name, realm.name, "payroll-system", MANAGEMENT, "fuhito-manage");
+        unset = CLIENTS.createClient(realm.name, realm.name, "no-setting", MANAGEMENT, "fuhito-manage");
+        bad = CLIENTS.createClient(realm.name, realm.name, "bad-setting", MANAGEMENT, "fuhito-manage");
+        local = CLIENTS.createClient(realm.name, realm.name, SHARED, MANAGEMENT, "fuhito-manage");
+        central = CLIENTS.createClient(realm.name, MASTER, SHARED, realm.name + "-realm", "fuhito-manage");
     }
 
     @AfterAll
     static void removeClients() {
-        LOGINS.forEach(Keycloak::close);
-        Keycloak keycloak = KEYCLOAK.getKeycloakAdminClient();
-        MASTER_CLIENTS.forEach(id -> keycloak.realm(MASTER).clients().get(id).remove());
+        CLIENTS.close();
         realm.removeRealm();
-    }
-
-    /** Creates a client whose service account holds a role of an admin client, and logs it in. */
-    private static Api apiOfClient(String target, String realmOfClient, String clientId, String adminClient,
-            String role) {
-        var ofRealm = KEYCLOAK.getKeycloakAdminClient().realm(realmOfClient);
-        var client = new ClientRepresentation();
-        client.setClientId(clientId);
-        client.setSecret(SECRET);
-        client.setPublicClient(false);
-        client.setServiceAccountsEnabled(true);
-        client.setStandardFlowEnabled(false);
-        String id;
-        try (Response response = ofRealm.clients().create(client)) {
-            assertEquals(201, response.getStatus());
-            id = CreatedResponseUtil.getCreatedId(response);
-        }
-        if (realmOfClient.equals(MASTER)) {
-            MASTER_CLIENTS.add(id);
-        }
-        adminApiScope(realmOfClient).ifPresent(scope -> ofRealm.clients().get(id).addDefaultClientScope(scope));
-        String account = ofRealm.clients().get(id).getServiceAccountUser().getId();
-        String roles = ofRealm.clients().findByClientId(adminClient).getFirst().getId();
-        ofRealm.users().get(account).roles().clientLevel(roles)
-                .add(List.of(ofRealm.clients().get(roles).roles().get(role).toRepresentation()));
-        return Api.withTokensOf(target, loginAsClient(realmOfClient, clientId));
-    }
-
-    // Keycloak 26.8.2 takes only a token with this scope at its admin API, and a new client does not have it.
-    // Keycloak 26.8.0 has no such scope.
-    private static Optional<String> adminApiScope(String realmOfClient) {
-        return KEYCLOAK.getKeycloakAdminClient().realm(realmOfClient).clientScopes().findAll().stream()
-                .filter(scope -> scope.getName().equals("kc-admin-api"))
-                .map(ClientScopeRepresentation::getId)
-                .findFirst();
-    }
-
-    private static Keycloak loginAsClient(String realmOfClient, String clientId) {
-        Keycloak login = KeycloakBuilder.builder()
-                .serverUrl(KEYCLOAK.getAuthServerUrl())
-                .realm(realmOfClient)
-                .clientId(clientId)
-                .clientSecret(SECRET)
-                .grantType(OAuth2Constants.CLIENT_CREDENTIALS)
-                .build();
-        LOGINS.add(login);
-        return login;
     }
 
     private static String personBody(String name, String more) {
@@ -224,15 +173,15 @@ class SourcesOfAClientIT {
 
     @Test
     void theAdminApiTakesNoTokenOfAClientWithoutItsScope() throws Exception {
-        Optional<String> scope = adminApiScope(realm.name);
+        Optional<String> scope = ServiceClients.adminApiScope(realm.name);
         assumeTrue(scope.isPresent(), "this Keycloak has no client scope for its admin API");
-        Api scoped = apiOfClient(realm.name, realm.name, "with-scope", MANAGEMENT, "fuhito-manage");
+        Api scoped = CLIENTS.createClient(realm.name, realm.name, "with-scope", MANAGEMENT, "fuhito-manage");
         var ofRealm = KEYCLOAK.getKeycloakAdminClient().realm(realm.name);
         String id = ofRealm.clients().findByClientId("with-scope").getFirst().getId();
         assertEquals(200, scoped.sendGet("/people").statusCode());
 
         ofRealm.clients().get(id).removeDefaultClientScope(scope.get());
-        Keycloak login = loginAsClient(realm.name, "with-scope");
+        Keycloak login = CLIENTS.loginAsClient(realm.name, "with-scope");
 
         assertEquals(401, Api.withTokensOf(realm.name, login).sendGet("/people").statusCode());
     }
@@ -368,7 +317,7 @@ class SourcesOfAClientIT {
 
     @Test
     void aChangeOfTheSettingHoldsFromTheNextRequest() throws Exception {
-        Api late = apiOfClient(realm.name, realm.name, "late-setting", MANAGEMENT, "fuhito-manage");
+        Api late = CLIENTS.createClient(realm.name, realm.name, "late-setting", MANAGEMENT, "fuhito-manage");
         assertEquals(List.of("hr", "late-setting", "fuhito.sources.late-setting"),
                 refusalOf(late.postJson("/people", personBody("山田", sourceFields("hr", "L-1")))));
 
@@ -384,7 +333,8 @@ class SourcesOfAClientIT {
 
     @Test
     void aRestoreAndTheSyncFromUserAttributesAskForNoSystem() throws Exception {
-        TestRealm other = TestRealm.withEmployer("sources-other", Map.of("fuhito.sync.enabled", "true"));
+        TestRealm other = TestRealm.withEmployer("sources-other", Map.of("fuhito.sync.enabled", "true",
+                "fuhito.allowedOrgUnits.restorer", "*"));
         try {
             var ofRealm = KEYCLOAK.getKeycloakAdminClient().realm(other.name);
             // Without this, the user profile of Keycloak drops attributes that it does not know.
@@ -401,7 +351,7 @@ class SourcesOfAClientIT {
             try (Response response = ofRealm.users().create(user)) {
                 alice = CreatedResponseUtil.getCreatedId(response);
             }
-            Api restorer = apiOfClient(other.name, other.name, "restorer", MANAGEMENT, "fuhito-restore");
+            Api restorer = CLIENTS.createClient(other.name, other.name, "restorer", MANAGEMENT, "fuhito-restore");
 
             JsonNode run = okBody(restorer.postJson("/attribute-sync/run", ""));
             assertEquals(1, run.get("periodsOfServiceStarted").asInt(), run.toString());

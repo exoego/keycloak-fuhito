@@ -14,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RemovalServiceTest {
 
+    private static final String UNUSED = "00000000-0000-4000-8000-000000000001";
+    private static final String USED = "00000000-0000-4000-8000-000000000002";
+
     private final List<String> removed = new ArrayList<>();
     private final RemovalService service = new RemovalService(new ResourceRemoval() {
         @Override
@@ -23,7 +26,7 @@ class RemovalServiceTest {
 
         @Override
         public List<String> dependentsOf(RemovableResource kind, String id) {
-            return id.equals("used") ? List.of("assignments", "children") : List.of();
+            return id.equals(USED) ? List.of("assignments", "children") : List.of();
         }
 
         @Override
@@ -34,15 +37,15 @@ class RemovalServiceTest {
 
     @Test
     void removesWhatNothingRefersTo() {
-        service.removeResource(RemovableResource.ASSIGNMENT, "a1");
+        service.removeResource(RemovableResource.ASSIGNMENT, UNUSED);
 
-        assertEquals(List.of("ASSIGNMENT a1"), removed);
+        assertEquals(List.of("ASSIGNMENT " + UNUSED), removed);
         FuhitoException used = assertThrows(FuhitoException.class,
-                () -> service.removeResource(RemovableResource.ORG_UNIT, "used"));
+                () -> service.removeResource(RemovableResource.ORG_UNIT, USED));
         assertEquals("org_unit.in_use", used.errorCode());
-        assertEquals(Map.of("id", "used", "uses", "assignments, children"), used.messageParams());
+        assertEquals(Map.of("id", USED, "uses", "assignments, children"), used.messageParams());
         assertEquals("period_of_service.not_found", assertThrows(FuhitoException.class,
                 () -> service.removeResource(RemovableResource.PERIOD_OF_SERVICE, "nope")).errorCode());
-        assertEquals(List.of("ASSIGNMENT a1"), removed);
+        assertEquals(List.of("ASSIGNMENT " + UNUSED), removed);
     }
 }

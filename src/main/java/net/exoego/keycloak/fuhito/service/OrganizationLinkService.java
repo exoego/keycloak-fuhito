@@ -47,6 +47,7 @@ public class OrganizationLinkService {
     public OrgUnit linkOrganization(OrgUnitId orgUnitId, OrganizationId organizationId) {
         Checks.requiredValue("organizationId", organizationId);
         OrgUnit unit = requireUnit(orgUnitId);
+        access.requireResource(orgUnitId);
         if (!organizations.organizationExists(organizationId)) {
             throw FuhitoException.invalidValue("organization.unknown", Map.of("organizationId", organizationId));
         }
@@ -67,7 +68,9 @@ public class OrganizationLinkService {
      * @throws FuhitoException when the unit does not exist
      */
     public OrgUnit unlinkOrganization(OrgUnitId orgUnitId) {
-        return storeLink(requireUnit(orgUnitId), null);
+        OrgUnit unit = requireUnit(orgUnitId);
+        access.requireResource(orgUnitId);
+        return storeLink(unit, null);
     }
 
     /**
@@ -87,7 +90,6 @@ public class OrganizationLinkService {
     }
 
     private OrgUnit storeLink(OrgUnit unit, OrganizationId organizationId) {
-        access.requireResource(unit.id());
         orgUnits.updateUnit(new OrgUnit(unit.id(), unit.source(), organizationId, unit.timeZone(), unit.dayStart(),
                 unit.version()));
         return requireUnit(unit.id());
