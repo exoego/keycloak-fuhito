@@ -3,7 +3,7 @@
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS download
 # renovate: datasource=github-releases depName=gosuda/sloplint
-ARG SLOPLINT_VERSION=v0.1.5
+ARG SLOPLINT_VERSION=v0.2.0
 ARG RELEASE=https://github.com/gosuda/sloplint/releases/download/${SLOPLINT_VERSION}/sloplint-${SLOPLINT_VERSION}
 # A new version needs the two checksums of its release. Take them from the ".sha256" files of the release,
 # after "gh attestation verify <archive> --repo gosuda/sloplint" passes for each archive.
