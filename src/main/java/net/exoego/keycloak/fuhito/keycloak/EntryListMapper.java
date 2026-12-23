@@ -82,6 +82,17 @@ abstract class EntryListMapper extends AbstractOIDCProtocolMapper
                 ProviderConfigProperty.INTEGER_TYPE, String.valueOf(DEFAULT_MAX_BYTES));
     }
 
+    /**
+     * Returns a setting of a mapper. A mapper that comes with no settings at all has none.
+     *
+     * @param mapper the mapper
+     * @param key the key of the setting
+     * @return the text, or null when the mapper has no such setting
+     */
+    static String settingOf(ProtocolMapperModel mapper, String key) {
+        return mapper.getConfig() == null ? null : mapper.getConfig().get(key);
+    }
+
     @Override
     public String getDisplayCategory() {
         return TOKEN_MAPPER_CATEGORY;
@@ -143,7 +154,7 @@ abstract class EntryListMapper extends AbstractOIDCProtocolMapper
     }
 
     private static int maxBytes(ProtocolMapperModel mapper) throws ProtocolMapperConfigException {
-        String bytes = mapper.getConfig() == null ? null : mapper.getConfig().get(MAX_BYTES);
+        String bytes = settingOf(mapper, MAX_BYTES);
         if (bytes == null || bytes.isBlank()) {
             return DEFAULT_MAX_BYTES;
         }
