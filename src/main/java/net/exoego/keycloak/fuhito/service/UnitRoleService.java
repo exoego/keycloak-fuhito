@@ -229,13 +229,27 @@ public class UnitRoleService {
     public List<Holder> listUnitRoles(UnitRoleQuery search, Page page, String after) {
         UnitRoleStore.UnitRoleFilter filter = toFilter(search);
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.UNIT_ROLES, after).getFirst();
-        List<UnitRole> roles = store.searchOn(filter, afterId, page.first(), page.max());
+        return withNames(store.searchOn(filter, afterId, page.first(), page.max()), filter.date());
+    }
+
+    /**
+     * Lists every role of a person that holds today, with its names.
+     *
+     * @param personId the ID of the person
+     * @return the roles, in the order of their start
+     */
+    public List<Holder> allOfPerson(PersonId personId) {
+        LocalDate date = today.ofRealm();
+        return withNames(store.ofPersonOn(personId, date, 0, Integer.MAX_VALUE), date);
+    }
+
+    private List<Holder> withNames(List<UnitRole> roles, LocalDate date) {
         Map<RefItemId, RefItem> items = new HashMap<>();
-        sources.refItems().listByKind(RefKind.UNIT_ROLE, true, filter.date())
+        sources.refItems().listByKind(RefKind.UNIT_ROLE, true, date)
                 .forEach(item -> items.put(item.id(), item));
         Map<OrgUnitId, Localized<OrgUnitName>> unitNames = new HashMap<>();
         sources.orgUnits().treeStore().placedOn(sources.orgUnits().defaultHierarchyId(),
-                        roles.stream().map(UnitRole::orgUnitId).distinct().toList(), filter.date())
+                        roles.stream().map(UnitRole::orgUnitId).distinct().toList(), date)
                 .forEach(placed -> unitNames.put(placed.unit().id(), placed.version().names()));
         return roles.stream().map(role -> {
             Optional<RefItem> item = Optional.ofNullable(items.get(role.roleId()));

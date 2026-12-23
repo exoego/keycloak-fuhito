@@ -109,7 +109,7 @@ Some admin roles of Keycloak read the claim without `fuhito-view-people`, also t
 - A holder of `manage-clients` reads the claim of every user who logs in to a client of the holder.
     - The holder can add a client scope that has the mapper to any client. The claim then follows the settings of that mapper.
     - Before Keycloak 26.8.2, the holder can also add the mapper itself to any client, with both settings on.
-    - From Keycloak 26.8.2, only a holder of `manage-realm` adds, changes, or removes a mapper. The realm attribute `allowedProtocolMapperTypesForClientAdministrators` names the mappers that a holder of `manage-clients` may use too. Leave `fuhito-assignments-mapper` out of it.
+    - From Keycloak 26.8.2, only a holder of `manage-realm` adds, changes, or removes a mapper. The realm attribute `allowedProtocolMapperTypesForClientAdministrators` names the mappers that a holder of `manage-clients` may use too. Leave `fuhito-assignments-mapper` and `fuhito-unit-roles-mapper` out of it.
 - A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
 - So give these roles only to someone who may read the assignments, the staff number, and the status of every user.
 
@@ -146,6 +146,26 @@ These servers take a token of this many characters with their default settings.
 | nginx 1.30 | 8,168 |
 | Apache httpd 2.4 | 8,169 |
 | Node.js 24 | 16,320 |
+
+## Roles over org units in tokens
+
+The protocol mapper "Org unit roles" adds the roles over org units of the user that hold today to tokens. An example is the HR contact of a division.
+Its provider ID is `fuhito-unit-roles-mapper`. It is a mapper of its own, so a client can get the roles without the assignments, or the assignments without the roles.
+
+- The claim name can be set on the mapper. The default is `unitRoles`.
+- The roles come in the order of their start. A user with no role gets an empty list.
+- Today is the date of the realm, as for `GET /users/{userId}/unit-roles`.
+- The rest is as for the mapper "Org assignments" above. This holds for the language of the names, the tokens that get the claim, a read that fails, who can read the claim, and the size of the claim.
+
+| Field | Meaning |
+|---|---|
+| `role` | The code of the role |
+| `orgUnitId`, `orgUnitName` | The org unit that the role names |
+| `includesDescendants` | True when the role covers the units below too |
+
+The claim does not list the units below that a role covers. A list of about 100 units would pass the default limit, so the claim would go away for the people with the widest roles. To tell whether a role with `includesDescendants` covers a unit, look for its `orgUnitId` in the path of the unit. `GET /org-units/{id}/path` gives the path.
+
+Each mapper has a limit of its own. A client with both mappers can get a token of about 12,300 characters when both claims are near the default limit of 4,096 bytes. Most servers refuse that. Lower the limits when such users exist.
 
 ## Keycloak Organizations
 
