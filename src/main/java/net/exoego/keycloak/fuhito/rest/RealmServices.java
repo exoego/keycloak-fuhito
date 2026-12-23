@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
@@ -38,6 +39,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaUnitRoleStore;
 import net.exoego.keycloak.fuhito.jpa.JpaUserDataMasker;
 import net.exoego.keycloak.fuhito.jpa.JpaWriteScopes;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
+import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
@@ -52,6 +54,8 @@ import net.exoego.keycloak.fuhito.service.HierarchyService;
 import net.exoego.keycloak.fuhito.service.ImportService;
 import net.exoego.keycloak.fuhito.service.LegalEntityEmployers;
 import net.exoego.keycloak.fuhito.service.MembershipService;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
+import net.exoego.keycloak.fuhito.service.OrgUnitRange;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
 import net.exoego.keycloak.fuhito.service.PersonService;
@@ -93,6 +97,7 @@ final class RealmServices {
 
     private final RealmId realmId;
     private final SourceAccess sources;
+    private final OrgUnitAccess units;
     private final Guards guards;
     private final JpaRemovedIds removedIds;
     private final EntityManager entityManager;
@@ -106,21 +111,27 @@ final class RealmServices {
      *
      * @param realmId the ID of the realm of the request
      * @param sources tells whether the client of the caller may write for a system
+     * @param allowedOrgUnits reads the org units that the client of the caller may write for
      * @param entityManager the entity manager of the request
      * @param rule the time zone and the day start of the realm
      * @param users the users of the realm
      * @param organizations the Keycloak organizations of the realm
      */
-    RealmServices(RealmId realmId, SourceAccess sources, EntityManager entityManager, BusinessDay.Rule rule,
-            UserDirectory users, OrganizationDirectory organizations) {
+    RealmServices(RealmId realmId, SourceAccess sources, Supplier<AllowedOrgUnits> allowedOrgUnits,
+            EntityManager entityManager, BusinessDay.Rule rule, UserDirectory users,
+            OrganizationDirectory organizations) {
         this.organizations = organizations;
         this.realmId = realmId;
         this.sources = sources;
         this.removedIds = new JpaRemovedIds(entityManager, realmId);
-        this.guards = new Guards(sources, new JpaMaskedPeople(entityManager, realmId), removedIds,
-                removedIds);
         this.entityManager = entityManager;
         this.rule = rule;
+        this.units = new OrgUnitRange(allowedOrgUnits, new OrgUnitRange.Stores(
+                new JpaOrgUnitStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
+                new JpaAssignmentStore(entityManager, realmId), new JpaUnitRoleStore(entityManager, realmId),
+                new JpaReportingLineStore(entityManager, realmId), new JpaQualificationStore(entityManager, realmId),
+                new JpaChangeOrderStore(entityManager, realmId)), newToday());
+        this.guards = new Guards(sources, units, new JpaMaskedPeople(entityManager, realmId), removedIds, removedIds);
         // The date of this clock is the date of the realm. Its instant is not a time stamp.
         this.clock = rule.dateClock(Clock.systemUTC());
         // A removed user who still has a person is known to the reads.
@@ -168,6 +179,10 @@ final class RealmServices {
         };
     }
 
+    OrgUnitAccess orgUnitAccess() {
+        return units;
+    }
+
     UserDirectory userDirectory() {
         return users;
     }
@@ -191,15 +206,15 @@ final class RealmServices {
     }
 
     RemovedIdService removedIdService() {
-        return new RemovedIdService(removedIds, sources);
+        return new RemovedIdService(removedIds, sources, units);
     }
 
     OrganizationLinkService organizationLinkService() {
-        return new OrganizationLinkService(new JpaOrgUnitStore(entityManager, realmId), organizations);
+        return new OrganizationLinkService(new JpaOrgUnitStore(entityManager, realmId), organizations, units);
     }
 
     HierarchyService hierarchyService() {
-        return new HierarchyService(new JpaHierarchyStore(entityManager, realmId));
+        return new HierarchyService(new JpaHierarchyStore(entityManager, realmId), units);
     }
 
     UserMaskingService userMaskingService() {
@@ -213,13 +228,13 @@ final class RealmServices {
 
     // The sync writes for its own system, whoever calls it.
     SyncWork.Sources syncSources(UserAttributeSource userAttributes) {
-        Guards ofSync = guards.withCaller(SourceAccess.ANY);
+        Guards ofSync = guards.withCaller(SourceAccess.ANY, OrgUnitAccess.ANY);
         return new SyncWork.Sources(
                 userAttributes, users, new JpaOrgUnitStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
                 employmentService(ofSync), new JpaAssignmentStore(entityManager, realmId),
                 assignmentService(ofSync), new JpaReportingLineStore(entityManager, realmId),
-                reportingLineService(), personService(ofSync));
+                reportingLineService(OrgUnitAccess.ANY), personService(ofSync));
     }
 
     /**
@@ -236,7 +251,7 @@ final class RealmServices {
         var importService = new ImportService(refItemService(), refItemStore,
                 orgUnitService(), orgUnitStore, people, new ImportService.Setup(realmKinds(), attributeRules(),
                         hierarchyService()),
-                new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations),
+                new ImportService.Organizations(organizationLinkService(),
                         organizations, requireManageOrganization),
                 new ImportService.Records(reportingLineService(), unitRoleService(), qualificationService(),
                         externalIdService(), changeOrderService()), new JpaLongWrite(entityManager));
@@ -253,7 +268,7 @@ final class RealmServices {
     ChangeOrderService changeOrderService() {
         return new ChangeOrderService(new JpaChangeOrderStore(entityManager, realmId),
                 new JpaChangeLogStore(entityManager, realmId), users, new JpaOrgUnitStore(entityManager, realmId),
-                Clock.systemUTC());
+                Clock.systemUTC(), units);
     }
 
     ChangeLogService changeLogService() {
@@ -263,12 +278,13 @@ final class RealmServices {
 
     RefItemService refItemService() {
         return new RefItemService(new JpaRefItemStore(entityManager, realmId), attributeRules(),
-                realmKinds()::isKnown, newToday());
+                realmKinds()::isKnown, newToday(), units);
     }
 
     RealmKindService realmKinds() {
         return new RealmKindService(new JpaRealmKindStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaAttributeDefinitionStore(entityManager, realmId));
+                new JpaRefItemStore(entityManager, realmId), new JpaAttributeDefinitionStore(entityManager, realmId),
+                units);
     }
 
     ExternalIdService externalIdService() {
@@ -297,13 +313,13 @@ final class RealmServices {
     }
 
     RemovalService removalService() {
-        return new RemovalService(new JpaResourceRemoval(entityManager, realmId));
+        return new RemovalService(new JpaResourceRemoval(entityManager, realmId), units);
     }
 
     AttributeDefinitionService attributeRules() {
         return new AttributeDefinitionService(new JpaAttributeDefinitionStore(entityManager, realmId),
                 new JpaAttributeValues(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
-                realmKinds()::isKnown);
+                realmKinds()::isKnown, units);
     }
 
     AssignmentService assignmentService() {
@@ -334,23 +350,27 @@ final class RealmServices {
     UnitRoleService unitRoleService() {
         return new UnitRoleService(new JpaUnitRoleStore(entityManager, realmId), new UnitRoleService.Sources(
                 new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId)), newToday());
+                new JpaRefItemStore(entityManager, realmId)), newToday(), units);
     }
 
     ReportingLineService reportingLineService() {
+        return reportingLineService(units);
+    }
+
+    ReportingLineService reportingLineService(OrgUnitAccess access) {
         return new ReportingLineService(new JpaReportingLineStore(entityManager, realmId),
                 new ReportingLineService.Sources(new JpaAssignmentStore(entityManager, realmId),
                         new JpaPeriodOfServiceStore(entityManager, realmId), new JpaOrgUnitStore(entityManager,
                         realmId), new JpaRefItemStore(entityManager, realmId), users,
                         new JpaPersonStore(entityManager, realmId)),
-                clock);
+                clock, access);
     }
 
     OrgUnitService orgUnitService() {
         return new OrgUnitService(new JpaOrgUnitStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId),
                 new JpaRefItemStore(entityManager, realmId), newToday(), attributeRules(),
-                new JpaPlaceStore(entityManager, realmId)).withSourceAccess(sources);
+                new JpaPlaceStore(entityManager, realmId)).withGuards(guards);
     }
 
     // A new one for each service, so that none of them sees the tree as another one loaded it.

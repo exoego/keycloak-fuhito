@@ -50,7 +50,7 @@ token() {
 }
 
 curl -s -o /dev/null -X POST -H "Authorization: Bearer $(token)" -H 'Content-Type: application/json' \
-  -d "{\"realm\": \"${REALM}\", \"enabled\": true, \"attributes\": {\"fuhito.timeZone\": \"UTC\", \"fuhito.sync.enabled\": \"true\"}}" \
+  -d "{\"realm\": \"${REALM}\", \"enabled\": true, \"attributes\": {\"fuhito.timeZone\": \"UTC\", \"fuhito.sync.enabled\": \"true\", \"fuhito.masterAllowedOrgUnits.admin-cli\": \"*\"}}" \
   "${BASE}/admin/realms"
 REALM_ID="$(curl -s -H "Authorization: Bearer $(token)" "${BASE}/admin/realms/${REALM}" | jq -r .id)"
 docker exec -i fuhito-bench-pg psql -q -U keycloak -d keycloak -v ON_ERROR_STOP=1 -v realm="${REALM_ID}" \

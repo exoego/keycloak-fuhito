@@ -76,6 +76,10 @@ An org unit in another time zone can set its own, for example a branch in anothe
 A client that writes for a system, such as an import from the HR system, needs the realm to list that system for it.
 Set the realm attribute `fuhito.sources.{clientId}` to the names of the systems, for example `fuhito.sources.hr-sync` to `hr`.
 A client with no such realm attribute writes for no system.
+
+A client that writes also needs the realm to say which org units it may write for.
+Set the realm attribute `fuhito.allowedOrgUnits.{clientId}` to `*` for the whole realm, or to IDs of org units with a space between them.
+A client with no such realm attribute writes nothing.
 See [docs/keycloak-integration.md](docs/keycloak-integration.md).
 
 Before a realm holds data of real people, read [What an operator must know](docs/keycloak-integration.md#what-an-operator-must-know).

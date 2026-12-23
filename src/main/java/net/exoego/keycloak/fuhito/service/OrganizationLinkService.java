@@ -19,16 +19,20 @@ public class OrganizationLinkService {
 
     private final OrgUnitStore orgUnits;
     private final OrganizationDirectory organizations;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
      *
      * @param orgUnits the storage of org units of the realm
      * @param organizations the Keycloak organizations of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public OrganizationLinkService(OrgUnitStore orgUnits, OrganizationDirectory organizations) {
+    public OrganizationLinkService(OrgUnitStore orgUnits, OrganizationDirectory organizations,
+            OrgUnitAccess access) {
         this.orgUnits = orgUnits;
         this.organizations = organizations;
+        this.access = access;
     }
 
     /**
@@ -43,6 +47,7 @@ public class OrganizationLinkService {
     public OrgUnit linkOrganization(OrgUnitId orgUnitId, OrganizationId organizationId) {
         Checks.requiredValue("organizationId", organizationId);
         OrgUnit unit = requireUnit(orgUnitId);
+        access.requireResource(orgUnitId);
         if (!organizations.organizationExists(organizationId)) {
             throw FuhitoException.invalidValue("organization.unknown", Map.of("organizationId", organizationId));
         }
@@ -63,7 +68,9 @@ public class OrganizationLinkService {
      * @throws FuhitoException when the unit does not exist
      */
     public OrgUnit unlinkOrganization(OrgUnitId orgUnitId) {
-        return storeLink(requireUnit(orgUnitId), null);
+        OrgUnit unit = requireUnit(orgUnitId);
+        access.requireResource(orgUnitId);
+        return storeLink(unit, null);
     }
 
     /**

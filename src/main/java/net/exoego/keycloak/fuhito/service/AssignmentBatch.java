@@ -49,6 +49,7 @@ final class AssignmentBatch {
     private final PeriodOfServiceStore periodsOfService;
     private final OrgUnitStore orgUnits;
     private final Guards guards;
+    private final OrgUnitAccess units;
     private final Map<PeriodOfServiceId, Optional<PeriodOfService>> periodsOfServiceById = new HashMap<>();
     private final Map<OrgUnitId, Optional<ValidPeriod>> lives = new HashMap<>();
     private final Map<PeriodOfServiceId, List<Assignment>> ofPeriodOfService = new HashMap<>();
@@ -73,6 +74,7 @@ final class AssignmentBatch {
         this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.guards = guards;
+        this.units = guards.units().rememberingReads();
         this.endings = new EndedOnStartChanges(store);
     }
 
@@ -141,6 +143,7 @@ final class AssignmentBatch {
                 request.validTo() == null ? periodOfService.period().to() : request.validTo());
         requireInsidePeriodOfService(periodOfServiceId, periodOfService.period(), period);
         requireOrgUnitCovers(orgUnitId, period, lives.computeIfAbsent(orgUnitId, rules::lifeOf));
+        units.requireUnit(orgUnitId, period);
         ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
 
         AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
@@ -170,6 +173,7 @@ final class AssignmentBatch {
     void changeDetails(List<Assignment> rows, AssignmentValues request) {
         AssignmentRules.DetailChange change = rules.checkedDetails(rows, request);
         Assignment claimant = change.claimant();
+        units.requireUnit(claimant.orgUnitId(), claimant.period());
         PeriodOfServiceId periodOfServiceId = claimant.periodOfServiceId();
         guards.masked().requireNone(claimant.assignmentId(), "attributes", claimant.attributes());
         rules.claimPrimary(claimant, request, rowsOf(periodOfServiceId), endings);

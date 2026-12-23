@@ -124,7 +124,7 @@ class AttributeSyncServiceTest {
     private ErasedUsers erased = ErasedUsers.NONE;
 
     private Guards newGuards() {
-        return new Guards(SourceAccess.ANY, masked, RemovedIds.NONE, erased);
+        return new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, masked, RemovedIds.NONE, erased);
     }
 
     private EmploymentService periodsOfService() {
@@ -153,7 +153,8 @@ class AttributeSyncServiceTest {
 
     private SyncWork.Sources newSources() {
         ReportingLineService lineService = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock);
+                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock,
+                OrgUnitAccess.ANY);
         return new SyncWork.Sources(source, this::isKnown,
                 orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignmentService(),
                 lineStore,

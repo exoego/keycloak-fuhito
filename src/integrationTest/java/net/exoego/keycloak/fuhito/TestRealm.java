@@ -100,12 +100,21 @@ final class TestRealm {
         attributes.putIfAbsent("fuhito.sources.admin-cli", SOURCES);
         attributes.putIfAbsent("fuhito.masterSources.admin-cli", SOURCES);
         realm.setAttributes(attributes);
+        allowEveryOrgUnit(realm);
         var keys = new MultivaluedHashMap<String, ComponentExportRepresentation>();
         keys.add("org.keycloak.keys.KeyProvider", keyComponent("rsa", "rsa", Map.of("privateKey", PRIVATE_KEY)));
         keys.add("org.keycloak.keys.KeyProvider", keyComponent("hmac", "hmac-generated", Map.of("algorithm", "HS512")));
         keys.add("org.keycloak.keys.KeyProvider", keyComponent("aes", "aes-generated", Map.of()));
         realm.setComponents(keys);
         admin.realms().create(realm);
+    }
+
+    /** Lets the client {@code admin-cli} write for the whole realm. */
+    static void allowEveryOrgUnit(RealmRepresentation realm) {
+        Map<String, String> attributes = new HashMap<>(realm.getAttributes());
+        attributes.putIfAbsent("fuhito.allowedOrgUnits.admin-cli", "*");
+        attributes.putIfAbsent("fuhito.masterAllowedOrgUnits.admin-cli", "*");
+        realm.setAttributes(attributes);
     }
 
     private static ComponentExportRepresentation keyComponent(String name, String providerId,

@@ -355,6 +355,7 @@ The extension adds five roles to the client `realm-management` of every realm. K
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
 - Keycloak 26.8.2 takes a token at its Admin REST API only with the client scope `kc-admin-api`. The clients `admin-cli` and `security-admin-console` have it. Another client gets 401 until it has the scope. Keycloak 26.8.0 has no such scope and asks for none. See "Accessing the Admin REST API with your own clients" in the Server Administration Guide of Keycloak.
 - An application that writes also needs the systems that it writes for, see [The systems that a client may write for](#the-systems-that-a-client-may-write-for).
+- An application that writes also needs the org units that it writes for, see [The org units that a client may write for](#the-org-units-that-a-client-may-write-for).
 - The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
     - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
     - A holder of `manage-clients` can make a role of another client contain a role of the extension. A holder of `manage-realm` can make a role of the realm contain one, with a partial import.
@@ -430,6 +431,56 @@ A client needs a system only for a write that uses it.
 - A holder of `manage-realm` sets realm attributes. A holder of only `manage-clients`, `manage-users`, or `fuhito-manage` does not, so a service account cannot give itself a system.
 - The realm attribute is read at each request.
 - A name of a system has letters, digits, `_`, `.`, and `-`, starts with a letter or a digit, and has at most 64 characters. A value with another part gets 409 with `source.setting_invalid` on each write that uses a system. The error names the realm attribute in `setting` and its value in `value`.
+
+### The org units that a client may write for
+
+The realm names for each client the org units that the client may write for. The client may also write for every org unit below them in the default hierarchy.
+A client with no such setting writes nothing, also when its user has `fuhito-manage`.
+
+| Realm attribute | Client | Value | Default |
+|---|---|---|---|
+| `fuhito.allowedOrgUnits.{clientId}` | A client of the realm | IDs of org units, with a space between them, or `*` for the whole realm | None. The client writes nothing. |
+| `fuhito.masterAllowedOrgUnits.{clientId}` | A client of the master realm that calls for the realm | The same | The same |
+
+For example, the HR sync writes for the whole realm, and the shift application of one hospital writes only for that hospital.
+
+| Realm attribute | Value |
+|---|---|
+| `fuhito.allowedOrgUnits.hr-sync` | `*` |
+| `fuhito.allowedOrgUnits.shift-app` | The ID of the hospital |
+
+What a write needs depends on what it is about.
+
+| Write | Needs in the range |
+|---|---|
+| An org unit, its end, and its time settings | The org unit |
+| A new org unit | The parent |
+| A move of an org unit | The org unit, the old parent, and the new parent |
+| A step of a reorganization | The same as the single write |
+| An assignment, and a role over an org unit | The org unit. A move needs both org units. |
+| A write that takes the primary assignment from another assignment | The org units of both |
+| A person, a period of service, a qualification, a reporting line, a mask, and an erase | The org unit of every assignment of the person that holds today or later |
+| A new person, and a person with no assignment that holds today or later | At least one org unit that exists |
+| A transfer of all people of an employer | The same as a transfer of each person |
+| A change order with `orgUnitId` | That org unit. A `PUT` with another org unit needs both. |
+| A link to a Keycloak organization | The org unit. The permission of Keycloak below is also needed. |
+| `PUT /external-ids` and `DELETE /external-ids` | What a write of the resource needs |
+| An org unit with no parent | `*` |
+| A change order with no `orgUnitId` | `*` |
+| A reference item, a kind, a hierarchy, and a definition of a free attribute | `*` |
+| `DELETE /removed-ids`, a restore, and a run of the sync from user attributes | `*` |
+
+- The range counts on every date from today on that the write holds for. A move of an org unit out of the range next April ends the range for the time from next April.
+- A write that ends before today counts on the hierarchy of today.
+- An org unit that has ended has no parent today. So only a client whose setting names it, or a client with `*`, still writes it.
+- An employer can be outside the range. A period of service asks only for the assignments of its person.
+- A write outside the range gets 403 with `org_unit.not_allowed`. The error names the org unit in `orgUnitId`, the client in `client`, and the realm attribute in `setting`. The value `*` in `orgUnitId` is the whole realm. Nothing is written.
+- An import checks each row. Every row outside the range is an error in the report, and nothing is written. A row that changes nothing passes.
+- An org unit in the setting that does not exist gives nothing. The other org units of the setting still count.
+- A value with a part that is no ID gets 409 with `org_unit.setting_invalid` on each write. The error names the realm attribute in `setting` and its value in `value`.
+- The setting limits writes only. A client with `fuhito-view-people` reads the people of the whole realm.
+- The setting does not limit which change order a write names in `changeOrder`.
+- As with the systems, the setting is for the client and not for the user, it goes by the client ID, and it is read at each request. Only a holder of `manage-realm` sets it.
 
 ### Data of Keycloak
 

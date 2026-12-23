@@ -83,10 +83,12 @@ class CsvImportServiceTest {
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
     private final CsvImportService service = new CsvImportService(
             new ImportService(new RefItemService(refItems), refItems, orgUnits, orgUnitStore, people,
-                    new ImportService.Setup(new RealmKindService(new MemoryRealmKindStore(), refItems, definitions),
-                            new AttributeDefinitionService(definitions, values, refItems),
-                            new HierarchyService(new MemoryHierarchyStore())),
-                    new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, id -> false),
+                    new ImportService.Setup(new RealmKindService(new MemoryRealmKindStore(), refItems, definitions,
+                    OrgUnitAccess.ANY),
+                            FixedKindDefinitions.newService(definitions, values, refItems),
+                            new HierarchyService(new MemoryHierarchyStore(), OrgUnitAccess.ANY)),
+                    new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, id -> false,
+                    OrgUnitAccess.ANY),
                             id -> false, id -> { }), new ImportService.Records(null, null, null,
                             new ExternalIdService(externalIdStore, SourceAccess.ANY), null), LongWrite.NONE),
                     refItems, orgUnits,
@@ -569,10 +571,10 @@ class CsvImportServiceTest {
 
     @Test
     void aColumnSetsADefinedAttributeAndKeepsTheOthers() {
-        new AttributeDefinitionService(definitions, values, refItems)
+        FixedKindDefinitions.newService(definitions, values, refItems)
                 .createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER, null,
                 null, null, null);
-        new AttributeDefinitionService(definitions, values,
+        FixedKindDefinitions.newService(definitions, values,
                 refItems).createDefinition(AttributeDefinition.Target.ORG_UNIT, "open",
                 AttributeDefinition.Type.BOOLEAN, null, null, null, null);
         orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("1病棟"), null, null,
@@ -647,7 +649,7 @@ class CsvImportServiceTest {
 
     @Test
     void aColumnOfAListAttributeTakesItemsBetweenVerticalBars() {
-        AttributeDefinitionService service = new AttributeDefinitionService(definitions, values, refItems);
+        AttributeDefinitionService service = FixedKindDefinitions.newService(definitions, values, refItems);
         service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "tags", AttributeDefinition.Type.STRING, null,
                 true, null, null);
         service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "sizes", AttributeDefinition.Type.NUMBER, null,
@@ -824,7 +826,7 @@ class CsvImportServiceTest {
     // A number has the form of a number of JSON, as in a JSON row. Java would read the full-width 5, +5, .5, and 05.
     @Test
     void aNumberCellHasTheFormOfJson() {
-        new AttributeDefinitionService(definitions, values, refItems)
+        FixedKindDefinitions.newService(definitions, values, refItems)
                 .createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER, null,
                 null, null, null);
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称\nH,ja,X病院\n");

@@ -34,13 +34,16 @@ final class AssignmentRules {
     private final OrgUnitStore orgUnits;
     private final RefItemStore refItems;
     private final AttributeRules attributeRules;
+    private final OrgUnitAccess access;
 
     AssignmentRules(AssignmentStore store, OrgUnitStore orgUnits, RefItemStore refItems,
-            AttributeRules attributeRules) {
+            AttributeRules attributeRules,
+            OrgUnitAccess access) {
         this.store = store;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
         this.attributeRules = attributeRules;
+        this.access = access;
     }
 
     // A row may keep a reference item that was deactivated after the row got it.
@@ -127,6 +130,8 @@ final class AssignmentRules {
         }
         List<AssignmentId> ids = holders.stream().map(Assignment::assignmentId).distinct().toList();
         endings.noteRows(ofPeriodOfService.stream().filter(row -> ids.contains(row.assignmentId())).toList());
+        holders.forEach(holder -> access.requireUnit(holder.orgUnitId(),
+                holder.period().sharedPeriod(claimant.period()).orElseThrow()));
         holders.forEach(holder -> releasePrimary(holder, claimant.period()));
         return ids;
     }

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HierarchyServiceTest {
 
     private final MemoryHierarchyStore store = new MemoryHierarchyStore();
-    private final HierarchyService service = new HierarchyService(store);
+    private final HierarchyService service = new HierarchyService(store, OrgUnitAccess.ANY);
 
     private static FuhitoException rejectionOf(Runnable call) {
         return assertThrows(FuhitoException.class, call::run);

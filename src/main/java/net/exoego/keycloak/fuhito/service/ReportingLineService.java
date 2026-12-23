@@ -54,6 +54,7 @@ public class ReportingLineService {
 
     private final ReportingLineStore store;
     private final Sources sources;
+    private final OrgUnitAccess access;
     private final Clock clock;
 
     /**
@@ -62,10 +63,13 @@ public class ReportingLineService {
      * @param store the storage of reporting lines of the realm
      * @param sources the other stores of the realm
      * @param clock the clock that decides what "today" is
+     * @param access tells whether the caller may write for an org unit
      */
-    public ReportingLineService(ReportingLineStore store, Sources sources, Clock clock) {
+    public ReportingLineService(ReportingLineStore store, Sources sources, Clock clock,
+            OrgUnitAccess access) {
         this.store = store;
         this.sources = sources;
+        this.access = access;
         this.clock = clock;
     }
 
@@ -97,6 +101,7 @@ public class ReportingLineService {
         ValidPeriod life = new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to());
         ValidPeriod period = Checks.validPeriod(from, to == null ? life.to() : to);
         requireInsideAssignment(assignmentId, life, period);
+        access.requireResource(rows.getFirst().periodOfServiceId());
         Person manager = sources.people().findById(managerPersonId).orElseThrow(() -> FuhitoException.invalidValue(
                 "reporting_line.manager_unknown", Map.of("managerPersonId", managerPersonId)));
         ReportingLineRules.requireNotSelf(managerPersonId,
@@ -178,6 +183,7 @@ public class ReportingLineService {
             throw FuhitoException.invalidValue("invalid.period",
                     Map.of("validFrom", line.period().from().toString(), "validTo", to.toString()));
         }
+        access.requireResource(id);
         store.updateExisting(line.withPeriod(line.period().endingAt(to)));
         return getReportingLine(id);
     }
@@ -190,6 +196,7 @@ public class ReportingLineService {
      */
     public void deleteReportingLine(ReportingLineId id) {
         getReportingLine(id);
+        access.requireResource(id);
         store.deleteById(id);
     }
 

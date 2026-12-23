@@ -75,7 +75,8 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError);
         made.accept(context);
         RealmId realmId = new RealmId(realm.getId());
-        return new FuhitoResource(realmId, context, new ClientSources(realm, auth, context), entityManager, rule,
+        return new FuhitoResource(realmId, context, new ClientSources(realm, auth, context),
+                new ClientOrgUnits(realm, auth), entityManager, rule,
                 new UserDirectory() {
                     @Override
                     public boolean userExists(UserId userId) {

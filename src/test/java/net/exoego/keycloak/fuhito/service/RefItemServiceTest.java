@@ -308,7 +308,7 @@ class RefItemServiceTest {
 
     // Today is 2026-06-15 for the tests of dated names.
     private final RefItemService dated = new RefItemService(store, AttributeRules.NONE, kind -> true,
-            Today.ofClock(Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneOffset.UTC)));
+            Today.ofClock(Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneOffset.UTC)), OrgUnitAccess.ANY);
 
     private RefItem createTitle(LocalDate validFrom) {
         return dated.createItem(TestIds.refKindCode("JOB_TITLE"), TestIds.anyRefItemCode("chief"),

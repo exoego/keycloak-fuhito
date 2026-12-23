@@ -39,16 +39,20 @@ public class RemovedIdService {
 
     private final Store store;
     private final SourceAccess sources;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
      *
      * @param store the list of the removed IDs of the realm
      * @param sources tells whether the caller may write for a system
+     * @param access tells whether the caller may write for an org unit
      */
-    public RemovedIdService(Store store, SourceAccess sources) {
+    public RemovedIdService(Store store, SourceAccess sources,
+            OrgUnitAccess access) {
         this.store = store;
         this.sources = sources;
+        this.access = access;
     }
 
     /**
@@ -62,6 +66,7 @@ public class RemovedIdService {
      *         or the list has no such entry
      */
     public String allowAgain(SourceSystem source, ExternalId externalId, String userId) {
+        access.requireWholeRealm();
         if (userId == null) {
             return allowId(source, externalId);
         }

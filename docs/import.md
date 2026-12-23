@@ -90,6 +90,8 @@ The client of the caller must be allowed to write for the source of each row tha
 One row for a source that the client may not write for fails the whole import with 403 and `source.not_allowed`. The error is not in the report, and nothing is written. A dry run fails the same way.
 A document that names no `source` has `import`, so its client needs `import`. [The systems that a client may write for](keycloak-integration.md#the-systems-that-a-client-may-write-for) says how a realm lists them.
 
+A client writes only for the org units that the realm names for it. Each row outside them is an error in the report with `org_unit.not_allowed`, and nothing is written. A row that changes nothing passes. [The org units that a client may write for](keycloak-integration.md#the-org-units-that-a-client-may-write-for) says what each row needs.
+
 ## People
 
 The list `people` loads people, also those with no Keycloak user, such as staff who left long ago or never log in. It comes before the periods of service.

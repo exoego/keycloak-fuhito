@@ -32,7 +32,8 @@ class RemovedIdServiceTest {
             return Optional.ofNullable(removed.remove(userId.value()));
         }
     };
-    private final RemovedIdService service = new RemovedIdService(store, source -> asked.add(source.value()));
+    private final RemovedIdService service = new RemovedIdService(store, source -> asked.add(source.value()),
+            OrgUnitAccess.ANY);
 
     private FuhitoException failureOf(String source, String externalId, String userId) {
         return assertThrows(FuhitoException.class,
@@ -67,7 +68,7 @@ class RemovedIdServiceTest {
     void aCallerThatMayNotWriteForTheSystemAllowsNothing() {
         RemovedIdService denying = new RemovedIdService(store, source -> {
             throw new IllegalStateException(source.value());
-        });
+        }, OrgUnitAccess.ANY);
 
         assertEquals("hr",
                 assertThrows(IllegalStateException.class,

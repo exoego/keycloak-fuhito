@@ -81,7 +81,8 @@ class ChangeOrderServiceTest {
         }
     };
     private final ChangeOrderService service = new ChangeOrderService(store, changeLog,
-            Set.of(userId("director"), userId("hr"))::contains, orgUnits, Clock.fixed(NOW, ZoneOffset.UTC));
+            Set.of(userId("director"), userId("hr"))::contains, orgUnits, Clock.fixed(NOW, ZoneOffset.UTC),
+            OrgUnitAccess.ANY);
 
     private static ChangeOrderValues titledOrder(String title, LocalDate effectiveDate) {
         return new ChangeOrderValues(null, null, title, null, null, effectiveDate, null, null, null, null);
@@ -249,7 +250,7 @@ class ChangeOrderServiceTest {
     void anOrderKeepsAUserThatKeycloakRemoved() {
         Set<String> users = new HashSet<>(Set.of("director", "hr"));
         ChangeOrderService own = new ChangeOrderService(store, changeLog, id -> users.contains(id.value()),
-                orgUnits, Clock.fixed(NOW, ZoneOffset.UTC));
+                orgUnits, Clock.fixed(NOW, ZoneOffset.UTC), OrgUnitAccess.ANY);
         ChangeOrder order = own.createChangeOrder(new ChangeOrderValues(null, null, "Old", null, null,
                 LocalDate.parse("2026-04-01"),
                 userId("director"), userId("hr"), null, null));

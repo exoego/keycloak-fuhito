@@ -49,7 +49,7 @@ class StoredAttributesTest {
 
     @Test
     void everyCheckOfAWriteGivesTheStoredForm() {
-        AttributeDefinitionService defined = new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
+        AttributeDefinitionService defined = FixedKindDefinitions.newService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
         defined.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null, null,
                 null, null);

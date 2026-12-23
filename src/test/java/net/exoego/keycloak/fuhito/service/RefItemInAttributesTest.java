@@ -17,7 +17,7 @@ class RefItemInAttributesTest {
     private final MemoryRefItemStore store = new MemoryRefItemStore();
     private final AttributeDefinitionService definitions =
             new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
-                    new MemoryAttributeValueStore(), store, kind -> true);
+                    new MemoryAttributeValueStore(), store, kind -> true, OrgUnitAccess.ANY);
     private final RefItemService service = new RefItemService(store, definitions, kind -> true);
 
     private RefItem createItem(String kind, String code) {

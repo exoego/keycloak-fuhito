@@ -220,6 +220,7 @@ public class EmploymentService {
         Checks.requiredValue("body", request);
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PersonId personId = getPeriodOfService(id).periodOfService().personId();
+        guards.units().requireResource(personId);
         EmploymentTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
                 .findFirst()
@@ -306,6 +307,7 @@ public class EmploymentService {
         if (!to.isAfter(periodOfService.period().from())) {
             throw FuhitoException.notFound("period_of_service.not_valid_on", Map.of("id", id, "date", to.toString()));
         }
+        guards.units().requireResource(periodOfService.personId());
         RefItem reason = rules.usableItem(endReason, periodOfService.endReasonId());
         guards.masked().requireNone(periodOfService.personId(), "endReason", reason);
         if (checkOthers) {
@@ -331,6 +333,7 @@ public class EmploymentService {
         if (ids.isEmpty()) {
             return List.of();
         }
+        ids.forEach(guards.units()::requireResource);
         Map<PeriodOfServiceId, CutRecords> cuts = ends.setEnd(store.findAll(ids), to, PeriodOfService::endReasonId);
         Map<PeriodOfServiceId, PeriodOfServiceView> ended = getAll(ids);
         return ids.stream().map(id -> new Ended(ended.get(id), cuts.get(id))).toList();
@@ -390,6 +393,7 @@ public class EmploymentService {
      */
     PeriodOfServiceView removeEnd(PeriodOfServiceId id, boolean checkOthers) {
         PeriodOfService periodOfService = getPeriodOfService(id).periodOfService();
+        guards.units().requireResource(periodOfService.personId());
         requireEndsByNext(periodOfService, null);
         if (checkOthers) {
             requireNoOverlap(periodOfService, null);
