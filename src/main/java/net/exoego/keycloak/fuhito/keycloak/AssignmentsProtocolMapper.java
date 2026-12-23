@@ -145,6 +145,8 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
                         unit.version().names().valueIn(language).name()))
                 .toList());
         putIfPresent(entry, "orgUnitCode", OrgUnitCode.textOf(member.orgUnit().version().code()));
+        putIfPresent(entry, "unitType", RefItemCode.textOf(member.orgUnit().unitType()));
+        entry.put("unitCategory", member.orgUnit().unitCategory().name());
         putIfPresent(entry, "jobTitle", RefItemCode.textOf(member.jobTitle()));
         putIfPresent(entry, "occupation", RefItemCode.textOf(member.occupation()));
         putIfPresent(entry, "kind", RefItemCode.textOf(member.kind()));
