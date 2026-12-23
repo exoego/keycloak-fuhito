@@ -115,6 +115,18 @@ Some admin roles of Keycloak read the claim without `fuhito-view-people`, also t
 - A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
 - So give these roles only to someone who may read the assignments, the staff number, and the status of every user.
 
+### Limit the claim to some org units
+
+A realm can hold several sites, and a person can work at two of them. The setting "Limit to org units" gives a client only the assignments of its own site. Its key is `fuhito.limit.orgUnitIds`.
+
+- The setting takes the IDs of org units. In the admin REST API of Keycloak, `##` separates them.
+- The claim has the assignments in these units and in the units below them in the default hierarchy. With no ID, it has all assignments.
+- The units below are the ones of today, on the same date as the assignments.
+- `orgUnitPath` still starts at the root. So the client sees the IDs and the names of the units above a named unit. It needs them to tell whether a role over such a unit covers the org unit.
+- Keycloak refuses a mapper with an ID that the realm does not have. When a named unit is removed later, it adds no assignment, the other named units still do, and the login goes on. The log then has a line at WARN with the ID.
+- Keycloak does not check the setting when a client or a realm is created together with its mappers. With a text that is not a list of IDs, the tokens have no claim and the log has a line at ERROR.
+- The setting limits only this claim. The mapper "Org unit roles" still adds every role of the user.
+
 Add the mapper only to clients that need it.
 The claim is as old as the token. An application that needs the state of this minute should call the API.
 
