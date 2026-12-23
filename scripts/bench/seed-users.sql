@@ -10,6 +10,7 @@ SELECT 'k-' || n, 'k-' || n, false, true, :'realm', 'bench-user-' || n, 0, 0 FRO
 INSERT INTO user_attribute (id, name, value, user_id)
 SELECT 'ka-' || n, 'department', 'c' || (n % (:units + 1)), 'k-' || n FROM generate_series(0, :people - 1) n;
 
-UPDATE fuhito_person SET user_id = 'k-' || substr(id, 3) WHERE realm_id = :'realm';
+UPDATE fuhito_person SET user_id = 'k-' || n FROM generate_series(0, :people - 1) n
+WHERE realm_id = :'realm' AND id = bench_id('p-' || n);
 
 ANALYZE;
