@@ -7,11 +7,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.keycloak.representations.idm.ClientRepresentation;
-import org.keycloak.representations.idm.ProtocolMapperRepresentation;
 
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,25 +59,17 @@ class LimitedClaimIT {
         return names.stream().sorted().toList();
     }
 
+    private static Map<String, String> limitedTo(String limit) {
+        return Map.of(LIMIT, limit, ExampleTokens.FIELDS, "orgUnitId##orgUnitName##orgUnitPath");
+    }
+
     private static List<String> unitsInToken(String limit) throws Exception {
-        JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, Map.of(LIMIT, limit)).accessToken(user);
+        JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, limitedTo(limit)).accessToken(user);
         return namesIn(token.get("assignments"), "orgUnitName");
     }
 
-    private static int statusOfNewMapper(Map<String, String> settings) {
-        var clients = KEYCLOAK.getKeycloakAdminClient().realm(realm.name).clients();
-        var client = new ClientRepresentation();
-        client.setClientId("checked-" + UUID.randomUUID());
-        clients.create(client).close();
-        String id = clients.findByClientId(client.getClientId()).get(0).getId();
-        var mapper = new ProtocolMapperRepresentation();
-        mapper.setName("limited");
-        mapper.setProtocol("openid-connect");
-        mapper.setProtocolMapper(MAPPER);
-        mapper.setConfig(settings);
-        try (Response response = clients.get(id).getProtocolMappers().createMapper(mapper)) {
-            return response.getStatus();
-        }
+    private static String errorOfNewMapper(Map<String, String> settings) throws Exception {
+        return ExampleTokens.errorOfNewMapper(realm.name, MAPPER, settings);
     }
 
     @Test
@@ -93,7 +82,7 @@ class LimitedClaimIT {
 
     @Test
     void thePathStillStartsAtTheRoot() throws Exception {
-        JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, Map.of(LIMIT, nursing)).accessToken(user);
+        JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, limitedTo(nursing)).accessToken(user);
 
         List<String> path = new ArrayList<>();
         token.get("assignments").get(0).get("orgUnitPath").forEach(unit -> path.add(unit.get("name").asText()));
@@ -114,18 +103,21 @@ class LimitedClaimIT {
     @Test
     void aLimitThatCannotBeReadGivesNoClaim() throws Exception {
         for (String bad : List.of("##", clinic + "##", "中央病院")) {
-            JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, Map.of(LIMIT, bad)).accessToken(user);
+            JsonNode token = ExampleTokens.ofMapper(realm.name, MAPPER, limitedTo(bad)).accessToken(user);
             assertNull(token.get("assignments"), bad);
         }
     }
 
     @Test
-    void aMapperTakesOnlyIdsOfOrgUnitsOfTheRealm() {
-        assertEquals(201, statusOfNewMapper(null));
-        assertEquals(201, statusOfNewMapper(Map.of(LIMIT, hospital + "##" + clinic)));
-        assertEquals(201, statusOfNewMapper(Map.of(LIMIT, "")));
-        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, UUID.randomUUID().toString())));
-        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, hospital + "##")));
-        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, "中央病院")));
+    void aMapperTakesOnlyIdsOfOrgUnitsOfTheRealm() throws Exception {
+        assertEquals("", errorOfNewMapper(Map.of(ExampleTokens.FIELDS, "orgUnitId")));
+        assertEquals("", errorOfNewMapper(limitedTo(hospital + "##" + clinic)));
+        assertEquals("", errorOfNewMapper(limitedTo("")));
+        String missing = UUID.randomUUID().toString();
+        assertEquals("The realm has no org unit with the ID " + missing + ".", errorOfNewMapper(limitedTo(missing)));
+        assertEquals("Each org unit of the limit must be the ID of an org unit.",
+                errorOfNewMapper(limitedTo(hospital + "##")));
+        assertEquals("Each org unit of the limit must be the ID of an org unit.",
+                errorOfNewMapper(limitedTo("中央病院")));
     }
 }

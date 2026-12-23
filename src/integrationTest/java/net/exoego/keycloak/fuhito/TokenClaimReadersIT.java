@@ -60,7 +60,7 @@ class TokenClaimReadersIT {
         mapper.setProtocol("openid-connect");
         mapper.setProtocolMapper("fuhito-assignments-mapper");
         mapper.setConfig(Map.of("access.token.claim", "true", "userinfo.token.claim", "true",
-                "fuhito.include.staffNumber", "true"));
+                ExampleTokens.FIELDS, "orgUnitId##staffNumber"));
         var withMapper = new ClientScopeRepresentation();
         withMapper.setName("org");
         withMapper.setProtocol("openid-connect");

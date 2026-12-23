@@ -2,33 +2,23 @@ package net.exoego.keycloak.fuhito.keycloak;
 
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import jakarta.persistence.EntityManager;
-import net.exoego.keycloak.fuhito.domain.OrgUnit;
-import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
-import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
-import net.exoego.keycloak.fuhito.domain.RefItemCode;
-import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.jpa.JpaOrgUnitStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
-import net.exoego.keycloak.fuhito.service.Member;
 import net.exoego.keycloak.fuhito.service.MembershipService;
-import net.exoego.keycloak.fuhito.service.OrgUnitState;
 import net.exoego.keycloak.fuhito.service.UnitDays;
 import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import org.jboss.logging.Logger;
@@ -60,14 +50,9 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
     public static final String DEFAULT_CLAIM = "assignments";
 
     /**
-     * The setting that adds the staff number to each entry.
+     * The setting with the keys of the fields that each entry has.
      */
-    public static final String INCLUDE_STAFF_NUMBER = "fuhito.include.staffNumber";
-
-    /**
-     * The setting that adds the employment status to each entry.
-     */
-    public static final String INCLUDE_STATUS = "fuhito.include.status";
+    public static final String CLAIM_FIELDS = "fuhito.claim.fields";
 
     /**
      * The setting with the IDs of the org units whose assignments are added, with those in the units below them.
@@ -81,12 +66,13 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
     static {
         OIDCAttributeMapperHelper.addTokenClaimNameConfig(CONFIG);
         OIDCAttributeMapperHelper.addIncludeInTokensConfig(CONFIG, AssignmentsProtocolMapper.class);
-        CONFIG.add(new ProviderConfigProperty(INCLUDE_STAFF_NUMBER, "Add staff number",
-                "Adds the staff number of the period of service to each entry. Every client that gets the token can"
-                        + " read it.", ProviderConfigProperty.BOOLEAN_TYPE, "false"));
-        CONFIG.add(new ProviderConfigProperty(INCLUDE_STATUS, "Add employment status",
-                "Adds the employment status to each entry, for example that the user is on leave. Every client"
-                        + " that gets the token can read it.", ProviderConfigProperty.BOOLEAN_TYPE, "false"));
+        var fields = new ProviderConfigProperty(CLAIM_FIELDS, "Fields of the claim",
+                "The fields that each entry has. orgUnitId is required. Every client that gets the token can read"
+                        + " them, also the staff number and the employment status.",
+                ProviderConfigProperty.MULTIVALUED_LIST_TYPE, null,
+                AssignmentField.allKeys().toArray(String[]::new));
+        fields.setRequired(true);
+        CONFIG.add(fields);
         CONFIG.add(new ProviderConfigProperty(LIMIT_ORG_UNIT_IDS, "Limit to org units",
                 "The IDs of org units. Only the assignments in these units and in the units below them in the default"
                         + " hierarchy are added. With no ID, all assignments are added.",
@@ -113,9 +99,8 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
 
     @Override
     public String getHelpText() {
-        return "Adds the org unit assignments of the user that hold today, with job title, occupation, the work"
-                + " location and the cost center that apply, the path of each org unit, and the Keycloak organization"
-                + " that it belongs to.";
+        return "Adds the org unit assignments of the user that hold today. A setting names the fields, such as the job"
+                + " title, the work location and the cost center that apply, or the path of the org unit.";
     }
 
     @Override
@@ -127,6 +112,11 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
     public void validateConfig(KeycloakSession session, RealmModel realm, ProtocolMapperContainerModel client,
             ProtocolMapperModel mapperModel) throws ProtocolMapperConfigException {
         super.validateConfig(session, realm, client, mapperModel);
+        try {
+            fieldsOf(mapperModel);
+        } catch (IllegalArgumentException e) {
+            throw new ProtocolMapperConfigException(e.getMessage(), "fuhito.claim.fields.invalid", e);
+        }
         Set<OrgUnitId> limit;
         try {
             limit = limitOf(mapperModel);
@@ -145,8 +135,7 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
     @Override
     List<Map<String, Object>> readEntries(KeycloakSession own, UserSessionModel userSession, Locale language,
             ProtocolMapperModel mapper) {
-        boolean staffNumber = Boolean.parseBoolean(mapper.getConfig().get(INCLUDE_STAFF_NUMBER));
-        boolean status = Boolean.parseBoolean(mapper.getConfig().get(INCLUDE_STATUS));
+        Set<AssignmentField> fields = fieldsOf(mapper);
         Set<OrgUnitId> limit = limitOf(mapper);
         EntityManager em = own.getProvider(JpaConnectionProvider.class).getEntityManager();
         RealmId realmId = new RealmId(userSession.getRealm().getId());
@@ -163,25 +152,36 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
         own.getContext().setRealm(own.realms().getRealm(realmId.value()));
         var organizations = new KeycloakOrganizations(own);
         return membership.assignmentsOf(new UserId(userSession.getUser().getId()), null, true).stream()
-                .filter(member -> limit.isEmpty() || unitsUpward(member).anyMatch(unit -> limit.contains(unit.id())))
-                .map(member -> {
-                    Map<String, Object> entry = claimEntry(member, language, staffNumber, status);
-                    organizationOf(member).flatMap(organizations::aliasOf)
-                            .ifPresent(alias -> entry.put("organization", alias));
-                    return entry;
-                })
+                .map(member -> new EntrySource(member, language, organizations))
+                .filter(source -> limit.isEmpty()
+                        || source.unitsUpward().anyMatch(unit -> limit.contains(unit.id())))
+                .map(source -> source.entryWith(fields))
                 .toList();
+    }
+
+    private static Set<AssignmentField> fieldsOf(ProtocolMapperModel mapper) {
+        Set<AssignmentField> fields = EnumSet.noneOf(AssignmentField.class);
+        for (String key : listOf(mapper, CLAIM_FIELDS)) {
+            fields.add(AssignmentField.withKey(key).orElseThrow(() -> new IllegalArgumentException(
+                    "The claim has no field \"" + key + "\". Its fields are "
+                            + String.join(", ", AssignmentField.allKeys()) + ".")));
+        }
+        if (!fields.contains(AssignmentField.ORG_UNIT_ID)) {
+            throw new IllegalArgumentException("The fields of the claim must have orgUnitId.");
+        }
+        return fields;
     }
 
     // An empty item is an error and not skipped, because a limit must never turn into no limit. Keycloak leaves a
     // setting with an empty text out.
     private static Set<OrgUnitId> limitOf(ProtocolMapperModel mapper) {
-        String ids = settingOf(mapper, LIMIT_ORG_UNIT_IDS);
-        if (ids == null) {
-            return Set.of();
-        }
-        return Stream.of(Constants.CFG_DELIMITER_PATTERN.split(ids, -1)).map(OrgUnitId::new)
+        return listOf(mapper, LIMIT_ORG_UNIT_IDS).stream().map(OrgUnitId::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private static List<String> listOf(ProtocolMapperModel mapper, String key) {
+        String items = settingOf(mapper, key);
+        return items == null ? List.of() : List.of(Constants.CFG_DELIMITER_PATTERN.split(items, -1));
     }
 
     private static Set<OrgUnitId> missingUnits(OrgUnitStore orgUnits, Set<OrgUnitId> limit) {
@@ -194,55 +194,5 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
 
     private static String joinIds(Set<OrgUnitId> ids) {
         return ids.stream().map(OrgUnitId::value).collect(Collectors.joining(", "));
-    }
-
-    // The org unit, then the units above it in the default hierarchy. A rollup unit has no path there.
-    private static Stream<OrgUnit> unitsUpward(Member member) {
-        return Stream.concat(Stream.of(member.orgUnit()), member.orgUnitPath().reversed().stream())
-                .map(OrgUnitState::unit);
-    }
-
-    // The organization that the org unit links, else the one that the nearest unit above links.
-    private static Optional<OrganizationId> organizationOf(Member member) {
-        return unitsUpward(member)
-                .map(OrgUnit::keycloakOrganizationId)
-                .filter(Objects::nonNull)
-                .findFirst();
-    }
-
-    private static Map<String, Object> claimEntry(Member member, Locale language, boolean staffNumber,
-            boolean status) {
-        Map<String, Object> entry = new LinkedHashMap<>();
-        var row = member.assignment();
-        entry.put("assignmentId", row.assignmentId().value());
-        entry.put("orgUnitId", row.orgUnitId().value());
-        entry.put("orgUnitName", member.orgUnit().version().names().valueIn(language).name());
-        entry.put("orgUnitPath", member.orgUnitPath().stream()
-                .map(unit -> Map.of("id", unit.unit().id().value(), "name",
-                        unit.version().names().valueIn(language).name()))
-                .toList());
-        putIfPresent(entry, "orgUnitCode", OrgUnitCode.textOf(member.orgUnit().version().code()));
-        putIfPresent(entry, "unitType", RefItemCode.textOf(member.orgUnit().unitType()));
-        entry.put("unitCategory", member.orgUnit().unitCategory().name());
-        putIfPresent(entry, "jobTitle", RefItemCode.textOf(member.jobTitle()));
-        putIfPresent(entry, "occupation", RefItemCode.textOf(member.occupation()));
-        putIfPresent(entry, "kind", RefItemCode.textOf(member.kind()));
-        putIfPresent(entry, "effectiveWorkLocation", RefItemCode.textOf(member.places().effectiveWorkLocation()));
-        putIfPresent(entry, "effectiveCostCenter", RefItemCode.textOf(member.places().effectiveCostCenter()));
-        entry.put("head", row.head());
-        entry.put("primary", row.primary());
-        if (staffNumber) {
-            putIfPresent(entry, "staffNumber", StaffNumber.textOf(member.periodOfService().staffNumber()));
-        }
-        if (status) {
-            entry.put("status", member.terms().status().name());
-        }
-        return entry;
-    }
-
-    private static void putIfPresent(Map<String, Object> entry, String key, String value) {
-        if (value != null) {
-            entry.put(key, value);
-        }
     }
 }
