@@ -17,8 +17,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 
 /**
- * Reads the org units that the client of the caller may write for. A realm attribute names them for each client, with
- * white space between the IDs. A client with no such attribute writes nowhere.
+ * Reads the org units that the client of the caller may read and write. A realm attribute names them for each client,
+ * with white space between the IDs. A client with no such attribute has none.
  */
 final class ClientOrgUnits implements Supplier<AllowedOrgUnits> {
 

@@ -45,7 +45,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
 
     @Override
     public Optional<AttributeDefinition> findById(AttributeDefinitionId id) {
-        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
+        AttributeDefinitionEntity entity = Rows.findByKey(em, AttributeDefinitionEntity.class, id.value());
         return entity != null && entity.realmId.equals(realmId.value())
                 ? Optional.of(toDomain(entity)) : Optional.empty();
     }
@@ -75,7 +75,7 @@ public class JpaAttributeDefinitionStore implements AttributeDefinitionStore {
 
     @Override
     public void deleteById(AttributeDefinitionId id) {
-        AttributeDefinitionEntity entity = em.find(AttributeDefinitionEntity.class, id.value());
+        AttributeDefinitionEntity entity = Rows.findByKey(em, AttributeDefinitionEntity.class, id.value());
         if (entity != null && entity.realmId.equals(realmId.value())) {
             ExternalIds.deleteOf(em, realmId, "ATTRIBUTE_DEFINITION", id.value());
             em.remove(entity);

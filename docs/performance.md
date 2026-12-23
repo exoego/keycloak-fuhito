@@ -459,6 +459,26 @@ Run on 2026-12-23 before and after that change, with Keycloak 26.8.2 and Postgre
 
 New rows and changed names took the same time before and after.
 
+## The reads of a client with a range
+
+A client whose realm attribute names org units reads through conditions that Hibernate adds to every query. A client with `*` gets none, so its queries stay as they are.
+The realm had 50,000 people and 5,000 org units. Each time is the best of three in milliseconds, on the same server.
+
+| Read | `*` | One team, 10 people | All org units by ID |
+|---|---|---|---|
+| Every org unit, first page of 100 | 41 | 14 | 53 |
+| Members below the company, first page of 100 | 121 | 19 | 200 |
+| Members below the company, count | 69 | 9 | 109 |
+| People, first page of 100 | 8 | 51 | 49 |
+| People, count | 8 | 156 | 160 |
+| Assignments, page of 1,000 | 150 | 34 | 242 |
+| Periods of service, count | 10 | 252 | 265 |
+| One person | 4 | 8 | 16 |
+| History of a person | 12 | 31 | 77 |
+
+- The count of people looks at every person of the realm, so it costs the same for a small range as for a large one.
+- With the org units as an array, PostgreSQL searched it from its start for each row. The page of 1,000 assignments then took 12 seconds for the client with all org units. So they are the keys of a JSON object.
+
 ## What the numbers say
 
 - A read about one org unit, one person, or one page of people does not grow with the realm.

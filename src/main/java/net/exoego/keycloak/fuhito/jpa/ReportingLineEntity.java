@@ -11,12 +11,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
 
 /**
  * A link from an assignment to a manager, for a period.
  */
 @Entity
 @Table(name = "FUHITO_REPORTING_LINE")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.REPORTING_LINE, deduceAliasInjectionPoints = false)
 public class ReportingLineEntity implements VersionedRow {
 
     @Id

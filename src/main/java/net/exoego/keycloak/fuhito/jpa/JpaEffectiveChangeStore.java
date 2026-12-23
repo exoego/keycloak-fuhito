@@ -73,10 +73,10 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
     @Override
     public List<EffectiveChange> listPage(LocalDate from, LocalDate to, int first, int max) {
-        return inRange(QUERY, from, to, Object[].class)
+        return ReadLimit.readHiddenToo(em, () -> inRange(QUERY, from, to, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
-                .getResultList().stream()
+                .getResultList()).stream()
                 .map(row -> new EffectiveChange((LocalDate) row[0], DatedResource.valueOf((String) row[1]),
                         (String) row[2]))
                 .toList();
@@ -84,7 +84,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
     @Override
     public long countMatching(LocalDate from, LocalDate to) {
-        return inRange(COUNT, from, to, Long.class).getSingleResult();
+        return ReadLimit.readHiddenToo(em, () -> inRange(COUNT, from, to, Long.class).getSingleResult());
     }
 
     private <T> TypedQuery<T> inRange(String text, LocalDate from, LocalDate to, Class<T> type) {

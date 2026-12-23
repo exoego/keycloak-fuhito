@@ -355,7 +355,7 @@ The extension adds five roles to the client `realm-management` of every realm. K
 - Give a role to the service account of each application that calls the API. An application that only draws the tree gets `fuhito-view-structure`, and learns no grade, no status, and no staff number.
 - Keycloak 26.8.2 takes a token at its Admin REST API only with the client scope `kc-admin-api`. The clients `admin-cli` and `security-admin-console` have it. Another client gets 401 until it has the scope. Keycloak 26.8.0 has no such scope and asks for none. See "Accessing the Admin REST API with your own clients" in the Server Administration Guide of Keycloak.
 - An application that writes also needs the systems that it writes for, see [The systems that a client may write for](#the-systems-that-a-client-may-write-for).
-- An application that writes also needs the org units that it writes for, see [The org units that a client may write for](#the-org-units-that-a-client-may-write-for).
+- Every application also needs the org units that it reads and writes, see [The org units that a client may read and write](#the-org-units-that-a-client-may-read-and-write).
 - The roles of Keycloak for users, such as `query-users`, `view-users`, and `manage-users`, give no access to the API by themselves. But some of them let their holder get it.
     - A holder of `manage-users` can give a role of the extension to itself or to any user, directly or through a group. Keycloak guards only its own admin roles against that. Such a holder can also set the password of a user who has the role, and log in as that user.
     - A holder of `manage-clients` can make a role of another client contain a role of the extension. A holder of `manage-realm` can make a role of the realm contain one, with a partial import.
@@ -432,22 +432,50 @@ A client needs a system only for a write that uses it.
 - The realm attribute is read at each request.
 - A name of a system has letters, digits, `_`, `.`, and `-`, starts with a letter or a digit, and has at most 64 characters. A value with another part gets 409 with `source.setting_invalid` on each write that uses a system. The error names the realm attribute in `setting` and its value in `value`.
 
-### The org units that a client may write for
+### The org units that a client may read and write
 
-The realm names for each client the org units that the client may write for. The client may also write for every org unit below them in the default hierarchy.
-A client with no such setting writes nothing, also when its user has `fuhito-manage`.
+The realm names for each client the org units that the client may read and write. Every org unit below them in the default hierarchy belongs to the range too.
+A client with no such setting reads and writes nothing, also when its user has `fuhito-manage`.
 
 | Realm attribute | Client | Value | Default |
 |---|---|---|---|
-| `fuhito.allowedOrgUnits.{clientId}` | A client of the realm | IDs of org units, with a space between them, or `*` for the whole realm | None. The client writes nothing. |
+| `fuhito.allowedOrgUnits.{clientId}` | A client of the realm | IDs of org units, with a space between them, or `*` for the whole realm | None. The client reads and writes nothing. |
 | `fuhito.masterAllowedOrgUnits.{clientId}` | A client of the master realm that calls for the realm | The same | The same |
 
-For example, the HR sync writes for the whole realm, and the shift application of one hospital writes only for that hospital.
+For example, the HR sync has the whole realm, and the shift application of one hospital has only that hospital.
 
 | Realm attribute | Value |
 |---|---|
 | `fuhito.allowedOrgUnits.hr-sync` | `*` |
 | `fuhito.allowedOrgUnits.shift-app` | The ID of the hospital |
+
+#### Reads
+
+| Read | What a client with a range gets |
+|---|---|
+| Org units, their tree, path, and history | The range, and the org units above it up to the root in each hierarchy |
+| Reference items, kinds, hierarchies, and definitions of free attributes | All |
+| People and their qualifications | The people with an assignment in the range that holds today or later, and the people with no assignment that holds today or later |
+| Assignments | The ones of a visible person in the range, past ones too |
+| Periods of service and employments | The ones of a visible person with an assignment in the range, or with no assignment at all |
+| Managers of a visible person, and holders of a role over a visible org unit | All. A manager or a holder outside the range has only the IDs. |
+| Reports of a visible person | The ones in the range |
+| Change orders | The ones for an org unit in the range, and the ones with no `orgUnitId` |
+| The change log and the effective changes | All. They have IDs and no names. |
+| The last run of the sync from user attributes | All. It has counts only. |
+| The CSV files of `GET /imports/csv/{list}` | The same as the lists |
+| `GET /export/{list}` | 403. It needs `*`, because an export with gaps is no backup. |
+
+- The range has each org unit that is in it today or on a later date. So the new hospital of a ward sees the ward and its people before the move, and the old hospital no longer sees them after it.
+- A person who moved out of the range is no longer visible. So a list of the members on a past date can have gaps.
+- A person who works inside and outside the range is visible, but the assignments outside are not. No response tells that something is left out.
+- The people who left and the new people with no assignment yet are visible to every client that has a range.
+- A read of one thing outside the range gives the same 404 as a read of a thing that does not exist. So does a lookup by an external ID or by a user ID.
+- A count, a search, and a filter use only what the client sees.
+- A write outside the range tells with its 403 that the thing exists.
+- The claims in tokens follow the mapper, and not this setting.
+
+#### Writes
 
 What a write needs depends on what it is about.
 
@@ -477,8 +505,7 @@ What a write needs depends on what it is about.
 - A write outside the range gets 403 with `org_unit.not_allowed`. The error names the org unit in `orgUnitId`, the client in `client`, and the realm attribute in `setting`. The value `*` in `orgUnitId` is the whole realm. Nothing is written.
 - An import checks each row. Every row outside the range is an error in the report, and nothing is written. A row that changes nothing passes.
 - An org unit in the setting that does not exist gives nothing. The other org units of the setting still count.
-- A value with a part that is no ID gets 409 with `org_unit.setting_invalid` on each write. The error names the realm attribute in `setting` and its value in `value`.
-- The setting limits writes only. A client with `fuhito-view-people` reads the people of the whole realm.
+- A value with a part that is no ID gets 409 with `org_unit.setting_invalid` on each read and each write. The error names the realm attribute in `setting` and its value in `value`.
 - The setting does not limit which change order a write names in `changeOrder`.
 - As with the systems, the setting is for the client and not for the user, it goes by the client ID, and it is read at each request. Only a holder of `manage-realm` sets it.
 

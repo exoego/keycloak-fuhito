@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.DirectReport;
@@ -124,4 +125,16 @@ public interface ReportingLineStore {
      * @return the number of entries
      */
     long countReportsOn(HierarchyId hierarchyId, PersonId managerPersonId, LocalDate date);
+
+    /**
+     * Runs reads that also find what the caller may not read. They are for the managers of a person whom the caller
+     * may read. A manager can work above the org units of the caller, and only the IDs of the manager go out.
+     *
+     * @param reads the reads
+     * @param <T> the type of the result
+     * @return the result of the reads
+     */
+    default <T> T readHiddenToo(Supplier<T> reads) {
+        return reads.get();
+    }
 }

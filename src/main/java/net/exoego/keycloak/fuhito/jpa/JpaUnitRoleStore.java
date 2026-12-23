@@ -107,10 +107,11 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     @Override
     public List<UnitRole> holdersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date, int first, int max) {
-        return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, false, Object[].class)
+        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date,
+                false, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
-                .getResultList().stream()
+                .getResultList()).stream()
                 .map(row -> new UnitRole(new UnitRoleId((String) row[0]), new PeriodOfServiceId((String) row[1]),
                         new PersonId((String) row[2]),
                         StoredIds.userId((String) row[3]), new OrgUnitId((String) row[4]),
@@ -122,7 +123,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     @Override
     public long countHoldersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
             LocalDate date) {
-        return holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date, true, Long.class).getSingleResult();
+        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date,
+                true, Long.class).getSingleResult());
     }
 
     private <T> TypedQuery<T> holdersQuery(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId,
@@ -163,8 +165,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     private List<UnitRole> listByQuery(TypedQuery<Object[]> query) {
-        return query.setParameter("realmId", realmId.value())
-                .getResultList().stream()
+        return ReadLimit.readHiddenPeopleToo(em, () -> query.setParameter("realmId", realmId.value())
+                .getResultList()).stream()
                 .map(row -> {
                     UnitRoleEntity e = (UnitRoleEntity) row[0];
                     return new UnitRole(new UnitRoleId(e.id), new PeriodOfServiceId(e.periodOfServiceId),

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Filter;
 
 /**
  * A person at an employer, with the staff number that the employer gives. It holds the periods of service of the
@@ -12,6 +13,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "FUHITO_EMPLOYMENT")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.EMPLOYMENT, deduceAliasInjectionPoints = false)
 public class EmploymentEntity {
 
     @Id

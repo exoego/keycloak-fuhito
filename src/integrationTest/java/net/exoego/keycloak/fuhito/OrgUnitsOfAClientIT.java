@@ -57,7 +57,7 @@ class OrgUnitsOfAClientIT {
 
     private static Api createClient(String clientId) {
         return CLIENTS.createClient(realm.name, realm.name, clientId, MANAGEMENT, "fuhito-manage", "fuhito-erase",
-                "fuhito-restore");
+                "fuhito-restore").withVersionsOf(admin);
     }
 
     private static void changeSetting(String attribute, String value) {

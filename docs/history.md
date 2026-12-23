@@ -339,7 +339,7 @@ A change order can be for one org unit.
 
 - `orgUnitId` names the org unit. A change order without it is for the whole realm.
 - The org unit must exist in the realm. If not, the write fails with 400 and `change_order.org_unit_unknown`.
-- A client can write the change order only when it may write for the org unit. See [The org units that a client may write for](keycloak-integration.md#the-org-units-that-a-client-may-write-for).
+- A client can write the change order only when it may write for the org unit. See [The org units that a client may read and write](keycloak-integration.md#the-org-units-that-a-client-may-read-and-write).
 - The org unit does not limit the writes that name the change order.
 - An org unit that a change order names cannot be deleted.
 

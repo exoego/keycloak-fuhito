@@ -9,12 +9,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
 
 /**
  * An approved instruction that causes changes.
  */
 @Entity
 @Table(name = "FUHITO_CHANGE_ORDER")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.CHANGE_ORDER, deduceAliasInjectionPoints = false)
 public class ChangeOrderEntity implements VersionedRow {
 
     @Id

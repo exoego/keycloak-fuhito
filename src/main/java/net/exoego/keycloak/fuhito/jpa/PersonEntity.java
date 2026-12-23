@@ -9,12 +9,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.FilterDef;
 
 /**
  * A person that the realm knows.
  */
 @Entity
 @Table(name = "FUHITO_PERSON")
+@FilterDef(name = ReadLimit.PEOPLE)
+@Filter(name = ReadLimit.PEOPLE, condition = ReadLimit.PERSON, deduceAliasInjectionPoints = false)
 public class PersonEntity implements VersionedRow {
 
     @Id

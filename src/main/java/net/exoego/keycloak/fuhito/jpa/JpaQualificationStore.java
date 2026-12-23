@@ -144,7 +144,7 @@ public class JpaQualificationStore implements QualificationStore {
 
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<QualificationEntity> findEntity(String id) {
-        QualificationEntity entity = em.find(QualificationEntity.class, id);
+        QualificationEntity entity = Rows.findByKey(em, QualificationEntity.class, id);
         return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 

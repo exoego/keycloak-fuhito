@@ -62,6 +62,17 @@ public class JpaPersonStore implements PersonStore {
                 .findFirst();
     }
 
+    /**
+     * Tells whether a user has a person that {@link ReadLimit} hides.
+     *
+     * @param userId the ID of the Keycloak user
+     * @return true when the realm has a person of the user, and the caller may not read that person
+     */
+    public boolean hidesPersonOf(UserId userId) {
+        return ReadLimit.isLimited(em) && findByUser(userId).isEmpty()
+                && ReadLimit.readHiddenToo(em, () -> findByUser(userId)).isPresent();
+    }
+
     // The people are found by their IDs alone, for the reason in Rows.inRealm.
     @Override
     public List<Person> findAll(Collection<PersonId> ids) {
@@ -251,7 +262,7 @@ public class JpaPersonStore implements PersonStore {
 
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<PersonEntity> findEntity(String id) {
-        PersonEntity entity = em.find(PersonEntity.class, id);
+        PersonEntity entity = Rows.findByKey(em, PersonEntity.class, id);
         return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 

@@ -6,12 +6,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.Filter;
 
 /**
  * The ID that one system has for a resource.
  */
 @Entity
 @Table(name = "FUHITO_EXTERNAL_ID")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.EXTERNAL_ID, deduceAliasInjectionPoints = false)
 public class ExternalIdEntity {
 
     @Id

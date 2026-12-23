@@ -46,6 +46,7 @@ final class Api {
     private final String realm;
     private final Supplier<String> token;
     private final String acceptLanguage;
+    private final Api versions;
 
     Api(String realm, String token) {
         this(KEYCLOAK.getAuthServerUrl(), realm, token);
@@ -53,7 +54,7 @@ final class Api {
 
     /** Calls another Keycloak than the shared one. */
     Api(String serverUrl, String realm, String token) {
-        this(serverUrl, realm, () -> token, null);
+        this(serverUrl, realm, () -> token, null, null);
     }
 
     /**
@@ -61,18 +62,25 @@ final class Api {
      * ends. So a test that waits longer can still call.
      */
     static Api withTokensOf(String realm, Keycloak admin) {
-        return new Api(KEYCLOAK.getAuthServerUrl(), realm, () -> admin.tokenManager().getAccessTokenString(), null);
+        return new Api(KEYCLOAK.getAuthServerUrl(), realm, () -> admin.tokenManager().getAccessTokenString(), null,
+                null);
     }
 
-    private Api(String serverUrl, String realm, Supplier<String> token, String acceptLanguage) {
+    private Api(String serverUrl, String realm, Supplier<String> token, String acceptLanguage, Api versions) {
         this.serverUrl = serverUrl;
         this.realm = realm;
         this.token = token;
         this.acceptLanguage = acceptLanguage;
+        this.versions = versions;
     }
 
     Api withAcceptLanguage(String value) {
-        return new Api(serverUrl, realm, token, value);
+        return new Api(serverUrl, realm, token, value, versions);
+    }
+
+    /** Takes the versions for the writes from the reads of another caller, for a caller that may not read them. */
+    Api withVersionsOf(Api reader) {
+        return new Api(serverUrl, realm, token, acceptLanguage, reader);
     }
 
     HttpResponse<String> sendGet(String path) throws Exception {
@@ -161,7 +169,7 @@ final class Api {
             for (JsonNode step : object.path("steps")) {
                 if (step instanceof ObjectNode change && change.has("id") && !change.has("unitRef")
                         && !change.has("version") && !"create".equals(change.path("op").asText())) {
-                    Long unit = readVersion("/org-units/" + change.get("id").asText());
+                    Long unit = (versions == null ? this : versions).readVersion("/org-units/" + change.get("id").asText());
                     if (unit != null) {
                         change.put("version", unit);
                     }
@@ -180,6 +188,9 @@ final class Api {
     // /periods-of-service/{id}/terms. An ID of another system is named by the fields of the body, or of the query of a
     // DELETE.
     private Long versionOf(String path, JsonNode fields) throws Exception {
+        if (versions != null) {
+            return versions.versionOf(path, fields);
+        }
         String[] parts = path.split("\\?", -1)[0].split("/", -1);
         if (parts.length == 2 && parts[1].equals("external-ids")) {
             HttpResponse<String> ids = sendGet("/external-ids?resourceType=" + fields.path("resourceType").asText()

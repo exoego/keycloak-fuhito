@@ -6,12 +6,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Filter;
 
 /**
  * The parent of an org unit in one hierarchy for a period.
  */
 @Entity
 @Table(name = "FUHITO_ORG_UNIT_LINK")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.ORG_UNIT_LINK, deduceAliasInjectionPoints = false)
 public class OrgUnitLinkEntity {
 
     @Id

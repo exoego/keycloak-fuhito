@@ -246,7 +246,7 @@ public class FuhitoResource {
      */
     @Path("export")
     public ExportResource exportResource() {
-        return new ExportResource(context, services.exportPages());
+        return new ExportResource(context, services.exportPages(), services.orgUnitAccess());
     }
 
     /**

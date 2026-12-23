@@ -9,6 +9,7 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Filter;
 
 /**
  * The placement of a period of service in an org unit, as it is for a period. The version of the assignment is in
@@ -16,6 +17,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "FUHITO_ASSIGNMENT")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.ASSIGNMENT, deduceAliasInjectionPoints = false)
 public class AssignmentEntity {
 
     @Id

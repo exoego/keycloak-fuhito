@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -247,7 +248,7 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<ReportingLineEntity> findEntity(String id) {
-        ReportingLineEntity entity = em.find(ReportingLineEntity.class, id);
+        ReportingLineEntity entity = Rows.findByKey(em, ReportingLineEntity.class, id);
         return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 
@@ -288,5 +289,10 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("managerId", managerPersonId.value())
                 .setParameter("date", date);
+    }
+
+    @Override
+    public <T> T readHiddenToo(Supplier<T> reads) {
+        return ReadLimit.readHiddenToo(em, reads);
     }
 }

@@ -13,12 +13,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
 
 /**
  * A license or certificate that a user holds.
  */
 @Entity
 @Table(name = "FUHITO_QUALIFICATION")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.OF_PERSON, deduceAliasInjectionPoints = false)
 public class QualificationEntity implements VersionedRow {
 
     @Id

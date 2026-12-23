@@ -1,6 +1,8 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashMap;
@@ -12,15 +14,18 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.LocalUsers;
+import net.exoego.keycloak.fuhito.jpa.ReadLimit;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.jpa.StatementTimeout;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
+import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -72,11 +77,14 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
         } catch (FuhitoException e) {
             timeSettingsError = e;
         }
-        var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError);
-        made.accept(context);
         RealmId realmId = new RealmId(realm.getId());
+        var allowedOrgUnits = new ClientOrgUnits(realm, auth);
+        Clock dates = rule.dateClock(Clock.systemUTC());
+        var context = new KeycloakRequestContext(request, realm, auth, adminEvent, entityManager, timeSettingsError,
+                () -> limitReads(entityManager, realmId, allowedOrgUnits.get(), LocalDate.now(dates)));
+        made.accept(context);
         return new FuhitoResource(realmId, context, new ClientSources(realm, auth, context),
-                new ClientOrgUnits(realm, auth), entityManager, rule,
+                allowedOrgUnits, entityManager, rule,
                 new UserDirectory() {
                     @Override
                     public boolean userExists(UserId userId) {
@@ -170,6 +178,14 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                                 });
                     }
                 });
+    }
+
+    private static void limitReads(EntityManager entityManager, RealmId realmId, AllowedOrgUnits allowed,
+            LocalDate today) {
+        if (!allowed.everywhere() && (allowed.orgUnitIds().isEmpty()
+                || !ReadLimit.limitTransaction(entityManager, realmId, allowed.orgUnitIds(), today))) {
+            throw allowed.notAllowed("*");
+        }
     }
 
     @Override

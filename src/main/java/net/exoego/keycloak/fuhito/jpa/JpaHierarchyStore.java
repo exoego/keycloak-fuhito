@@ -66,7 +66,7 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public Optional<Hierarchy> findById(HierarchyId id) {
-        HierarchyEntity entity = em.find(HierarchyEntity.class, id.value());
+        HierarchyEntity entity = Rows.findByKey(em, HierarchyEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.getRealmId().equals(realmId.value()) ? Optional.of(toDomain(entity))
                 : Optional.empty();
