@@ -151,6 +151,11 @@ testing {
                 implementation(libs.testcontainers.keycloak)
                 implementation(libs.testcontainers.postgresql)
                 implementation(platform(libs.keycloak.parent))
+                // For the user storage provider that a test puts into Keycloak.
+                implementation(libs.keycloak.server.spi)
+                implementation(libs.keycloak.model.storage)
+                // The compiler warns without the annotations that these classes of Keycloak carry.
+                compileOnly(libs.keycloak.services)
                 // To read the coverage out of the Keycloak container.
                 implementation(libs.jacoco.core)
                 implementation(libs.liquibase.core)

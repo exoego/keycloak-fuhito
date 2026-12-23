@@ -147,11 +147,6 @@ final class RealmServices {
             }
 
             @Override
-            public Optional<String> usernameOf(UserId userId) {
-                return users.usernameOf(userId);
-            }
-
-            @Override
             public Optional<String> displayName(UserId userId) {
                 return users.displayName(userId);
             }

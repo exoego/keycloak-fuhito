@@ -1,6 +1,10 @@
 package net.exoego.keycloak.fuhito;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -13,8 +17,11 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
+import net.exoego.keycloak.userstore.UsersWithNoRow;
 import org.testcontainers.containers.Network;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -64,11 +71,32 @@ final class KeycloakEnvironment {
     static KeycloakContainer keycloakOn(String database) {
         return Coverage.keycloakContainer()
                 .withNetwork(NETWORK)
-                .withProviderLibsFrom(List.of(new File(System.getProperty("provider.jar"))))
+                .withProviderLibsFrom(List.of(new File(System.getProperty("provider.jar")), userStoreJar()))
                 .withEnv("KC_DB", "postgres")
                 .withEnv("KC_DB_URL", "jdbc:postgresql://postgres:5432/" + database)
                 .withEnv("KC_DB_USERNAME", "keycloak")
                 .withEnv("KC_DB_PASSWORD", "keycloak");
+    }
+
+    private static File userStoreJar() {
+        try {
+            File file = File.createTempFile("user-store", ".jar");
+            file.deleteOnExit();
+            String folder = UsersWithNoRow.class.getPackageName().replace('.', '/') + "/";
+            try (var jar = new JarOutputStream(new FileOutputStream(file))) {
+                for (String name : List.of("UsersWithNoRow", "UsersWithNoRow$Store", "UsersWithNoRow$Outsider")) {
+                    jar.putNextEntry(new JarEntry(folder + name + ".class"));
+                    try (var bytes = UsersWithNoRow.class.getResourceAsStream(name + ".class")) {
+                        bytes.transferTo(jar);
+                    }
+                }
+                jar.putNextEntry(new JarEntry("META-INF/services/org.keycloak.storage.UserStorageProviderFactory"));
+                jar.write(UsersWithNoRow.class.getName().getBytes(StandardCharsets.UTF_8));
+            }
+            return file;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Opens a connection to the database of Keycloak, for a test that holds a lock. */

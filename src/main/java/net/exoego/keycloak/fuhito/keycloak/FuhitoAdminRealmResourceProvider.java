@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,11 +20,11 @@ import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
-import net.exoego.keycloak.fuhito.jpa.LocalUsers;
 import net.exoego.keycloak.fuhito.jpa.ReadLimit;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.jpa.StatementTimeout;
+import net.exoego.keycloak.fuhito.jpa.UserRows;
 import net.exoego.keycloak.fuhito.rest.FuhitoResource;
 import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
@@ -98,39 +99,36 @@ public class FuhitoAdminRealmResourceProvider implements AdminRealmResourceProvi
                     }
 
                     @Override
-                    public Optional<String> usernameOf(UserId userId) {
-                        return Optional.ofNullable(session.users().getUserById(realm, userId.value()))
-                                .map(UserModel::getUsername);
-                    }
-
-                    @Override
                     public Optional<String> displayName(UserId userId) {
-                        return Optional.of(UserNames.fullName(realm,
-                                session.users().getUserById(realm, userId.value())))
-                                .filter(name -> !name.isEmpty());
+                        return Optional.ofNullable(displayNames(List.of(userId)).get(userId));
                     }
 
                     @Override
                     public Map<UserId, String> usernamesOf(Collection<UserId> userIds) {
-                        return readEachUser(userIds, row -> Optional.of(row.username()), this::usernameOf);
+                        return readEachUser(userIds, UserRows.Row::username, UserModel::getUsername);
                     }
 
                     @Override
                     public Map<UserId, String> displayNames(Collection<UserId> userIds) {
                         String order = realm.getAttribute(UserNames.ORDER_ATTRIBUTE);
-                        return readEachUser(userIds, row -> Optional.of(UserNames.fullName(row.firstName(),
-                                row.lastName(), order)).filter(name -> !name.isEmpty()), this::displayName);
+                        Map<UserId, String> names = readEachUser(userIds,
+                                row -> UserNames.fullName(row.firstName(), row.lastName(), order),
+                                user -> UserNames.fullName(realm, user));
+                        names.values().removeIf(String::isEmpty);
+                        return names;
                     }
 
-                    // A user of a user storage provider is read through Keycloak, one at a time.
+                    // A user storage provider that imports no users has no rows, and Keycloak reads its users one at
+                    // a time only.
                     private Map<UserId, String> readEachUser(Collection<UserId> userIds,
-                            Function<LocalUsers.Row, Optional<String>> local,
-                            Function<UserId, Optional<String>> other) {
+                            Function<UserRows.Row, String> ofRow, Function<UserModel, String> ofUser) {
                         Set<UserId> ids = new HashSet<>(userIds);
-                        Map<UserId, LocalUsers.Row> rows = LocalUsers.readByIds(entityManager, realmId, ids);
                         Map<UserId, String> found = new HashMap<>();
-                        ids.forEach(id -> (rows.containsKey(id) ? local.apply(rows.get(id)) : other.apply(id))
-                                .ifPresent(value -> found.put(id, value)));
+                        UserRows.readByIds(entityManager, realmId, ids)
+                                .forEach((id, row) -> found.put(id, ofRow.apply(row)));
+                        ids.removeAll(found.keySet());
+                        ids.forEach(id -> Optional.ofNullable(session.users().getUserById(realm, id.value()))
+                                .ifPresent(user -> found.put(id, ofUser.apply(user))));
                         return found;
                     }
 

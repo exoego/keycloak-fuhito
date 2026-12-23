@@ -180,6 +180,21 @@ Measured on 2026-12-08 on top of commit `a24651d6`, with the twelve realms of "T
 
 The parameter `first` has no limit. The largest `first` costs about as much as the last page, and some lists have no cursor.
 
+## The names of users that LDAP provides
+
+A person with no names in its record shows the name of its Keycloak user, and an export has the usernames. Keycloak has no read of many users by ID, and its read of one imported LDAP user asks LDAP when the user is not in the cache.
+So the extension reads the rows of the users in the tables of Keycloak, with one query for a page. A user that LDAP provides has a row when "Import Users" is on.
+The realm had 10,000 imported users, and each answer of the LDAP server took 1 ms longer. Each time is the median of three in milliseconds.
+
+| Read | One user at a time | The rows | LDAP queries before | LDAP queries now |
+|---|---|---|---|---|
+| 100 people, users not in the cache | 356 | 8 | 100 | 0 |
+| 100 people, users in the cache | 8 | 9 | 0 | 0 |
+| 1,000 people, users not in the cache | 5,100 | 19 | 1,000 | 0 |
+| 1,000 people, users in the cache | 23 | 18 | 0 | 0 |
+
+A user with no row is still read one at a time, and each read asks its provider. This is so for "Import Users" off, and for a provider that keeps its users elsewhere.
+
 ## The search of people by a text
 
 `GET /people?q=` finds a text anywhere in a name, so it reads the names of every person of the realm. Before, it read the names of every realm, and a search with few matches also read the people of every realm.
