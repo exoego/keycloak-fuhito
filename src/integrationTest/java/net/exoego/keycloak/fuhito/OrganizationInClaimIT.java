@@ -52,7 +52,8 @@ class OrganizationInClaimIT {
         var settings = admin.realm(name).toRepresentation();
         settings.setOrganizationsEnabled(true);
         admin.realm(name).update(settings);
-        ExampleTokens tokens = ExampleTokens.ofMapper(name, "fuhito-assignments-mapper", Map.of());
+        ExampleTokens tokens = ExampleTokens.ofMapper(name, "fuhito-assignments-mapper",
+                Map.of(ExampleTokens.FIELDS, "orgUnitId##orgUnitName##organization"));
         String hospital = createUnit(api, "X病院", null);
         String nursing = createUnit(api, "看護部", hospital);
         String clinic = createUnit(api, "分院", hospital);

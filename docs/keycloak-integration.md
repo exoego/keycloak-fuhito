@@ -83,7 +83,27 @@ Add it to a client or to a client scope, the same as any other mapper.
 - The read runs in a transaction of its own, so it takes its own connection of the pool while it runs.
 - Each assignment is judged on the date of its own org unit. That is the date of the realm unless a unit sets its own time zone. See "What today is" below.
 
-Each entry has these fields. A field with no value is left out.
+The setting "Fields of the claim" of the mapper lists the fields that each entry has. Its key is `fuhito.claim.fields`.
+
+- An entry has only the listed fields. A field that a later version of the extension adds is not in the claim until the list names it.
+- `orgUnitId` is required. Names of units can be the same and can change, so an application tells units apart by the ID.
+- In the admin REST API of Keycloak, `##` separates the fields.
+- Keycloak refuses a mapper with no list, with a list that has no `orgUnitId`, or with an unknown field.
+- Keycloak does not check the list when a client or a realm is created together with its mappers. With such a list, the tokens have no claim and the log has a line at ERROR.
+
+A product that needs only the org unit can take this list.
+
+```text
+orgUnitId##orgUnitName##orgUnitPath
+```
+
+This list has every field.
+
+```text
+assignmentId##orgUnitId##orgUnitName##orgUnitPath##orgUnitCode##unitType##unitCategory##jobTitle##occupation##kind##effectiveWorkLocation##effectiveCostCenter##organization##head##primary##staffNumber##status
+```
+
+These are the fields. A listed field with no value is left out of the entry.
 
 | Field | Meaning |
 |---|---|
@@ -96,21 +116,21 @@ Each entry has these fields. A field with no value is left out.
 | `effectiveWorkLocation`, `effectiveCostCenter` | The codes of the work location and the cost center that apply today. They are the ones of the assignment, else of its org unit, else of the nearest unit above in the default hierarchy |
 | `organization` | The alias of the Keycloak organization that the org unit belongs to today. It is the one that the unit links, else the one that the nearest unit above in the default hierarchy links. Left out when no such unit links one, or when the realm has Organizations turned off |
 | `head`, `primary` | The flags of the assignment |
-| `staffNumber` | The staff number of the period of service. Only with the setting "Add staff number" |
-| `status` | The employment status today. Only with the setting "Add employment status" |
+| `staffNumber` | The staff number of the period of service |
+| `status` | The employment status today |
 
 The alias in `organization` is the key that Keycloak gives an organization in its own claim `organization`. That claim tells the organization that the user logged in to. So an application can keep only the assignments of that organization, from the token alone. Keycloak never changes the alias of an organization.
 
 The names of units are in the language of the user. That is the language that the user picked, else the default language of the realm. A realm with no languages turned on gives English. A unit with no name in that language gives its primary name.
 
-Every client that gets the token can read the claim. So the staff number and the status are off by default.
+Every client that gets the token can read the claim. So list only the fields that the client needs, above all for `staffNumber` and `status`.
 The status tells, for example, that a person is on leave. The leave reason is never in the claim.
 
 Some admin roles of Keycloak read the claim without `fuhito-view-people`, also the staff number and the status.
 
 - A holder of `manage-clients` reads the claim of every user who logs in to a client of the holder.
     - The holder can add a client scope that has the mapper to any client. The claim then follows the settings of that mapper.
-    - Before Keycloak 26.8.2, the holder can also add the mapper itself to any client, with both settings on.
+    - Before Keycloak 26.8.2, the holder can also add the mapper itself to any client, with every field.
     - From Keycloak 26.8.2, only a holder of `manage-realm` adds, changes, or removes a mapper. The realm attribute `allowedProtocolMapperTypesForClientAdministrators` names the mappers that a holder of `manage-clients` may use too. Leave `fuhito-assignments-mapper` and `fuhito-unit-roles-mapper` out of it.
 - A holder of both `view-clients` and `view-users` reads the claim of any user, and the user need not log in. Keycloak makes an example token of any user for a client that has the mapper.
 - So give these roles only to someone who may read the assignments, the staff number, and the status of every user.

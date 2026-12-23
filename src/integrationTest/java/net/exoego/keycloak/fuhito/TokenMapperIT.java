@@ -29,6 +29,8 @@ import org.keycloak.representations.idm.ProtocolMapperRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
+import static net.exoego.keycloak.fuhito.ExampleTokens.FIELDS;
+import static net.exoego.keycloak.fuhito.ExampleTokens.MOST_FIELDS;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.runSql;
 import static net.exoego.keycloak.fuhito.KeycloakEnvironment.waiterOf;
@@ -67,20 +69,19 @@ class TokenMapperIT {
         mapper.setProtocol("openid-connect");
         mapper.setProtocolMapper("fuhito-assignments-mapper");
         mapper.setConfig(Map.of("claim.name", "org", "access.token.claim", "true", "id.token.claim", "true",
-                "userinfo.token.claim", "true", "fuhito.include.staffNumber", "true", "fuhito.include.status",
-                "true"));
+                "userinfo.token.claim", "true", FIELDS, MOST_FIELDS + "##staffNumber##status"));
         // A mapper with no claim name uses the default name.
         var unnamed = new ProtocolMapperRepresentation();
         unnamed.setName("org assignments with the default name");
         unnamed.setProtocol("openid-connect");
         unnamed.setProtocolMapper("fuhito-assignments-mapper");
-        unnamed.setConfig(Map.of("access.token.claim", "true"));
+        unnamed.setConfig(Map.of("access.token.claim", "true", FIELDS, MOST_FIELDS));
         // A claim name of only spaces counts as none.
         var blank = new ProtocolMapperRepresentation();
         blank.setName("org assignments with a blank name");
         blank.setProtocol("openid-connect");
         blank.setProtocolMapper("fuhito-assignments-mapper");
-        blank.setConfig(Map.of("claim.name", "  ", "id.token.claim", "true"));
+        blank.setConfig(Map.of("claim.name", "  ", "id.token.claim", "true", FIELDS, MOST_FIELDS));
         var client = new ClientRepresentation();
         client.setClientId("app");
         client.setPublicClient(true);
@@ -154,7 +155,7 @@ class TokenMapperIT {
         mapper.setProtocol("openid-connect");
         mapper.setProtocolMapper("fuhito-assignments-mapper");
         var config = new HashMap<>(Map.of("access.token.claim", "true", "id.token.claim", "true",
-                "userinfo.token.claim", "true"));
+                "userinfo.token.claim", "true", FIELDS, MOST_FIELDS));
         if (maxBytes != null) {
             config.put("fuhito.max.bytes", maxBytes);
         }
