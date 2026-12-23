@@ -60,6 +60,11 @@ docker exec -i fuhito-bench-pg psql -q -U keycloak -d keycloak -v ON_ERROR_STOP=
 API="${BASE}/admin/realms/${REALM}/fuhito"
 TOKEN="$(token)"
 
+# Prints the ID that the seed gave to a resource.
+idOf() {
+  docker exec fuhito-bench-pg psql -At -U keycloak -d keycloak -c "SELECT bench_id('$1')"
+}
+
 # Prints the best of five times in milliseconds, the size of the body, and the status.
 measure() {
   local name="$1" path="$2" best=999999 line
@@ -79,34 +84,34 @@ measure 'Every org unit, first page' '/org-units?max=100'
 measure 'Every org unit, last page' "/org-units?first=$((UNITS - 100))&max=100"
 measure 'Roots' '/org-units?roots=true'
 measure 'Legal entities' '/org-units?unitCategory=LEGAL_ENTITY'
-measure 'One org unit' '/org-units/u-4321'
-measure 'Children of a division' '/org-units/u-1/children'
-measure 'Subtree of the company, first page' '/org-units/u-0/subtree?max=100'
-measure 'Subtree of a division' '/org-units/u-1/subtree?max=1000'
-measure 'Path of a team' '/org-units/u-4321/path'
-measure 'Members of a team' '/org-units/u-4321/members'
-measure 'Members below the company, first page' '/org-units/u-0/members?includeDescendants=true&max=100'
-measure 'Members below the company, deep page' "/org-units/u-0/members?includeDescendants=true&first=$((PEOPLE * 8 / 10))&max=100"
-measure 'Members below a division' '/org-units/u-1/members?includeDescendants=true&max=1000'
-measure 'Members of a team, by work location' '/org-units/u-4321/members?workLocation=site-0'
-measure 'Members below the company, by work location' '/org-units/u-0/members?includeDescendants=true&max=100&workLocation=site-0'
-measure 'Members below a division, by cost center' '/org-units/u-1/members?includeDescendants=true&max=1000&costCenter=cc-1'
+measure 'One org unit' "/org-units/$(idOf u-4321)"
+measure 'Children of a division' "/org-units/$(idOf u-1)/children"
+measure 'Subtree of the company, first page' "/org-units/$(idOf u-0)/subtree?max=100"
+measure 'Subtree of a division' "/org-units/$(idOf u-1)/subtree?max=1000"
+measure 'Path of a team' "/org-units/$(idOf u-4321)/path"
+measure 'Members of a team' "/org-units/$(idOf u-4321)/members"
+measure 'Members below the company, first page' "/org-units/$(idOf u-0)/members?includeDescendants=true&max=100"
+measure 'Members below the company, deep page' "/org-units/$(idOf u-0)/members?includeDescendants=true&first=$((PEOPLE * 8 / 10))&max=100"
+measure 'Members below a division' "/org-units/$(idOf u-1)/members?includeDescendants=true&max=1000"
+measure 'Members of a team, by work location' "/org-units/$(idOf u-4321)/members?workLocation=site-0"
+measure 'Members below the company, by work location' "/org-units/$(idOf u-0)/members?includeDescendants=true&max=100&workLocation=site-0"
+measure 'Members below a division, by cost center' "/org-units/$(idOf u-1)/members?includeDescendants=true&max=1000&costCenter=cc-1"
 measure 'People, first page' '/people?max=100'
 measure 'People, deep page' "/people?first=$((PEOPLE - 1000))&max=100"
 measure 'Assignments, first page' '/assignments?max=100'
 measure 'Assignments, page of 1,000' '/assignments?max=1000'
-measure 'Assignments of a person' '/people/p-12345/assignments?includePath=true'
-measure 'History of a person' '/people/p-12345/history'
+measure 'Assignments of a person' "/people/$(idOf p-12345)/assignments?includePath=true"
+measure 'History of a person' "/people/$(idOf p-12345)/history"
 # Person n moved in 2024 when n % 10 < 3.
-measure 'One assignment after a move' '/assignments/a-12342'
-measure 'History of a person who moved' '/people/p-12342/history'
-measure 'Managers of a person' '/people/p-12345/managers'
-measure 'Reports of the head of the company' '/people/p-0/reports?max=100'
-measure 'Reports of the head of a division' '/people/p-1/reports?max=1000'
-measure 'Reports of the head of a team' '/people/p-4321/reports'
+measure 'One assignment after a move' "/assignments/$(idOf a-12342)"
+measure 'History of a person who moved' "/people/$(idOf p-12342)/history"
+measure 'Managers of a person' "/people/$(idOf p-12345)/managers"
+measure 'Reports of the head of the company' "/people/$(idOf p-0)/reports?max=100"
+measure 'Reports of the head of a division' "/people/$(idOf p-1)/reports?max=1000"
+measure 'Reports of the head of a team' "/people/$(idOf p-4321)/reports"
 measure 'Change log, from the start' '/change-log?max=1000'
 measure 'Change log, from the middle' "/change-log?after=$((PEOPLE * 2))&max=1000"
-measure 'Change log of one resource' '/change-log?resourceType=FUHITO_ASSIGNMENT&resourceId=a-777'
+measure 'Change log of one resource' "/change-log?resourceType=FUHITO_ASSIGNMENT&resourceId=$(idOf a-777)"
 measure 'Effective changes of one day' '/effective-changes?from=2024-04-01'
 measure 'Effective changes of five years' '/effective-changes?from=2020-01-01&to=2026-01-01&max=1000'
 
@@ -162,10 +167,10 @@ if [ "${PLACES}" = 1 ]; then
   echo
   echo '| Change of the work location | Write | ms | Status | Propagated changes | ms of a write sent 200 ms later |'
   echo '|---|---|---|---|---|---|'
-  measurePlace 'A team' u-4321 "${TODAY}" site-2
+  measurePlace 'A team' "$(idOf u-4321)" "${TODAY}" site-2
   # From the first date, the change covers every period of every assignment that takes it.
-  measurePlace 'The company' u-0 2020-04-01 site-2
-  measurePlace 'The company' u-0 "${TODAY}" site-1
+  measurePlace 'The company' "$(idOf u-0)" 2020-04-01 site-2
+  measurePlace 'The company' "$(idOf u-0)" "${TODAY}" site-1
 fi
 
 if [ "${FILL}" = 1 ]; then
