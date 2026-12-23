@@ -126,7 +126,7 @@ class RealmExportIT {
                 + "\", \"source\": \"payroll\", \"externalId\": \"P-1\"}"));
         assertOk(api.postJson("/change-orders",
                 "{\"title\": \"異動\", \"effectiveDate\": \"2024-04-01\", \"approverUserId\": \""
-                + ids.get("doctor") + "\"}"));
+                + ids.get("doctor") + "\", \"orgUnitId\": \"" + ward + "\"}"));
         assertOk(api.postJson("/periods-of-service", "{\"userId\": \"" + ids.get("former")
                 + "\", \"validFrom\": \"2010-04-01\", \"validTo\": \"2015-04-01\"}"));
         assertOk(api.postJson("/users/" + ids.get("former") + "/mask", ""));

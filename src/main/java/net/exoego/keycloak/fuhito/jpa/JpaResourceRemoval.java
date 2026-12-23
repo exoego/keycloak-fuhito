@@ -23,6 +23,7 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     "periods-of-service",
                     "select distinct x.realmId from PeriodOfServiceEntity x where x.employerId = :id",
                     "unitRoles", "select distinct x.realmId from UnitRoleEntity x where x.orgUnitId = :id",
+                    "changeOrders", "select distinct x.realmId from ChangeOrderEntity x where x.orgUnitId = :id",
                     "successions", """
                             select distinct x.realmId from OrgUnitSuccessionEntity x
                             where x.predecessorId = :id or x.successorId = :id""",

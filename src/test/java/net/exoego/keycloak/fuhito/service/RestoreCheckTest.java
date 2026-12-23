@@ -155,7 +155,7 @@ class RestoreCheckTest {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
                 null, List.of(new RealmExport.Order(new ChangeOrderId(ORDER), 1L, null, null, "April", note, null,
                 LocalDate.parse("2024-04-01"), null,
-                        null, externalReference, createdAt, announcedAt, null)), null);
+                        null, externalReference, null, createdAt, announcedAt, null)), null);
     }
 
     private static RealmExport maskedExport(String maskedAt) {
@@ -378,6 +378,17 @@ class RestoreCheckTest {
         assertBadValue(exportOf(null,
                 List.of(new RealmExport.Unit(new OrgUnitId(UNIT), 1L, null, null, null, List.of(), List.of(), null,
                 null)), null, null, null), "org-units", UNIT, "successors");
+    }
+
+    @Test
+    void aChangeOrderNamesAnOrgUnitOfTheExport() {
+        FuhitoException e = assertThrows(FuhitoException.class, () -> RestoreCheck.requireReferences(
+                new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null, null, null, null, null, null,
+                        null, List.of(new RealmExport.Order(new ChangeOrderId(ORDER), 1L, null, null, "April", null,
+                        null, LocalDate.parse("2024-04-01"), null, null, null, new OrgUnitId(UNIT),
+                        "2024-03-01T00:00:00Z", null, null)), null)));
+        assertEquals("restore.reference_unknown", e.errorCode());
+        assertEquals(Map.of("list", "change-orders", "field", "orgUnitId", "value", UNIT), e.messageParams());
     }
 
     @Test

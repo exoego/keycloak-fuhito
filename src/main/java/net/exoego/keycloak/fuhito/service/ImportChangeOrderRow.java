@@ -5,6 +5,7 @@ import java.util.Set;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
@@ -47,6 +48,12 @@ public record ImportChangeOrderRow(
         String requesterUsername,
         @Schema(description = "A reference in another system, such as a workflow.", maxLength = 255)
         String externalReference,
+        @Schema(description = "The ID of the org unit that the order is for. Give this or `orgUnitExternalId`. A new "
+                + "order without both is for the whole realm. A stored order without both keeps its unit, and `null` "
+                + "for them removes it.")
+        OrgUnitId orgUnitId,
+        @Schema(description = "The ID of the org unit in the system of `source`.")
+        String orgUnitExternalId,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 }

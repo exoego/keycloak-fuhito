@@ -1573,4 +1573,17 @@
         <dropColumn tableName="FUHITO_REF_ITEM" columnName="LATERAL_UNIT"/>
         <dropColumn tableName="FUHITO_REF_ITEM" columnName="ROLLUP_UNIT"/>
     </changeSet>
+
+    <!-- A change order can be for one org unit. One with no unit is for the whole realm. -->
+    <changeSet id="0.1.0-change-order-org-unit" author="keycloak-fuhito">
+        <addColumn tableName="FUHITO_CHANGE_ORDER">
+            <column name="ORG_UNIT_ID" type="VARCHAR(36)"/>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="FUHITO_CHANGE_ORDER" baseColumnNames="ORG_UNIT_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_CHANGE_ORDER_ORG_UNIT"/>
+        <createIndex tableName="FUHITO_CHANGE_ORDER" indexName="IDX_FUHITO_CHANGE_ORDER_ORG_UNIT">
+            <column name="ORG_UNIT_ID"/>
+        </createIndex>
+    </changeSet>
 </databaseChangeLog>

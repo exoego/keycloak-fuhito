@@ -157,7 +157,8 @@ class ImportServiceTest {
                     managed::add),
             new ImportService.Records(lines, roles, qualifications,
                     new ExternalIdService(externalIdStore, this::askForSource),
-                    new ChangeOrderService(orderStore, new MemoryChangeLogStore(), users, Clock.systemUTC())),
+                    new ChangeOrderService(orderStore, new MemoryChangeLogStore(), users, orgUnitStore,
+                            Clock.systemUTC())),
             new LongWrite() {
                 @Override
                 public <T> T runWrite(Supplier<T> work) {
@@ -3374,6 +3375,36 @@ class ImportServiceTest {
         assertEquals(List.of("invalid.blank note"), errorFields(applyRows("2026-05-01", "changeOrders", """
                 {"externalId": "O1", "note": " "}
                 """)));
+    }
+
+    @Test
+    void aChangeOrderCanBeForAnOrgUnitOfTheSameDocument() {
+        ImportReport created = service.applyDocument(ImportRows.readJson(ImportDocument.class, """
+                {"effectiveDate": "2026-04-01",
+                 "changeOrders": [{"externalId": "O1", "number": "2026-01", "title": "異動", "orgUnitExternalId": "U1"}],
+                 "orgUnits": [{"externalId": "U1", "primaryLanguage": "ja", "names": {"ja": {"name": "本院"}}}]}
+                """));
+        assertEquals(List.of(), errorsOf(created));
+        OrgUnitId unit = new OrgUnitId(storedId(ExternalIdRow.ResourceKind.ORG_UNIT, "import", "U1"));
+        assertEquals(unit, orderStore.findByNumber("2026-01").orElseThrow().orgUnitId());
+
+        assertEquals(new Counts(0, 0, 1), orderCounts("{\"externalId\": \"O1\"}"));
+        assertEquals(new Counts(0, 0, 1), orderCounts("{\"externalId\": \"O1\", \"orgUnitId\": \"" + unit + "\"}"));
+        assertEquals(new Counts(0, 1, 0), orderCounts("{\"externalId\": \"O1\", \"orgUnitId\": null}"));
+        assertNull(orderStore.findByNumber("2026-01").orElseThrow().orgUnitId());
+        assertEquals(new Counts(0, 1, 0), orderCounts("{\"externalId\": \"O1\", \"orgUnitExternalId\": \"U1\"}"));
+        assertEquals(new Counts(0, 1, 0), orderCounts("{\"externalId\": \"O1\", \"orgUnitExternalId\": null}"));
+
+        assertEquals(List.of("changeOrders[0] import.org_unit_unknown", "changeOrders[1] import.org_unit_twice",
+                "changeOrders[2] change_order.org_unit_unknown"), errorsOf(applyRows("2026-04-01", "changeOrders", """
+                {"externalId": "O2", "title": "X", "orgUnitExternalId": "U9"},
+                {"externalId": "O3", "title": "X", "orgUnitExternalId": "U1", "orgUnitId": "%s"},
+                {"externalId": "O4", "title": "X", "orgUnitId": "%s"}
+                """.formatted(unit, idNamed("nowhere", OrgUnitId::new)))));
+    }
+
+    private Counts orderCounts(String row) {
+        return applyRows("2026-04-01", "changeOrders", row).countsByList().get("changeOrders");
     }
 
     // A document of the system "hr".

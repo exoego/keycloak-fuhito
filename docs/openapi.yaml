@@ -735,6 +735,11 @@ components:
           type: string
           maxLength: 255
           description: A reference to the order in another system.
+        orgUnitId:
+          description: The ID of the org unit that the order is for. An order without
+            it is for the whole realm.
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
         createdAt:
           type: string
           description: "When the order was stored, in UTC. A write of a stored order\
@@ -1109,6 +1114,8 @@ components:
           type: string
         externalReference:
           type: string
+        orgUnitId:
+          $ref: "#/components/schemas/OrgUnitId"
         createdAt:
           type: string
         announcedAt:
@@ -1876,6 +1883,16 @@ components:
           type: string
           maxLength: 255
           description: "A reference in another system, such as a workflow."
+        orgUnitId:
+          description: "The ID of the org unit that the order is for. Give this or\
+            \ `orgUnitExternalId`. A new order without both is for the whole realm.\
+            \ A stored order without both keeps its unit, and `null` for them removes\
+            \ it."
+          $ref: "#/components/schemas/OrgUnitId"
+          type: string
+        orgUnitExternalId:
+          type: string
+          description: The ID of the org unit in the system of `source`.
     ImportCounts:
       type: object
       required:
@@ -7645,9 +7662,9 @@ paths:
     delete:
       summary: "Deletes an org unit that nothing refers to, with all its history."
       description: "It works only when no unit had it as a parent, no assignment,\
-        \ period of service, role, or succession names it, and it has no link to a\
-        \ Keycloak organization. Its periods and its parents go with it. End a unit\
-        \ that existed for a while instead."
+        \ period of service, role, change order, or succession names it, and it has\
+        \ no link to a Keycloak organization. Its periods and its parents go with\
+        \ it. End a unit that existed for a while instead."
       operationId: deleteOrgUnit
       tags:
       - org-units

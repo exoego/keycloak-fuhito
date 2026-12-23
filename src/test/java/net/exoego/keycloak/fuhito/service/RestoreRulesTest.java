@@ -143,7 +143,7 @@ class RestoreRulesTest {
                 null, List.of(new RealmExport.Order(idNamed("o-1", ChangeOrderId::new), 1L, null, null, "April", null,
                         null,
                 LocalDate.parse("2024-04-01"), null,
-                        null, null, "2024-03-01T00:00:00Z", announcedAt, announcedBy)), null);
+                        null, null, null, "2024-03-01T00:00:00Z", announcedAt, announcedBy)), null);
     }
 
     // An export gives no username for a user of another realm.

@@ -441,9 +441,9 @@ class CsvImportIT {
             assertEquals(200, exported.statusCode(), exported.body());
             assertEquals("﻿" + (header.equals("en")
                     ? "id,externalId,source,number,kind,title,note,orderDate,effectiveDate,approverUserId,"
-                            + "requesterUserId,externalReference"
-                    : "ID,外部ID,ソース,番号,種類,件名,備考,発令日,発効日,承認者のユーザーID,申請者のユーザーID,外部の参照")
-                    + "\r\n" + order + ",,,2026-01,,\"4月の異動, 本院\",,,2026-04-01," + chief + ",,\r\n",
+                            + "requesterUserId,externalReference,orgUnitId"
+                    : "ID,外部ID,ソース,番号,種類,件名,備考,発令日,発効日,承認者のユーザーID,申請者のユーザーID,外部の参照,組織のID")
+                    + "\r\n" + order + ",,,2026-01,,\"4月の異動, 本院\",,,2026-04-01," + chief + ",,,\r\n",
                     exported.body());
             JsonNode counts = importCsv(api, "change-orders", "effectiveDate=2026-05-01", exported.body())
                     .get("counts").get("changeOrders");

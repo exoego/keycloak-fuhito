@@ -84,7 +84,7 @@ class ChangeLogServiceTest {
     @Test
     void listsTheWritesOfAChangeOrder() {
         changeOrders.insertNew(new ChangeOrder(ORDER, null, null, "Order", null, null,
-                LocalDate.of(2026, 4, 1), null, null, null, Instant.EPOCH, null, null, 1));
+                LocalDate.of(2026, 4, 1), null, null, null, null, Instant.EPOCH, null, null, 1));
         appendWrite("u1", ChangeLogEntry.Change.CREATE, ORDER);
         appendWrite("u2", ChangeLogEntry.Change.CREATE, null);
         appendWrite("u3", ChangeLogEntry.Change.UPDATE, ORDER);

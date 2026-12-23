@@ -245,6 +245,28 @@ class ChangeOrdersIT {
     }
 
     @Test
+    void anOrgUnitThatAnOrderIsForCannotBeDeleted() throws Exception {
+        String ward = createdBody(api.postJson("/org-units", "{\"validFrom\": \"2020-04-01\", "
+                + "\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病棟\"}}}")).get("id").asText();
+        String body = "{\"title\": \"x\", \"effectiveDate\": \"2026-04-01\", \"orgUnitId\": \"" + ward + "\"}";
+        JsonNode order = createdBody(api.postJson("/change-orders", body));
+        String path = "/change-orders/" + order.get("id").asText();
+        assertEquals(ward, order.get("orgUnitId").asText());
+        assertEquals(ward, Api.jsonBody(api.sendGet(path)).get("orgUnitId").asText());
+
+        HttpResponse<String> used = api.deleteWithVersion("/org-units/" + ward);
+        assertEquals("org_unit.in_use", errorOf(409, used));
+        assertEquals("changeOrders", Api.jsonBody(used).get("params").get("uses").asText());
+        assertEquals("change_order.org_unit_unknown", errorOf(400, otherRealm.api.postJson("/change-orders", body)));
+
+        HttpResponse<String> cleared = api.putWithVersion(path,
+                "{\"title\": \"x\", \"effectiveDate\": \"2026-04-01\"}");
+        assertEquals(200, cleared.statusCode(), cleared.body());
+        assertFalse(Api.jsonBody(cleared).hasNonNull("orgUnitId"));
+        assertEquals(204, api.deleteWithVersion("/org-units/" + ward).statusCode());
+    }
+
+    @Test
     void rejectsBadRequests() throws Exception {
         createdBody(api.postJson("/change-orders", "{\"number\": \"TAKEN\", \"title\": \"x\", \"effectiveDate\": \"2026-04-01\"}"));
 

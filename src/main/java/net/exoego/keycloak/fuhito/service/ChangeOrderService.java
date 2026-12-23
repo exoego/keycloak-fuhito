@@ -14,9 +14,11 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
+import net.exoego.keycloak.fuhito.store.OrgUnitStore;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 
 /**
@@ -30,6 +32,7 @@ public class ChangeOrderService {
     private final ChangeOrderStore store;
     private final ChangeLogStore changeLog;
     private final UserDirectory users;
+    private final OrgUnitStore orgUnits;
     private final Clock clock;
 
     /**
@@ -38,12 +41,15 @@ public class ChangeOrderService {
      * @param store the storage of change orders of the realm
      * @param changeLog the storage of the change log of the realm
      * @param users the users of the realm
+     * @param orgUnits the storage of org units of the realm
      * @param clock the clock for the time of creation
      */
-    public ChangeOrderService(ChangeOrderStore store, ChangeLogStore changeLog, UserDirectory users, Clock clock) {
+    public ChangeOrderService(ChangeOrderStore store, ChangeLogStore changeLog, UserDirectory users,
+            OrgUnitStore orgUnits, Clock clock) {
         this.store = store;
         this.changeLog = changeLog;
         this.users = users;
+        this.orgUnits = orgUnits;
         this.clock = clock;
     }
 
@@ -52,7 +58,7 @@ public class ChangeOrderService {
      *
      * @param request the values of the request
      * @return the new order
-     * @throws FuhitoException when a value is bad, a user does not exist, or the number is taken
+     * @throws FuhitoException when a value is bad, a user or the org unit does not exist, or the number is taken
      */
     public ChangeOrder createChangeOrder(ChangeOrderValues request) {
         // The database keeps microseconds, so the returned time is cut to what a later read returns.
@@ -126,8 +132,8 @@ public class ChangeOrderService {
         }
         store.updateExisting(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
-                before.externalReference(), before.createdAt(), Instant.now(clock).truncatedTo(ChronoUnit.MILLIS),
-                byUserId, before.version()));
+                before.externalReference(), before.orgUnitId(), before.createdAt(),
+                Instant.now(clock).truncatedTo(ChronoUnit.MILLIS), byUserId, before.version()));
         return getChangeOrder(id);
     }
 
@@ -209,6 +215,7 @@ public class ChangeOrderService {
                         before == null ? null : before.requesterUserId()),
                 Checks.unpaddedText("externalReference", Checks.optionalText("externalReference",
                         request.externalReference(), MAX_EXTERNAL_REFERENCE_LENGTH)),
+                knownUnit(request.orgUnitId(), before == null ? null : before.orgUnitId()),
                 createdAt, before == null ? null : before.announcedAt(),
                 before == null ? null : before.announcedByUserId(), before == null ? 1 : before.version());
         if (number != null && store.findByNumber(number).filter(other -> !other.id().equals(id)).isPresent()) {
@@ -224,5 +231,13 @@ public class ChangeOrderService {
             throw FuhitoException.invalidValue("change_order.user_unknown", Map.of("field", field, "userId", userId));
         }
         return userId;
+    }
+
+    // An org unit that an order names cannot be deleted, so the unit that the order has already still exists.
+    private OrgUnitId knownUnit(OrgUnitId orgUnitId, OrgUnitId stored) {
+        if (orgUnitId != null && !orgUnitId.equals(stored) && orgUnits.findUnit(orgUnitId).isEmpty()) {
+            throw FuhitoException.invalidValue("change_order.org_unit_unknown", Map.of("orgUnitId", orgUnitId));
+        }
+        return orgUnitId;
     }
 }

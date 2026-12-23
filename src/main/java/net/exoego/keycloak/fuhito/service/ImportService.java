@@ -138,10 +138,6 @@ public class ImportService {
         SourceSystem source = SourceSystem.ofOptionalField("source", document.source());
         SourceSystem defaultSource = source == null ? DEFAULT_SOURCE : source;
         ImportReport report = new ImportReport();
-        if (document.changeOrders() != null) {
-            new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),
-                    effectiveDate, defaultSource, report, rowDone).applyRows(document.changeOrders());
-        }
         SetupImport setupImport = new SetupImport(setup, refItemService, refItems, records.externalIds(),
                 effectiveDate, defaultSource, report, rowDone);
         if (document.refKinds() != null) {
@@ -163,6 +159,11 @@ public class ImportService {
         if (document.orgUnitParents() != null) {
             new ParentImport(orgUnitService, orgUnits, records.externalIds(), effectiveDate,
                     defaultSource, report, rowDone).applyRows(document.orgUnitParents());
+        }
+        // A new order can be for a new org unit.
+        if (document.changeOrders() != null) {
+            new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),
+                    effectiveDate, defaultSource, report, rowDone).applyRows(document.changeOrders());
         }
         PeopleImport peopleImport =
                 new PeopleImport(people, records.externalIds(), orgUnits, effectiveDate, defaultSource,

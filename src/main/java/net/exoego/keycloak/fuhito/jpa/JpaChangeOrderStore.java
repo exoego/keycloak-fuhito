@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
+import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.store.ChangeOrderStore;
@@ -121,6 +122,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
         entity.approverUserId = KeycloakId.textOf(order.approverUserId());
         entity.requesterUserId = KeycloakId.textOf(order.requesterUserId());
         entity.externalReference = order.externalReference();
+        entity.orgUnitId = ExtensionId.textOf(order.orgUnitId());
         entity.announcedAt = order.announcedAt();
         entity.announcedByUserId = KeycloakId.textOf(order.announcedByUserId());
     }
@@ -128,6 +130,6 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     static ChangeOrder toDomain(ChangeOrderEntity e) {
         return new ChangeOrder(new ChangeOrderId(e.id), e.number, e.kind, e.title, e.note, e.orderDate, e.effectiveDate,
                 StoredIds.userId(e.approverUserId), StoredIds.userId(e.requesterUserId), e.externalReference,
-                e.createdAt, e.announcedAt, StoredIds.userId(e.announcedByUserId), e.version);
+                StoredIds.orgUnitId(e.orgUnitId), e.createdAt, e.announcedAt, StoredIds.userId(e.announcedByUserId), e.version);
     }
 }

@@ -423,7 +423,8 @@ public class CsvExportService {
     // Every order, newest effective date first. The announcement is a fact of its own, so it is not in the file.
     private void writeChangeOrders(Consumer<String> csv, boolean japanese) {
         List<String> header = headersOf(List.of("id", "externalId", "source", "number", "kind", "title", "note",
-                "orderDate", "effectiveDate", "approverUserId", "requesterUserId", "externalReference"), japanese);
+                "orderDate", "effectiveDate", "approverUserId", "requesterUserId", "externalReference",
+                "orgUnitId"), japanese);
         writeHeader(csv, header);
         for (int first = 0;; first += ROWS_AT_A_TIME) {
             List<ChangeOrder> page = changeOrders.listChangeOrders(null, null, first, ROWS_AT_A_TIME);
@@ -431,7 +432,7 @@ public class CsvExportService {
             page.forEach(order -> writeLine(csv, withIds(ids, order.id(), textOf(order.number()),
                     textOf(order.kind()), order.title(), textOf(order.note()), textOf(order.orderDate()),
                     order.effectiveDate().toString(), textOf(order.approverUserId()), textOf(order.requesterUserId()),
-                    textOf(order.externalReference()))));
+                    textOf(order.externalReference()), textOf(order.orgUnitId()))));
             pages.pageDone();
             if (page.size() < ROWS_AT_A_TIME) {
                 return;

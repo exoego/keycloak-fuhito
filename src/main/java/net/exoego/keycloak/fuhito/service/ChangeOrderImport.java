@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ImportReport.Outcome;
@@ -28,6 +29,7 @@ final class ChangeOrderImport {
 
     private final ChangeOrderService orders;
     private final UserDirectory users;
+    private final ExternalIdService externalIds;
     private final LocalDate effectiveDate;
     private final SourceSystem defaultSource;
     private final ImportReport report;
@@ -39,6 +41,7 @@ final class ChangeOrderImport {
         this.rowDone = rowDone;
         this.orders = orders;
         this.users = users;
+        this.externalIds = externalIds;
         this.effectiveDate = effectiveDate;
         this.defaultSource = defaultSource;
         this.report = report;
@@ -68,14 +71,14 @@ final class ChangeOrderImport {
         if (stored.isEmpty()) {
             ChangeOrderValues values = new ChangeOrderValues(row.number(), row.kind(), row.title(), row.note(),
                     row.orderDate(), row.effectiveDate() == null ? effectiveDate : row.effectiveDate(), approver,
-                    requester, row.externalReference());
+                    requester, row.externalReference(), orgUnitId(row, source, null));
             report.addWrite(new ChangeOrderWrite(true,
                     match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> orders.createChangeOrder(values), order -> order.id())));
             return Outcome.CREATED;
         }
         ChangeOrder before = stored.get();
-        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId());
+        ImportMatch.checkSource(before.id(), null, row.source(), row.externalId(), row.orgUnitExternalId());
         // A row that leaves out both keys of a user keeps the stored user. An effective date that the row clears is
         // the one of the import, as for a new order.
         boolean keepsApprover = !row.givesKey("approverUserId", row.approverUserId())
@@ -89,7 +92,8 @@ final class ChangeOrderImport {
                 row.givenOr("orderDate", row.orderDate(), before.orderDate()), date == null ? effectiveDate : date,
                 keepsApprover ? before.approverUserId() : approver,
                 keepsRequester ? before.requesterUserId() : requester,
-                row.givenOr("externalReference", row.externalReference(), before.externalReference()));
+                row.givenOr("externalReference", row.externalReference(), before.externalReference()),
+                orgUnitId(row, source, before.orgUnitId()));
         boolean same = Objects.equals(before.number(), values.number())
                 && Objects.equals(before.kind(), values.kind())
                 && before.title().equals(Checks.requiredName("title", values.title()))
@@ -98,12 +102,29 @@ final class ChangeOrderImport {
                 && before.effectiveDate().equals(values.effectiveDate())
                 && Objects.equals(before.approverUserId(), values.approverUserId())
                 && Objects.equals(before.requesterUserId(), values.requesterUserId())
-                && Objects.equals(before.externalReference(), values.externalReference());
+                && Objects.equals(before.externalReference(), values.externalReference())
+                && Objects.equals(before.orgUnitId(), values.orgUnitId());
         if (same) {
             return Outcome.UNCHANGED;
         }
         report.addWrite(new ChangeOrderWrite(false, orders.updateChangeOrder(before.id(), values)));
         return Outcome.CHANGED;
+    }
+
+    // A row that leaves out both keys keeps the stored unit.
+    private OrgUnitId orgUnitId(ImportChangeOrderRow row, SourceSystem source, OrgUnitId stored) {
+        if (row.orgUnitExternalId() == null) {
+            return row.orgUnitId() != null || row.isNull("orgUnitId") || row.isNull("orgUnitExternalId")
+                    ? row.orgUnitId() : stored;
+        }
+        if (row.orgUnitId() != null) {
+            throw FuhitoException.invalidValue("import.org_unit_twice",
+                    Map.of("orgUnitExternalId", row.orgUnitExternalId(), "orgUnitId", row.orgUnitId()));
+        }
+        return externalIds.resourceForWrite(IdKind.ORG_UNIT, source,
+                ExternalId.ofOptionalField("orgUnitExternalId", row.orgUnitExternalId()))
+                .orElseThrow(() -> FuhitoException.invalidValue("import.org_unit_unknown",
+                        Map.of("orgUnitExternalId", row.orgUnitExternalId())));
     }
 
     private UserId userId(String userId, String username, String field) {
