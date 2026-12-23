@@ -7,8 +7,12 @@ import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.userstore.UsersWithNoRow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.keycloak.admin.client.CreatedResponseUtil;
+import org.keycloak.representations.idm.ComponentRepresentation;
 
 import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -150,6 +154,29 @@ class PeopleIT {
         assertEquals("Hanako Tanaka", listed.get(0).get("name").asText());
         List<String> usernames = okBody(api.sendGet("/export/people?max=1000")).findValuesAsText("username");
         assertTrue(usernames.contains("imported"), usernames.toString());
+    }
+
+    @Test
+    void aUserWithNoRowIsReadThroughKeycloak() throws Exception {
+        TestRealm stores = TestRealm.newRealm("user-store");
+        var ofRealm = KeycloakEnvironment.KEYCLOAK.getKeycloakAdminClient().realm(stores.name);
+        var store = new ComponentRepresentation();
+        store.setName("store");
+        store.setProviderId(UsersWithNoRow.PROVIDER_ID);
+        store.setProviderType("org.keycloak.storage.UserStorageProvider");
+        store.setParentId(ofRealm.toRepresentation().getId());
+        String user;
+        try (Response created = ofRealm.components().add(store)) {
+            user = "f:" + CreatedResponseUtil.getCreatedId(created) + ":" + UsersWithNoRow.ONLY_USER;
+        }
+        String person = createdBody(stores.api.postJson("/people", "{\"userId\": \"" + user + "\"}"))
+                .get("id").asText();
+
+        assertEquals("Jiro Sato", okBody(stores.api.sendGet("/people/" + person)).get("name").asText());
+        assertEquals(List.of("Jiro Sato"), okBody(stores.api.sendGet("/people")).findValuesAsText("name"));
+        assertEquals(List.of(UsersWithNoRow.ONLY_USER),
+                okBody(stores.api.sendGet("/export/people")).findValuesAsText("username"));
+        stores.removeRealm();
     }
 
     @Test
