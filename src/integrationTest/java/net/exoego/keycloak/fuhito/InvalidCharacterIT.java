@@ -108,8 +108,8 @@ class InvalidCharacterIT {
                     """.formatted(bad.quotedJson()));
 
             assertEquals(400, response.statusCode(), response.body());
-            assertEquals(List.of("changeOrders 0 note", "orgUnits 0 names.ja.name", "orgUnits 1 code",
-                    "orgUnits 2 externalId", "orgUnits 3 attributes.note", "periodsOfService 0 staffNumber"),
+            assertEquals(List.of("orgUnits 0 names.ja.name", "orgUnits 1 code", "orgUnits 2 externalId",
+                    "orgUnits 3 attributes.note", "changeOrders 0 note", "periodsOfService 0 staffNumber"),
                     rowErrors(response, bad.codePoint()));
         }
         assertEquals(before, RealmExportIT.exportRealm(api));

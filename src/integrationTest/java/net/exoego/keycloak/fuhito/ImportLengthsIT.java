@@ -41,11 +41,11 @@ class ImportLengthsIT {
 
         HttpResponse<String> response = realm.api.postJson("/imports", document.formatted(TOO_LONG, TOO_LONG));
 
-        assertEquals(List.of("invalid.too_long", "external_id.bad_value"), rowErrors(response));
+        assertEquals(List.of("external_id.bad_value", "invalid.too_long"), rowErrors(response));
         JsonNode errors = Api.jsonBody(response).get("errors");
-        assertEquals(List.of("changeOrders", "orgUnits"), errors.findValuesAsText("list"));
-        assertEquals("externalReference", errors.get(0).get("params").get("field").asText());
-        assertEquals("255", errors.get(0).get("params").get("max").asText());
+        assertEquals(List.of("orgUnits", "changeOrders"), errors.findValuesAsText("list"));
+        assertEquals("externalReference", errors.get(1).get("params").get("field").asText());
+        assertEquals("255", errors.get(1).get("params").get("max").asText());
         assertEquals("0", countRows(realm, "fuhito_change_order"));
 
         okBody(realm.api.postJson("/imports", document.formatted(FITS, FITS)));

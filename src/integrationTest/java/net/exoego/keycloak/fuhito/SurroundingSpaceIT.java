@@ -115,10 +115,10 @@ class SurroundingSpaceIT {
                 """;
 
         // A bad key fails before the import reads stored data, so its row comes first in its list.
-        assertEquals(List.of("changeOrders[0] invalid.surrounding_space externalReference",
-                "orgUnits[1] invalid.surrounding_space externalId",
+        assertEquals(List.of("orgUnits[1] invalid.surrounding_space externalId",
                 "orgUnits[0] invalid.surrounding_space names.ja.name",
                 "orgUnits[2] invalid.surrounding_space timeZone",
+                "changeOrders[0] invalid.surrounding_space externalReference",
                 "people[0] invalid.surrounding_space attributes.tags"),
                 rowFailures(api.postJson("/imports", document)));
         assertEquals("0", countRows(realm, "fuhito_org_unit"));
