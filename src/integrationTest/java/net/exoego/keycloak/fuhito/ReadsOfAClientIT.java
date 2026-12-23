@@ -224,6 +224,13 @@ class ReadsOfAClientIT {
     }
 
     @Test
+    void aReadByUserKnowsAUserInTheRangeAndAUserWithNoPerson() throws Exception {
+        assertEquals(1, readJson("/users/" + tanaka.user + "/qualifications").size());
+        assertEquals(0, readJson("/users/" + realm.createUser("no-person") + "/qualifications").size());
+        assertNotFound("/users/nobody/qualifications");
+    }
+
+    @Test
     void aPersonWithNoAssignmentFromTodayOnIsVisible() throws Exception {
         String added = createdId(admin.postJson("/people",
                 jsonOf("{'primaryLanguage': 'ja', 'names': {'ja': {'name': '新人'}}}")));
@@ -377,6 +384,14 @@ class ReadsOfAClientIT {
             }
         }
         assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void aClientWhoseOrgUnitsDoNotExistReadsNothing() throws Exception {
+        changeSetting("fuhito.allowedOrgUnits.unknown-app", UUID.randomUUID().toString());
+        HttpResponse<String> response = createClient("unknown-app").sendGet("/people");
+        assertEquals(403, response.statusCode(), response.body());
+        assertEquals("org_unit.not_allowed", Api.jsonBody(response).get("error").asText());
     }
 
     // The IDs of the clinic and of its people are in no read but the ones that give every ID.
