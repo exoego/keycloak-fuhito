@@ -8,12 +8,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
 
 /**
  * A role of a period of service over an org unit, for a period.
  */
 @Entity
 @Table(name = "FUHITO_UNIT_ROLE")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.UNIT_ROLE, deduceAliasInjectionPoints = false)
 public class UnitRoleEntity implements VersionedRow {
 
     @Id

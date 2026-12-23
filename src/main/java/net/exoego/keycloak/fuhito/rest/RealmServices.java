@@ -173,8 +173,9 @@ final class RealmServices {
 
             @Override
             public boolean isKnown(UserId userId) {
-                return users.userExists(userId)
-                        || new JpaPersonStore(entityManager, realmId).findByUser(userId).isPresent();
+                var people = new JpaPersonStore(entityManager, realmId);
+                return !people.hidesPersonOf(userId)
+                        && (users.userExists(userId) || people.findByUser(userId).isPresent());
             }
         };
     }

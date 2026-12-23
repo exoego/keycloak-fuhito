@@ -14,7 +14,6 @@ import java.util.function.Supplier;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
-import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -93,21 +92,21 @@ public final class OrgUnitRange implements OrgUnitAccess {
     @Override
     public void requireUnit(OrgUnitId orgUnitId, ValidPeriod period) {
         if (!allowedUnits().everywhere() && !holdsUnit(orgUnitId, fromToday(period))) {
-            throw notAllowed(orgUnitId.value());
+            throw allowedUnits().notAllowed(orgUnitId.value());
         }
     }
 
     @Override
     public void requireAnyUnit() {
         if (!allowedUnits().everywhere() && allowedUnits().orgUnitIds().isEmpty()) {
-            throw notAllowed("*");
+            throw allowedUnits().notAllowed("*");
         }
     }
 
     @Override
     public void requireWholeRealm() {
         if (!allowedUnits().everywhere()) {
-            throw notAllowed("*");
+            throw allowedUnits().notAllowed("*");
         }
     }
 
@@ -132,12 +131,12 @@ public final class OrgUnitRange implements OrgUnitAccess {
                     .ifPresent(role -> requireUnit(role.orgUnitId(), role.period()));
             case ChangeOrderId id -> stores.changeOrders().findById(id).ifPresent(order -> {
                 if (order.orgUnitId() == null) {
-                    throw notAllowed("*");
+                    throw allowedUnits().notAllowed("*");
                 }
                 requireResource(order.orgUnitId());
             });
             // The setup of the realm is of no org unit.
-            default -> throw notAllowed("*");
+            default -> throw allowedUnits().notAllowed("*");
         }
     }
 
@@ -209,10 +208,5 @@ public final class OrgUnitRange implements OrgUnitAccess {
             allowed = new AllowedOrgUnits(named.client(), named.setting(), named.everywhere(), existing);
         }
         return allowed;
-    }
-
-    private FuhitoException notAllowed(String orgUnitId) {
-        return FuhitoException.forbiddenTarget("org_unit.not_allowed", Map.of("orgUnitId", orgUnitId,
-                "client", allowedUnits().client(), "setting", allowedUnits().setting()));
     }
 }

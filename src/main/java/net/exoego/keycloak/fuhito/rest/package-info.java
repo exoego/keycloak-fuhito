@@ -169,11 +169,18 @@
                         names the system in `source`, the client in `client`, and the realm attribute in `setting`. A
                         write that gives only what is stored uses no system, and neither does a restore.
 
-                        A write also needs the realm to name its org unit for the client of the caller. The realm
+                        A request also needs the realm to name org units for the client of the caller. The realm
                         attribute `fuhito.allowedOrgUnits.{clientId}`, or `fuhito.masterAllowedOrgUnits.{clientId}`
                         for a client of the master realm, has IDs of org units with a space between them, or `*` for
                         the whole realm. The org units below them in the default hierarchy count too. A client with no
-                        such attribute writes nothing. A write about a person needs every org unit where the person
+                        such attribute gets 403 for every read and every write.
+
+                        A read gives only what belongs to these org units, and the org units above them. A person is
+                        visible with an assignment there that holds today or later, or with no assignment that holds
+                        today or later. A read of one thing outside gets the same 404 as one that does not exist, and
+                        no response tells that something is left out. An export needs the whole realm.
+
+                        A write about a person needs every org unit where the person
                         has an assignment that holds today or later. A write outside these org units gets 403 with
                         `org_unit.not_allowed`, which names the org unit in `orgUnitId`, the client in `client`, and
                         the realm attribute in `setting`. In an import, it is an error of the row.
@@ -291,7 +298,8 @@
                                     A write for a system that the realm does not list for the client of the caller
                                     gets it with `source.not_allowed`.
                                     A write for an org unit that the realm does not name for the client gets it with
-                                    `org_unit.not_allowed`.
+                                    `org_unit.not_allowed`. So does every request of a client for which the realm
+                                    names no org unit.
                                     """),
                     @APIResponse(name = "NotFound", description = "The target does not exist in the realm.",
                             content = @Content(mediaType = "application/json",
@@ -303,7 +311,7 @@
                                     A realm with no usable time zone also gets this status on every request.
                                     A write that uses a system gets it with `source.setting_invalid` when the realm
                                     attribute with the systems of the client is no list of names of systems.
-                                    A write gets it with `org_unit.setting_invalid` when the realm attribute with the
+                                    A request gets it with `org_unit.setting_invalid` when the realm attribute with the
                                     org units of the client has a part that is no ID.
                                     A request that conflicted with another write at the same time gets
                                     `write.aborted`, with no values. PostgreSQL stopped it for a deadlock, for a

@@ -56,7 +56,7 @@ class SourcesOfAClientIT {
                 "fuhito.sources." + SHARED, "hr",
                 "fuhito.masterSources." + SHARED, "sheet",
                 "fuhito.masterAllowedOrgUnits." + SHARED, "*"));
-        for (String client : List.of("hr-system", "payroll-system", "no-setting", "bad-setting", "late-setting",
+        for (String client : List.of("hr-system", "payroll-system", "no-setting", "bad-setting", "late-setting", "with-scope",
                 SHARED)) {
             settings.put("fuhito.allowedOrgUnits." + client, "*");
         }

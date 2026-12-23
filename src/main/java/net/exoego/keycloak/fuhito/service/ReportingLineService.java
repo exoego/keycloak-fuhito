@@ -240,9 +240,10 @@ public class ReportingLineService {
             lines.forEach(line -> result.add(new Reporting(line.managerPersonId(), line.managerUserId(),
                     line.kind(), false, line.id(), row.assignmentId(), row.orgUnitId())));
             if (lines.stream().noneMatch(line -> line.kind() == LineKind.SOLID)) {
-                snapshot.headsAbove(row.orgUnitId(), personId).forEach(head -> result.add(new Reporting(
-                        snapshot.personOf(head), snapshot.userOf(head), LineKind.SOLID, true, null,
-                        row.assignmentId(), row.orgUnitId())));
+                result.addAll(store.readHiddenToo(() -> snapshot.headsAbove(row.orgUnitId(), personId).stream()
+                        .map(head -> new Reporting(snapshot.personOf(head), snapshot.userOf(head), LineKind.SOLID,
+                                true, null, row.assignmentId(), row.orgUnitId()))
+                        .toList()));
             }
         }
         return result;

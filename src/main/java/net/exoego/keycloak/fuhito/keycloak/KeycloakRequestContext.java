@@ -85,11 +85,14 @@ final class KeycloakRequestContext implements RequestContext {
     private final AdminEventBuilder adminEvent;
     private final EntityManager entityManager;
     private final FuhitoException timeSettingsError;
+    private final Runnable limitReads;
     private boolean writing;
     private boolean realmLocked;
 
     KeycloakRequestContext(KeycloakSession session, RealmModel realm, AdminPermissionEvaluator auth,
-            AdminEventBuilder adminEvent, EntityManager entityManager, FuhitoException timeSettingsError) {
+            AdminEventBuilder adminEvent, EntityManager entityManager, FuhitoException timeSettingsError,
+            Runnable limitReads) {
+        this.limitReads = limitReads;
         this.timeSettingsError = timeSettingsError;
         this.session = session;
         this.realm = realm;
@@ -102,6 +105,7 @@ final class KeycloakRequestContext implements RequestContext {
     public void requireRead() {
         requireRole(READ_PEOPLE);
         requireTimeSettings();
+        limitReads();
     }
 
     @Override
@@ -109,6 +113,20 @@ final class KeycloakRequestContext implements RequestContext {
         requireRole(FuhitoRoles.VIEW_STRUCTURE, FuhitoRoles.VIEW_PEOPLE, FuhitoRoles.MANAGE, FuhitoRoles.RESTORE,
                 FuhitoRoles.ERASE);
         requireTimeSettings();
+        limitReads();
+    }
+
+    private void limitReads() {
+        try {
+            runStoppable(() -> {
+                limitReads.run();
+                return null;
+            });
+        } catch (FuhitoException e) {
+            boolean forbidden = e.failureReason() == FuhitoException.Reason.FORBIDDEN;
+            throw failureWith(errorResponse(forbidden ? Response.Status.FORBIDDEN : Response.Status.CONFLICT,
+                    e.errorCode(), e.messageParams()));
+        }
     }
 
     // Keycloak picks the client of the roles by the realm of the caller, the same as for its own admin roles.

@@ -87,7 +87,7 @@ public class JpaRealmKindStore implements RealmKindStore {
 
     @Override
     public void deleteById(RefKindId id) {
-        RealmKindEntity entity = em.find(RealmKindEntity.class, id.value());
+        RealmKindEntity entity = Rows.findByKey(em, RealmKindEntity.class, id.value());
         if (entity != null && entity.realmId.equals(realmId.value())) {
             RefKindNames.deleteNames(em, realmId, id.value());
             ExternalIds.deleteOf(em, realmId, "REF_KIND", id.value());

@@ -108,7 +108,7 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
 
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<ChangeOrderEntity> findEntity(String id) {
-        ChangeOrderEntity entity = em.find(ChangeOrderEntity.class, id);
+        ChangeOrderEntity entity = Rows.findByKey(em, ChangeOrderEntity.class, id);
         return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 

@@ -12,6 +12,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 
+import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.Formula;
 
 /**
@@ -20,6 +21,7 @@ import org.hibernate.annotations.Formula;
  */
 @Entity
 @Table(name = "FUHITO_PERIOD_OF_SERVICE")
+@Filter(name = ReadLimit.PEOPLE, condition = ReadLimit.PERIOD_OF_SERVICE, deduceAliasInjectionPoints = false)
 public class PeriodOfServiceEntity implements VersionedRow {
 
     @Id

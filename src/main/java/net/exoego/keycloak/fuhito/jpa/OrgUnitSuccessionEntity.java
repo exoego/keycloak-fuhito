@@ -6,12 +6,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Filter;
 
 /**
  * One org unit follows another that ended.
  */
 @Entity
 @Table(name = "FUHITO_ORG_UNIT_SUCCESSION")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.ORG_UNIT_SUCCESSION, deduceAliasInjectionPoints = false)
 public class OrgUnitSuccessionEntity {
 
     @Id

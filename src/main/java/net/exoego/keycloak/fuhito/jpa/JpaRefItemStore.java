@@ -314,7 +314,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     // The realm filter keeps one realm from reaching the rows of another by ID.
     private Optional<RefItemEntity> findEntity(String id) {
-        RefItemEntity entity = em.find(RefItemEntity.class, id);
+        RefItemEntity entity = Rows.findByKey(em, RefItemEntity.class, id);
         return entity != null && entity.realmId.equals(realmId.value()) ? Optional.of(entity) : Optional.empty();
     }
 

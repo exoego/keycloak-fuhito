@@ -9,6 +9,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.service.Cursor;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.RealmExportPages;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -31,16 +32,19 @@ public class ExportResource {
 
     private final RequestContext context;
     private final RealmExportPages pages;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the resource for one request.
      *
      * @param context the request and its caller
      * @param pages the reads of the export of the realm
+     * @param access tells whether the client of the caller has the whole realm
      */
-    public ExportResource(RequestContext context, RealmExportPages pages) {
+    public ExportResource(RequestContext context, RealmExportPages pages, OrgUnitAccess access) {
         this.context = context;
         this.pages = pages;
+        this.access = access;
     }
 
     @GET
@@ -76,6 +80,7 @@ public class ExportResource {
             @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
+            access.requireWholeRealm();
             int size = Page.ofRequest(null, max).max();
             String afterId = after == null ? null : Cursor.decodeValues(CURSOR, after).getFirst();
             RealmExportPages.ExportPage page = pages.readPage(list, afterId, size);

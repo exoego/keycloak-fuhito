@@ -8,12 +8,14 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Filter;
 
 /**
  * The details of an org unit for a period.
  */
 @Entity
 @Table(name = "FUHITO_ORG_UNIT_VERSION")
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.OF_ORG_UNIT, deduceAliasInjectionPoints = false)
 public class OrgUnitVersionEntity {
 
     @Id

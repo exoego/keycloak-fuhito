@@ -80,7 +80,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     @Override
     public Optional<OrgUnit> findUnit(OrgUnitId id) {
-        OrgUnitEntity entity = em.find(OrgUnitEntity.class, id.value());
+        OrgUnitEntity entity = Rows.findByKey(em, OrgUnitEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.realmId.equals(realmId.value())
                 ? Optional.of(toDomain(entity)) : Optional.empty();

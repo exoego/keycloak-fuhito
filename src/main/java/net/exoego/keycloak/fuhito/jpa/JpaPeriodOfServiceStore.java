@@ -51,7 +51,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     @Override
     public Optional<PeriodOfService> findById(PeriodOfServiceId id) {
-        PeriodOfServiceEntity entity = em.find(PeriodOfServiceEntity.class, id.value());
+        PeriodOfServiceEntity entity = Rows.findByKey(em, PeriodOfServiceEntity.class, id.value());
         // The realm filter keeps one realm from reaching the rows of another by ID.
         return entity != null && entity.realmId.equals(realmId.value())
                 ? Optional.of(toDomain(entity)) : Optional.empty();

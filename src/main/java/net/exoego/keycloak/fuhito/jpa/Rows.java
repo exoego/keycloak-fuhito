@@ -104,6 +104,26 @@ final class Rows {
         return query.setParameter("first", page.first()).setParameter("max", page.max());
     }
 
+    /**
+     * Finds a row by its key. Hibernate does not filter a plain lookup by the key, so a limited read asks with a query.
+     *
+     * @param em the entity manager
+     * @param type the entity
+     * @param id the key
+     * @param <T> the type of the entity
+     * @return the row, or null when there is none or {@link ReadLimit} hides it
+     */
+    static <T> T findByKey(EntityManager em, Class<T> type, String id) {
+        if (!ReadLimit.isLimited(em)) {
+            return em.find(type, id);
+        }
+        return em.createQuery("select x from %s x where x.id = :id".formatted(type.getSimpleName()), type)
+                .setParameter("id", id)
+                .getResultList().stream()
+                .findFirst()
+                .orElse(null);
+    }
+
     // The services find a row through its realm before they change it, so a miss here is a bug.
     // A write to a row of another realm must still never happen.
     static <T> T requireInRealm(EntityManager em, Class<T> type, String id, RealmId realmId,

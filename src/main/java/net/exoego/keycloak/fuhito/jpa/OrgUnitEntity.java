@@ -6,12 +6,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.FilterDef;
 
 /**
  * The identity of an org unit.
  */
 @Entity
 @Table(name = "FUHITO_ORG_UNIT")
+@FilterDef(name = ReadLimit.RECORDS)
+@Filter(name = ReadLimit.RECORDS, condition = ReadLimit.ORG_UNIT, deduceAliasInjectionPoints = false)
 public class OrgUnitEntity implements VersionedRow {
 
     @Id
