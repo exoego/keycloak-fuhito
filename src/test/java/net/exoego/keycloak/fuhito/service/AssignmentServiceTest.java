@@ -1055,7 +1055,7 @@ class AssignmentServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        AssignmentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())));
+        AssignmentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
 
         checking.addAssignment(new AssignmentValues(periodOfService, ward, LocalDate.parse("2026-04-01"), null, null,
                 null, null, null,

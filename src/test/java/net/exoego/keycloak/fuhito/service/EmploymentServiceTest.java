@@ -1306,7 +1306,7 @@ class EmploymentServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        EmploymentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())));
+        EmploymentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
 
         checking.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null, null, null,
                 null, null, null,
@@ -1336,7 +1336,7 @@ class EmploymentServiceTest {
                 assignmentId("ward"), sourceSystem("hr"), externalId("A-1"), 1));
 
         TransferService.Transfer transfer = service
-                .withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())))
+                .withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY))
                 .transferService()
                 .transferPeriodOfService(old,
                         new TransferRequest(COMPANY_X, LocalDate.parse("2027-04-01"), null,

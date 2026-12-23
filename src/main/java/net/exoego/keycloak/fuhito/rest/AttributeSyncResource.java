@@ -12,6 +12,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.SyncReport;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
 import net.exoego.keycloak.fuhito.store.JobRunStore.Job;
@@ -31,6 +32,7 @@ public class AttributeSyncResource {
     private final RequestContext context;
     private final Function<Boolean, AttributeSyncService> services;
     private final JobRunStore runs;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the resource for one request.
@@ -38,9 +40,11 @@ public class AttributeSyncResource {
      * @param context the request and its caller
      * @param services makes the sync of the realm of the request. It takes true for a dry run.
      * @param runs the last runs of the realm
+     * @param access tells whether the caller may write for an org unit
      */
     public AttributeSyncResource(RequestContext context, Function<Boolean, AttributeSyncService> services,
-            JobRunStore runs) {
+            JobRunStore runs, OrgUnitAccess access) {
+        this.access = access;
         this.context = context;
         this.services = services;
         this.runs = runs;
@@ -66,6 +70,7 @@ public class AttributeSyncResource {
             @QueryParam("dryRun") boolean dryRun) {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
+            access.requireWholeRealm();
             SyncReport report = services.apply(dryRun).runSync();
             return SyncReportRepresentation.ofReport(report, dryRun);
         });

@@ -48,6 +48,7 @@ public class RealmKindService {
     private final RealmKindStore store;
     private final RefItemStore items;
     private final AttributeDefinitionStore definitions;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
@@ -55,11 +56,14 @@ public class RealmKindService {
      * @param store the storage of the kinds of the realm
      * @param items the storage of reference items of the realm
      * @param definitions the storage of the definitions of free attributes of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public RealmKindService(RealmKindStore store, RefItemStore items, AttributeDefinitionStore definitions) {
+    public RealmKindService(RealmKindStore store, RefItemStore items, AttributeDefinitionStore definitions,
+            OrgUnitAccess access) {
         this.store = store;
         this.items = items;
         this.definitions = definitions;
+        this.access = access;
     }
 
     /**
@@ -90,6 +94,7 @@ public class RealmKindService {
             throw FuhitoException.invalidValue("invalid.code", Map.of("field", "code"));
         }
         requireNotFixed(code);
+        access.requireWholeRealm();
         if (store.findByCode(code).isPresent()) {
             throw FuhitoException.dataConflict("ref_kind.code_taken", Map.of("code", code));
         }
@@ -157,6 +162,7 @@ public class RealmKindService {
     public View renameKind(RefKindCode code, Locale primaryLanguage, Map<Locale, RefKindName> names) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
+        access.requireWholeRealm();
         store.updateExisting(
                 new RealmKind(kind.id(), code, RefKindName.checkedNames(primaryLanguage, names), kind.version()));
         return getKind(code);
@@ -171,6 +177,7 @@ public class RealmKindService {
     public void deleteKind(RefKindCode code) {
         RealmKind kind = store.findByCode(code)
                 .orElseThrow(() -> FuhitoException.notFound("ref_kind.not_found", Map.of("code", code)));
+        access.requireWholeRealm();
         if (!items.listByKind(code, true).isEmpty()) {
             throw FuhitoException.dataConflict("ref_kind.in_use", Map.of("code", code));
         }

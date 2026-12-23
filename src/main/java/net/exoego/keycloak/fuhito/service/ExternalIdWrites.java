@@ -142,6 +142,9 @@ final class ExternalIdWrites<T extends ResourceId<T>> {
                 .orElseGet(() -> ExtensionId.randomId(ExternalIdRowId::new)), resourceId, pair.source(),
                 pair.externalId(),
                 current.map(ExternalIdRow::version).orElse(1L));
+        if (!current.equals(Optional.of(row))) {
+            guards.units().requireResource(resourceId);
+        }
         if (current.isEmpty()) {
             store.insertNew(row);
             return new Stored(row, true);

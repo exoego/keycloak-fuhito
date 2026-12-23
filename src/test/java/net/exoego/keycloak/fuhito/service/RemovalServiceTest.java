@@ -30,7 +30,7 @@ class RemovalServiceTest {
         public void removeResource(RemovableResource kind, String id) {
             removed.add(kind + " " + id);
         }
-    });
+    }, OrgUnitAccess.ANY);
 
     @Test
     void removesWhatNothingRefersTo() {

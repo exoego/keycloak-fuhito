@@ -33,6 +33,7 @@ public class ChangeOrderService {
     private final ChangeLogStore changeLog;
     private final UserDirectory users;
     private final OrgUnitStore orgUnits;
+    private final OrgUnitAccess access;
     private final Clock clock;
 
     /**
@@ -43,13 +44,16 @@ public class ChangeOrderService {
      * @param users the users of the realm
      * @param orgUnits the storage of org units of the realm
      * @param clock the clock for the time of creation
+     * @param access tells whether the caller may write for an org unit
      */
     public ChangeOrderService(ChangeOrderStore store, ChangeLogStore changeLog, UserDirectory users,
-            OrgUnitStore orgUnits, Clock clock) {
+            OrgUnitStore orgUnits, Clock clock,
+            OrgUnitAccess access) {
         this.store = store;
         this.changeLog = changeLog;
         this.users = users;
         this.orgUnits = orgUnits;
+        this.access = access;
         this.clock = clock;
     }
 
@@ -130,6 +134,7 @@ public class ChangeOrderService {
             throw FuhitoException.dataConflict("change_order.already_announced",
                     Map.of("id", id, "announcedAt", before.announcedAt().toString()));
         }
+        access.requireResource(id);
         store.updateExisting(new ChangeOrder(id, before.number(), before.kind(), before.title(), before.note(),
                 before.orderDate(), before.effectiveDate(), before.approverUserId(), before.requesterUserId(),
                 before.externalReference(), before.orgUnitId(), before.createdAt(),
@@ -198,6 +203,7 @@ public class ChangeOrderService {
         if (changeLog.existsForChangeOrder(id)) {
             throw FuhitoException.dataConflict("change_order.in_use", Map.of("id", id));
         }
+        access.requireResource(id);
         store.deleteById(id);
     }
 
@@ -220,6 +226,14 @@ public class ChangeOrderService {
                 before == null ? null : before.announcedByUserId(), before == null ? 1 : before.version());
         if (number != null && store.findByNumber(number).filter(other -> !other.id().equals(id)).isPresent()) {
             throw FuhitoException.dataConflict("change_order.number_taken", Map.of("number", number));
+        }
+        if (before != null) {
+            access.requireResource(id);
+        }
+        if (order.orgUnitId() == null) {
+            access.requireWholeRealm();
+        } else {
+            access.requireResource(order.orgUnitId());
         }
         return order;
     }

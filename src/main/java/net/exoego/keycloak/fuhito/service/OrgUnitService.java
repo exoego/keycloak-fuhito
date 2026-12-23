@@ -50,7 +50,7 @@ import static net.exoego.keycloak.fuhito.service.OrgUnitRules.requireNoCycle;
 public class OrgUnitService {
 
     private final AttributeRules attributeRules;
-    private final SourceAccess sources;
+    private final Guards guards;
     private final OrgUnitStore store;
     private final ExternalIdStore externalIdStore;
     private final ExternalIdWrites<OrgUnitId> externalIds;
@@ -121,19 +121,18 @@ public class OrgUnitService {
     public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, Today today, AttributeRules attributeRules, PlaceStore places) {
         this(store, externalIds, assignments, refItems, today, attributeRules, OrgUnitRules.Items.ofStore(refItems),
-                new DerivedPlaces(store, places, today, Set.of()), SourceAccess.ANY);
+                new DerivedPlaces(store, places, today, Set.of()), Guards.NONE);
     }
 
     private OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
             RefItemStore refItems, Today today, AttributeRules attributeRules, OrgUnitRules.Items items,
-            DerivedPlaces places, SourceAccess sources) {
+            DerivedPlaces places, Guards guards) {
         this.places = places;
         this.attributeRules = attributeRules;
         this.store = store;
         this.externalIdStore = externalIds;
-        this.sources = sources;
-        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ORG_UNIT,
-                Guards.NONE.withCaller(sources));
+        this.guards = guards;
+        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ORG_UNIT, guards);
         this.assignments = assignments;
         this.refItems = refItems;
         this.items = items;
@@ -143,14 +142,14 @@ public class OrgUnitService {
     }
 
     /**
-     * Returns the same operations for a caller that may write only for some systems.
+     * Returns the same operations with the checks that do not depend on the kind of resource.
      *
-     * @param caller tells whether the caller may write for a system
+     * @param checks the checks
      * @return the operations
      */
-    public OrgUnitService withSourceAccess(SourceAccess caller) {
+    public OrgUnitService withGuards(Guards checks) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items, places,
-                caller);
+                checks);
     }
 
     /**
@@ -170,7 +169,7 @@ public class OrgUnitService {
      */
     OrgUnitService rememberingReads() {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today,
-                attributeRules.rememberingReads(), items.rememberingReads(), places, sources);
+                attributeRules.rememberingReads(), items.rememberingReads(), places, guards);
     }
 
     /**
@@ -182,7 +181,7 @@ public class OrgUnitService {
      */
     OrgUnitService alsoWriting(Collection<OrgUnitId> unitIds) {
         return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items,
-                places.alsoWriting(unitIds), sources);
+                places.alsoWriting(unitIds), guards);
     }
 
     /**
@@ -218,12 +217,11 @@ public class OrgUnitService {
      * @return the new units
      */
     NewOrgUnits newOrgUnits(ExternalIdWrites.Lookup<OrgUnitId> ids) {
-        return newOrgUnits(new ExternalIdWrites<>(externalIdStore, IdKind.ORG_UNIT, ids,
-                Guards.NONE.withCaller(sources)));
+        return newOrgUnits(new ExternalIdWrites<>(externalIdStore, IdKind.ORG_UNIT, ids, guards));
     }
 
     private NewOrgUnits newOrgUnits(ExternalIdWrites<OrgUnitId> ids) {
-        return new NewOrgUnits(rules, ids, store, externalIdStore, refItems, items);
+        return new NewOrgUnits(rules, ids, store, externalIdStore, refItems, items, guards.units());
     }
 
     /**
@@ -299,6 +297,7 @@ public class OrgUnitService {
             requireDefaultLink(link.childId(), rules.naturesOf(link.childId()), id, nature, link.period());
         }
 
+        guards.units().requireUnit(id, changed);
         boolean corrects = current.period().from().equals(from);
         // Build the new version first, so that a bad value fails before anything is written.
         OrgUnitVersion next = rules.buildVersion(corrects ? current.id() : ExtensionId.randomId(OrgUnitVersionId::new),
@@ -367,6 +366,15 @@ public class OrgUnitService {
                 requireDefaultLink(id, rules.naturesOf(id), parentId, rules.naturesOf(parentId), period);
             }
         }
+        guards.units().requireUnit(id, period);
+        if (current != null) {
+            guards.units().requireUnit(current.parentId(), period);
+        }
+        if (parentId != null) {
+            guards.units().requireUnit(parentId, period);
+        } else if (inDefault) {
+            guards.units().requireWholeRealm();
+        }
         DerivedPlaces.Watch watch = inDefault ? places.watchMove(id, period) : null;
         if (current != null && current.period().from().equals(from)) {
             if (parentId == null) {
@@ -411,6 +419,7 @@ public class OrgUnitService {
         if (to.equals(current)) {
             return reads.getOrgUnit(id, to.minusDays(1));
         }
+        guards.units().requireUnit(id, last.period());
         rules.requireLaterThanPredecessors(id, new ValidPeriod(versions.getFirst().period().from(), to));
         if (current != null) {
             rules.requireNoSuccessors(id);
@@ -473,6 +482,7 @@ public class OrgUnitService {
         rules.requireUnit(id);
         OrgUnitVersion last = store.versionsOf(id).getLast();
         if (last.period().to() != null) {
+            guards.units().requireUnit(id, last.period());
             rules.requireNoSuccessors(id);
             lengthenParentLinks(id, last, null);
         }
@@ -497,6 +507,8 @@ public class OrgUnitService {
         store.updateVersion(last.withPeriod(last.period().endingAt(to)));
         ending.forEach(l -> store.updateLink(new OrgUnitLink(l.id(), l.hierarchyId(), l.childId(), l.parentId(),
                 l.period().endingAt(to))));
+        // The parents of the added dates are stored only now.
+        guards.units().requireUnit(id, added);
     }
 
     /**
@@ -549,6 +561,7 @@ public class OrgUnitService {
      */
     public OrgUnit setTime(OrgUnitId id, ZoneId timeZone, String dayStart) {
         OrgUnit unit = rules.requireUnit(id);
+        guards.units().requireResource(id);
         Checks.unpaddedText("dayStart", Checks.optionalText("dayStart", dayStart));
         try {
             // Any rule will do for the check. Only the new day start is parsed.

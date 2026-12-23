@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaPeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.jpa.JpaPersonStore;
 import net.exoego.keycloak.fuhito.jpa.JpaRefItemStore;
 import net.exoego.keycloak.fuhito.jpa.JpaUnitRoleStore;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.UnitDays;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
@@ -86,7 +87,7 @@ public class UnitRolesProtocolMapper extends EntryListMapper {
         UnitRoleService unitRoles = new UnitRoleService(new JpaUnitRoleStore(em, realmId),
                 new UnitRoleService.Sources(new JpaPeriodOfServiceStore(em, realmId), orgUnits,
                         new JpaRefItemStore(em, realmId)),
-                new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()));
+                new UnitDays(orgUnits, RealmTime.ruleOrUtc(userSession.getRealm()), Clock.systemUTC()), OrgUnitAccess.ANY);
         return new JpaPersonStore(em, realmId).findByUser(new UserId(userSession.getUser().getId())).stream()
                 .flatMap(person -> unitRoles.allOfPerson(person.id()).stream())
                 .map(holder -> claimEntry(holder, language))

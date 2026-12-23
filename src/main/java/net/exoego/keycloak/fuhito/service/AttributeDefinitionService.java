@@ -42,6 +42,7 @@ public class AttributeDefinitionService implements AttributeRules {
     private final AttributeValueStore values;
     private final RefItemStore refItems;
     private final Predicate<RefKindCode> knownKinds;
+    private final OrgUnitAccess access;
 
     /**
      * A write of a definition, with the resources whose rows it filled or cleared.
@@ -61,7 +62,7 @@ public class AttributeDefinitionService implements AttributeRules {
      */
     public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
             RefItemStore refItems) {
-        this(store, values, refItems, code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf));
+        this(store, values, refItems, code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf), OrgUnitAccess.ANY);
     }
 
     /**
@@ -71,13 +72,15 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param values the stored values of the attributes of the realm
      * @param refItems the storage of reference items of the realm
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
+     * @param access tells whether the caller may write for an org unit
      */
     public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
-            RefItemStore refItems, Predicate<RefKindCode> knownKinds) {
+            RefItemStore refItems, Predicate<RefKindCode> knownKinds, OrgUnitAccess access) {
         this.store = store;
         this.values = values;
         this.refItems = refItems;
         this.knownKinds = knownKinds;
+        this.access = access;
     }
 
     /**
@@ -142,6 +145,7 @@ public class AttributeDefinitionService implements AttributeRules {
                 checkedName, type, refKind, multiple, required, 1);
         Object fill = fillValue(definition, fillValue);
         boolean filling = definition.required() && requireFill(definition, fill);
+        access.requireWholeRealm();
         store.insertNew(definition);
         return new Written(definition, filling ? fillMissing(definition, fill) : List.of());
     }
@@ -172,6 +176,7 @@ public class AttributeDefinitionService implements AttributeRules {
                 current.refKind(), current.multiple(), Boolean.TRUE.equals(required), current.version());
         Object fill = fillValue(changed, fillValue);
         boolean filling = changed.required() && !current.required() && requireFill(changed, fill);
+        access.requireWholeRealm();
         store.updateExisting(changed);
         return new Written(getDefinition(id), filling ? fillMissing(changed, fill) : List.of());
     }
@@ -193,6 +198,7 @@ public class AttributeDefinitionService implements AttributeRules {
             throw FuhitoException.dataConflict("attribute.in_use", Map.of("id", id, "target",
                     definition.target().name(), "name", definition.name(), "count", Long.toString(used)));
         }
+        access.requireWholeRealm();
         List<AttributeValueWrite> cleared = used == 0 ? List.of()
                 : toWrites(definition, values.clearValues(definition.target(), definition.name()));
         store.deleteById(id);

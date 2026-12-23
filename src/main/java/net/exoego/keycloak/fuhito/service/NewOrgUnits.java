@@ -4,10 +4,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
@@ -47,24 +49,28 @@ final class NewOrgUnits {
     private final ExternalIdStore externalIdStore;
     private final RefItemStore refItems;
     private final OrgUnitRules.Items items;
+    private final OrgUnitAccess access;
     private final Map<OrgUnitId, Optional<OrgUnit>> units = new HashMap<>();
     private final Map<OrgUnitId, List<OrgUnitVersion>> versions = new HashMap<>();
     private final Map<OrgUnitId, List<OrgUnitLink>> parents = new HashMap<>();
     private final Map<OrgUnitCode, List<OrgUnitVersion>> holders = new HashMap<>();
     private final List<OrgUnitState> made = new ArrayList<>();
+    private final Set<OrgUnitId> madeIds = new HashSet<>();
     private final List<OrgUnitLink> links = new ArrayList<>();
     private final List<ExternalIdRow> rows = new ArrayList<>();
     private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
     private HierarchyId hierarchyId;
 
     NewOrgUnits(OrgUnitRules rules, ExternalIdWrites<OrgUnitId> ids, OrgUnitStore store,
-            ExternalIdStore externalIdStore, RefItemStore refItems, OrgUnitRules.Items items) {
+            ExternalIdStore externalIdStore, RefItemStore refItems, OrgUnitRules.Items items,
+            OrgUnitAccess access) {
         this.rules = rules;
         this.ids = ids;
         this.store = store;
         this.externalIdStore = externalIdStore;
         this.refItems = refItems;
         this.items = items;
+        this.access = access;
     }
 
     /**
@@ -191,11 +197,17 @@ final class NewOrgUnits {
             requireFreeCode(holdersOf(code), code, unit.id(), period);
         }
         OrgUnitId parentId = request.parentId();
-        if (parentId != null) {
+        if (parentId == null) {
+            access.requireWholeRealm();
+        } else {
             List<OrgUnitVersion> parent = versionsOf(parentId);
             requireParentCovers(parentId, lifeOf(parent), period);
             requireDefaultLink(unit.id(), List.of(OrgUnitRules.Nature.ofUnitType(period, unitType)), parentId,
                     rules.naturesOf(parent), period);
+            // A new parent passed this check itself, and may not be stored yet.
+            if (!madeIds.contains(parentId)) {
+                access.requireUnit(parentId, period);
+            }
         }
 
         OrgUnitVersion version = rules.buildVersion(ExtensionId.randomId(OrgUnitVersionId::new), unit.id(), period,
@@ -216,6 +228,7 @@ final class NewOrgUnits {
         ids.forNew(unit.id(), externalId).ifPresent(rows::add);
         OrgUnitState state = OrgUnitState.ofDefaultHierarchy(unit, version, unitType, parentId);
         made.add(state);
+        madeIds.add(unit.id());
         return state;
     }
 

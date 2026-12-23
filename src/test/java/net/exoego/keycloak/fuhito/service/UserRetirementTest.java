@@ -57,7 +57,7 @@ class UserRetirementTest {
     private final ReportingLineService lineService = new ReportingLineService(lines,
             new ReportingLineService.Sources(assignmentStore, periodOfServiceStore, orgUnitStore, refItems, id -> true,
                     people),
-            CLOCK);
+            CLOCK, OrgUnitAccess.ANY);
     private final UserRetirement retirement =
             new UserRetirement(periodOfServiceStore, periodsOfService, assignmentStore, assignments, lines, people,
             unitRoles,

@@ -3,7 +3,10 @@ package net.exoego.keycloak.fuhito.service;
 import java.util.List;
 import java.util.Map;
 
+import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.store.ResourceRemoval;
 
 /**
@@ -13,14 +16,18 @@ import net.exoego.keycloak.fuhito.store.ResourceRemoval;
 public class RemovalService {
 
     private final ResourceRemoval removal;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
      *
      * @param removal the removal of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public RemovalService(ResourceRemoval removal) {
+    public RemovalService(ResourceRemoval removal,
+            OrgUnitAccess access) {
         this.removal = removal;
+        this.access = access;
     }
 
     /**
@@ -34,6 +41,11 @@ public class RemovalService {
         if (!removal.resourceExists(kind, id)) {
             throw FuhitoException.notFound(codePrefix(kind) + ".not_found", Map.of("id", id));
         }
+        access.requireResource(switch (kind) {
+            case ORG_UNIT -> new OrgUnitId(id);
+            case PERIOD_OF_SERVICE -> new PeriodOfServiceId(id);
+            case ASSIGNMENT -> new AssignmentId(id);
+        });
         List<String> dependents = removal.dependentsOf(kind, id);
         if (!dependents.isEmpty()) {
             throw inUse(kind, id, dependents);

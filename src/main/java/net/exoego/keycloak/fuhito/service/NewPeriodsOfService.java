@@ -116,6 +116,7 @@ final class NewPeriodsOfService {
         employers.requireCovers(employer, period);
         Employment employment = employments.employmentOf(personId, employer, staffNumber);
         ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
+        guards.units().requireResource(personId);
         guards.masked().requireNone(personId, "staffNumber", staffNumber);
         guards.masked().requireNone(personId, "externalId", externalId);
         rules.requireUnmasked(personId, first);

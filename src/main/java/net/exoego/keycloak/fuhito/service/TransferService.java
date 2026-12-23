@@ -205,6 +205,7 @@ public class TransferService {
         List<Employment> joined = checkMoves(moves, employer, date, holding, endReason, reason, employments);
         RefItemId reasonId = reason.map(RefItem::id).orElse(null);
         moves.forEach(move -> {
+            guards.units().requireResource(move.periodOfService().personId());
             guards.masked().requireNone(move.periodOfService().personId(), "staffNumber", move.staffNumber());
             guards.masked().requireNone(move.periodOfService().personId(), "endReason", reasonId);
         });

@@ -259,7 +259,7 @@ class QualificationServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        QualificationService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())));
+        QualificationService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
 
         QualificationId id = checking.addQualification(new QualificationValues(DOCTOR,
                 TestCodes.qualificationKindCode("specialist"), "A-1", LocalDate.parse("2018-04-01"), null, null,

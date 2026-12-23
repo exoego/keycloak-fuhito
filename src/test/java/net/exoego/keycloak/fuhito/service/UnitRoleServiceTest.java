@@ -51,7 +51,7 @@ class UnitRoleServiceTest {
             new AnyEmployer());
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final UnitRoleService service = new UnitRoleService(store,
-            new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems), Today.ofClock(CLOCK));
+            new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems), Today.ofClock(CLOCK), OrgUnitAccess.ANY);
 
     private OrgUnitId division;
     private OrgUnitId ward;

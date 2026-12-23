@@ -44,6 +44,7 @@ public class RefItemService {
     private final AttributeRules attributeRules;
     private final Predicate<RefKindCode> knownKinds;
     private final Today today;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
@@ -72,7 +73,7 @@ public class RefItemService {
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      */
     public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<RefKindCode> knownKinds) {
-        this(store, attributeRules, knownKinds, Today.ofClock(Clock.systemUTC()));
+        this(store, attributeRules, knownKinds, Today.ofClock(Clock.systemUTC()), OrgUnitAccess.ANY);
     }
 
     /**
@@ -82,13 +83,15 @@ public class RefItemService {
      * @param attributeRules the check of free attributes against the definitions of the realm
      * @param knownKinds tells whether a code is a fixed kind or a kind of the realm
      * @param today what today is for the realm
+     * @param access tells whether the caller may write for an org unit
      */
     public RefItemService(RefItemStore store, AttributeRules attributeRules, Predicate<RefKindCode> knownKinds,
-            Today today) {
+            Today today, OrgUnitAccess access) {
         this.store = store;
         this.attributeRules = attributeRules;
         this.knownKinds = knownKinds;
         this.today = today;
+        this.access = access;
     }
 
     /**
@@ -314,6 +317,7 @@ public class RefItemService {
         RefItem item = buildItem(randomId(RefItemId::new), kind, code, primaryLanguage, names, displayOrder, attributes,
                 active, marks, 1);
         RefItemPeriod first = new RefItemPeriod(randomId(RefItemPeriodId::new), item.id(), from, null, item.names());
+        access.requireWholeRealm();
         store.insertNew(item, List.of(first));
         return item.withNames(first);
     }
@@ -372,6 +376,7 @@ public class RefItemService {
             throw FuhitoException.dataConflict("ref_item.unit_category_in_use",
                     Map.of("id", id, "code", current.code()));
         }
+        access.requireWholeRealm();
         store.updateExisting(changed);
         LocalDate date = from == null ? today.ofRealm() : from;
         renameFrom(id, from, date, changed.names());
@@ -412,6 +417,7 @@ public class RefItemService {
                     throw FuhitoException.dataConflict("ref_item.in_use", Map.of("id", id,
                             "target", definition.target().name(), "name", definition.name()));
                 });
+        access.requireWholeRealm();
         store.deleteById(id);
     }
 

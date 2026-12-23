@@ -10,6 +10,7 @@ import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.RealmExport;
 import net.exoego.keycloak.fuhito.service.RealmExportService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -36,6 +37,7 @@ public class RestoreResource {
     private final RequestContext context;
     private final RealmExportService service;
     private final RealmId realmId;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the resource for one request.
@@ -43,8 +45,11 @@ public class RestoreResource {
      * @param context the request and its caller
      * @param service the restore of the realm
      * @param realmId the ID of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public RestoreResource(RequestContext context, RealmExportService service, RealmId realmId) {
+    public RestoreResource(RequestContext context, RealmExportService service, RealmId realmId,
+            OrgUnitAccess access) {
+        this.access = access;
         this.context = context;
         this.service = service;
         this.realmId = realmId;
@@ -128,6 +133,7 @@ public class RestoreResource {
             @QueryParam("replace") boolean replace) {
         context.requireRestore();
         return Calls.runOperation(context, "restore.conflict", () -> {
+            access.requireWholeRealm();
             Map<String, Integer> counts = service.restoreRealm(body, replace, context::requireManageOrganization);
             context.recordChange(replace ? Change.UPDATE : Change.CREATE, RESOURCE_TYPE, realmId.value(),
                     "fuhito/restore", counts);

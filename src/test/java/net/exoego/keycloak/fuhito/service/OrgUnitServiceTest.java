@@ -1667,7 +1667,7 @@ class OrgUnitServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        OrgUnitService checking = service.withSourceAccess(source -> asked.add(source.value()));
+        OrgUnitService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
 
         OrgUnitId id = checking.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"), null,
                 null, LocalDate.parse("2026-04-01"), null, null, externalId("U-1"), sourceSystem("hr"))).unit().id();

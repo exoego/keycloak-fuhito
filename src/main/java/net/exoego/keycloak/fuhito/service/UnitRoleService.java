@@ -78,6 +78,7 @@ public class UnitRoleService {
 
     private final UnitRoleStore store;
     private final Sources sources;
+    private final OrgUnitAccess access;
     private final Today today;
 
     /**
@@ -86,10 +87,13 @@ public class UnitRoleService {
      * @param store the storage of roles of the realm
      * @param sources the other stores of the realm
      * @param today the rule that decides what "today" is
+     * @param access tells whether the caller may write for an org unit
      */
-    public UnitRoleService(UnitRoleStore store, Sources sources, Today today) {
+    public UnitRoleService(UnitRoleStore store, Sources sources, Today today,
+            OrgUnitAccess access) {
         this.store = store;
         this.sources = sources;
+        this.access = access;
         this.today = today;
     }
 
@@ -125,6 +129,7 @@ public class UnitRoleService {
         }
         requireInsideOrgUnit(orgUnitId, new ValidPeriod(versions.getFirst().period().from(),
                 versions.getLast().period().to()), period);
+        access.requireUnit(orgUnitId, period);
         RefItem item = sources.refItems().findByCode(role)
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
@@ -300,6 +305,7 @@ public class UnitRoleService {
             throw FuhitoException.dataConflict("unit_role.end_outside",
                     Map.of("validFrom", role.period().from().toString(), "validTo", to.toString()));
         }
+        access.requireResource(id);
         UnitRole changed = role.withPeriod(role.period().endingAt(to));
         store.updateExisting(changed);
         return getUnitRole(id);
@@ -313,6 +319,7 @@ public class UnitRoleService {
      */
     public void deleteUnitRole(UnitRoleId id) {
         getUnitRole(id);
+        access.requireResource(id);
         store.deleteById(id);
     }
 

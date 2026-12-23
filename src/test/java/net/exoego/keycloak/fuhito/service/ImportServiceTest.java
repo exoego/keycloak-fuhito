@@ -115,9 +115,9 @@ class ImportServiceTest {
             personStore, users, Clock.systemUTC());
     private final UnitRoleService roles = new UnitRoleService(roleStore,
             new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems),
-            Today.ofClock(Clock.systemUTC()));
+            Today.ofClock(Clock.systemUTC()), OrgUnitAccess.ANY);
     private final ReportingLineService lines = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-            assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users, personStore), Clock.systemUTC());
+            assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users, personStore), Clock.systemUTC(), OrgUnitAccess.ANY);
     private final EmploymentService periodsOfService =
             new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
             new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer(refItems));
@@ -125,9 +125,9 @@ class ImportServiceTest {
             new AssignmentService(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
             new MemoryReportingLineStore());
     private final MemoryAttributeDefinitionStore definitionStore = new MemoryAttributeDefinitionStore();
-    private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore);
+    private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore, OrgUnitAccess.ANY);
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
-    private final HierarchyService hierarchies = new HierarchyService(new MemoryHierarchyStore());
+    private final HierarchyService hierarchies = new HierarchyService(new MemoryHierarchyStore(), OrgUnitAccess.ANY);
     private final List<OrganizationId> managed = new ArrayList<>();
     private final OrganizationDirectory organizations = new OrganizationDirectory() {
         @Override
@@ -141,7 +141,7 @@ class ImportServiceTest {
         }
     };
     private final AttributeDefinitionService definitions =
-            new AttributeDefinitionService(definitionStore, values, refItems, kinds::isKnown);
+            new AttributeDefinitionService(definitionStore, values, refItems, kinds::isKnown, OrgUnitAccess.ANY);
     // The systems that the import asked the caller for, and the ones that the caller may not write for.
     private final List<String> askedSources = new ArrayList<>();
     private final Set<String> deniedSources = new HashSet<>();
@@ -153,12 +153,12 @@ class ImportServiceTest {
             users,
                     new PersonService(personStore, externalIdStore, users, id -> false)),
             new ImportService.Setup(kinds, definitions, hierarchies),
-            new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations), organizations,
+            new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations, OrgUnitAccess.ANY), organizations,
                     managed::add),
             new ImportService.Records(lines, roles, qualifications,
                     new ExternalIdService(externalIdStore, this::askForSource),
                     new ChangeOrderService(orderStore, new MemoryChangeLogStore(), users, orgUnitStore,
-                            Clock.systemUTC())),
+                            Clock.systemUTC(), OrgUnitAccess.ANY)),
             new LongWrite() {
                 @Override
                 public <T> T runWrite(Supplier<T> work) {

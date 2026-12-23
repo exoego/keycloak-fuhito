@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.rest.UsersResource.MaskRepresentation;
+import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.UserMaskingService;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
@@ -32,9 +33,11 @@ final class PersonData {
     private final Consumer<PersonId> erase;
     private final PersonService people;
     private final WriteScopes scopes;
+    private final OrgUnitAccess access;
 
     PersonData(RequestContext context, UserMaskingService masking, UserDirectory users, Consumer<PersonId> erase,
-            PersonService people, WriteScopes scopes) {
+            PersonService people, WriteScopes scopes, OrgUnitAccess access) {
+        this.access = access;
         this.scopes = scopes;
         this.context = context;
         this.masking = masking;
@@ -57,6 +60,7 @@ final class PersonData {
             context.requireManageUser(person.userId());
         }
         PersonId id = person.id();
+        access.requireResource(id);
         String maskedAt = masking.maskPerson(id).toString();
         boolean cleared = clearKeycloakName && person.userId() != null && users.clearName(person.userId());
         var mask = new MaskRepresentation(id.value(), people.getPerson(id).person().version(),
@@ -68,12 +72,14 @@ final class PersonData {
 
     // The entry is an update, as the one of a mask is. A delete tells of an erase.
     void unmaskPerson(PersonId personId) {
+        access.requireResource(personId);
         masking.unmaskPerson(personId);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId.value(),
                 "fuhito/people/" + personId + "/mask", null);
     }
 
     void erasePerson(PersonId personId) {
+        access.requireResource(personId);
         erase.accept(personId);
         // The entry says that data was erased and by whom. It has nothing about the person but the ID.
         context.recordChange(Change.DELETE, RESOURCE_TYPE, personId.value(),

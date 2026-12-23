@@ -126,6 +126,7 @@ public class QualificationService {
         Qualification qualification = checkedQualification(ExtensionId.randomId(QualificationId::new), person, request,
                 null,
                 request.source(), 1);
+        guards.units().requireResource(personId);
         guards.masked().requireNone(personId, "externalId", externalId);
         store.insertNew(qualification);
         externalIds.storePair(qualification.id(), externalId);
@@ -146,6 +147,7 @@ public class QualificationService {
     public QualificationView replaceQualification(QualificationId id, QualificationValues request) {
         Checks.requiredValue("body", request);
         Qualification current = getQualification(id).qualification();
+        guards.units().requireResource(id);
         ExternalIdRow.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         store.updateExisting(checkedQualification(id,
                 new Person(current.personId(), current.userId(), null, Map.of(), null, 0),
@@ -184,6 +186,7 @@ public class QualificationService {
      */
     public void deleteQualification(QualificationId id) {
         getQualification(id);
+        guards.units().requireResource(id);
         store.deleteById(id);
     }
 

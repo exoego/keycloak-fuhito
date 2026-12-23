@@ -61,7 +61,7 @@ class RealmKindServiceTest {
     };
     private final MemoryRefItemStore items = new MemoryRefItemStore();
     private final MemoryAttributeDefinitionStore definitionStore = new MemoryAttributeDefinitionStore();
-    private final RealmKindService kinds = new RealmKindService(store, items, definitionStore);
+    private final RealmKindService kinds = new RealmKindService(store, items, definitionStore, OrgUnitAccess.ANY);
     private final RefItemService refItems = new RefItemService(items, AttributeRules.NONE, kinds::isKnown);
 
     private static String errorCodeOf(Runnable call) {
@@ -102,7 +102,7 @@ class RealmKindServiceTest {
 
         // An attribute can point to the kind of the realm.
         AttributeDefinitionService definitions = new AttributeDefinitionService(definitionStore,
-                new MemoryAttributeValueStore(), items, kinds::isKnown);
+                new MemoryAttributeValueStore(), items, kinds::isKnown, OrgUnitAccess.ANY);
         AttributeDefinition workLocation = definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT,
                 "workLocation", AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("work-location"), null, null,
                 null).definition();

@@ -19,16 +19,20 @@ public class OrganizationLinkService {
 
     private final OrgUnitStore orgUnits;
     private final OrganizationDirectory organizations;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
      *
      * @param orgUnits the storage of org units of the realm
      * @param organizations the Keycloak organizations of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public OrganizationLinkService(OrgUnitStore orgUnits, OrganizationDirectory organizations) {
+    public OrganizationLinkService(OrgUnitStore orgUnits, OrganizationDirectory organizations,
+            OrgUnitAccess access) {
         this.orgUnits = orgUnits;
         this.organizations = organizations;
+        this.access = access;
     }
 
     /**
@@ -83,6 +87,7 @@ public class OrganizationLinkService {
     }
 
     private OrgUnit storeLink(OrgUnit unit, OrganizationId organizationId) {
+        access.requireResource(unit.id());
         orgUnits.updateUnit(new OrgUnit(unit.id(), unit.source(), organizationId, unit.timeZone(), unit.dayStart(),
                 unit.version()));
         return requireUnit(unit.id());

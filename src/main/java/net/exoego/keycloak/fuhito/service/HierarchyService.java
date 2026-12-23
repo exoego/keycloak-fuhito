@@ -18,14 +18,18 @@ import net.exoego.keycloak.fuhito.store.HierarchyStore;
 public class HierarchyService {
 
     private final HierarchyStore store;
+    private final OrgUnitAccess access;
 
     /**
      * Creates the service.
      *
      * @param store the storage of the realm
+     * @param access tells whether the caller may write for an org unit
      */
-    public HierarchyService(HierarchyStore store) {
+    public HierarchyService(HierarchyStore store,
+            OrgUnitAccess access) {
         this.store = store;
+        this.access = access;
     }
 
     /**
@@ -93,6 +97,7 @@ public class HierarchyService {
      */
     public Hierarchy createHierarchy(HierarchyCode code, String name) {
         Checks.requiredValue("code", code);
+        access.requireWholeRealm();
         // The default hierarchy exists from here on, so its code is taken too.
         store.defaultId();
         if (store.findByCode(code).isPresent()) {
@@ -114,6 +119,7 @@ public class HierarchyService {
      */
     public Hierarchy renameHierarchy(HierarchyId id, String name) {
         Hierarchy current = getHierarchy(id);
+        access.requireWholeRealm();
         store.updateExisting(new Hierarchy(id, current.code(), Checks.requiredName("name", name), current.version()));
         return getHierarchy(id);
     }
@@ -126,6 +132,7 @@ public class HierarchyService {
      */
     public void deleteHierarchy(HierarchyId id) {
         Hierarchy hierarchy = getHierarchy(id);
+        access.requireWholeRealm();
         if (hierarchy.isDefault()) {
             throw FuhitoException.dataConflict("hierarchy.default", Map.of("id", id));
         }

@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.Unchecked;
 import net.exoego.keycloak.fuhito.domain.UserId;
+import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 import net.exoego.keycloak.fuhito.service.AttributeSyncService;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.LeaveService;
@@ -86,6 +87,7 @@ public class FuhitoResource {
      * @param realmId the ID of the realm of the request
      * @param context the request and its caller
      * @param sources tells whether the client of the caller may write for a system
+     * @param allowedOrgUnits reads the org units that the client of the caller may write for
      * @param entityManager the entity manager of the request
      * @param rule the time zone and the day start of the realm
      * @param users the users of the realm
@@ -94,8 +96,9 @@ public class FuhitoResource {
      * @param erasePerson removes every row about one person
      * @param pieces runs each piece of a sync in a transaction of its own
      */
-    public FuhitoResource(RealmId realmId, RequestContext context, SourceAccess sources, EntityManager entityManager,
-            BusinessDay.Rule rule, UserDirectory users,
+    public FuhitoResource(RealmId realmId, RequestContext context, SourceAccess sources,
+            Supplier<AllowedOrgUnits> allowedOrgUnits, EntityManager entityManager, BusinessDay.Rule rule,
+            UserDirectory users,
             OrganizationDirectory organizations,
             UserAttributeSource userAttributes, Consumer<PersonId> erasePerson, Pieces pieces) {
         this.pieces = pieces;
@@ -103,7 +106,8 @@ public class FuhitoResource {
         this.erasePerson = erasePerson;
         this.realmId = realmId;
         this.context = context;
-        this.services = new RealmServices(realmId, sources, entityManager, rule, users, organizations);
+        this.services = new RealmServices(realmId, sources, allowedOrgUnits, entityManager, rule, users,
+                organizations);
     }
 
     /**
@@ -252,7 +256,7 @@ public class FuhitoResource {
      */
     @Path("restore")
     public RestoreResource restoreResource() {
-        return new RestoreResource(context, services.realmExport(), realmId);
+        return new RestoreResource(context, services.realmExport(), realmId, services.orgUnitAccess());
     }
 
     /**
@@ -381,7 +385,7 @@ public class FuhitoResource {
                     return stopped.code();
                 });
             }
-        }), services.jobRuns());
+        }), services.jobRuns(), services.orgUnitAccess());
     }
 
     private SyncWork.Parts syncParts() {
@@ -421,7 +425,7 @@ public class FuhitoResource {
 
     private PersonData personData() {
         return new PersonData(context, services.userMaskingService(), services.userDirectory(), erasePerson,
-                services.personService(), services.writeScopes());
+                services.personService(), services.writeScopes(), services.orgUnitAccess());
     }
 
     /**

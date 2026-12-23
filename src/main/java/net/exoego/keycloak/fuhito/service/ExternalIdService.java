@@ -68,7 +68,7 @@ public class ExternalIdService {
      * @param sources tells whether the caller may write for a system
      */
     public ExternalIdService(ExternalIdStore store, SourceAccess sources) {
-        this(store, Guards.NONE.withCaller(sources));
+        this(store, Guards.NONE.withCaller(sources, OrgUnitAccess.ANY));
     }
 
     /**
@@ -173,6 +173,7 @@ public class ExternalIdService {
                 .orElseThrow(() -> FuhitoException.notFound("external_id.not_found",
                         Map.of("source", system, "resourceId", resourceId)));
         guards.sources().requireAllowed(row.source());
+        guards.units().requireResource(id);
         store.deleteById(row.id());
         return new View(id, row.source(), row.externalId(), false, row.id(), row.version());
     }

@@ -102,7 +102,7 @@ public class AssignmentService {
         this.periodsOfService = periodsOfService;
         this.orgUnits = orgUnits;
         this.refItems = refItems;
-        this.rules = new AssignmentRules(store, orgUnits, refItems, attributeRules);
+        this.rules = new AssignmentRules(store, orgUnits, refItems, attributeRules, guards.units());
     }
 
     /**
@@ -200,6 +200,7 @@ public class AssignmentService {
         Assignment claimant = change.claimant();
         EndedOnStartChanges endings = new EndedOnStartChanges(store);
         endings.noteRows(rows);
+        guards.units().requireUnit(claimant.orgUnitId(), claimant.period());
         guards.masked().requireNone(id, "attributes", claimant.attributes());
         List<AssignmentId> holders = rules.claimPrimary(claimant, request, endings);
         if (change.shortened() == null) {
@@ -300,6 +301,7 @@ public class AssignmentService {
         }
         ValidPeriod period = new ValidPeriod(date, last.period().to());
         rules.requireOrgUnitCovers(orgUnitId, period);
+        guards.units().requireUnit(orgUnitId, period);
         RefItemId jobTitleId = request.jobTitle() == null ? last.jobTitleId()
                 : rules.usableItemId(request.jobTitle(), last.jobTitleId());
         Assignment next = new Assignment(ExtensionId.randomId(AssignmentRowId::new),
@@ -348,6 +350,8 @@ public class AssignmentService {
 
     private void setEnd(Assignment last, LocalDate to, EndedOnStartChanges endings) {
         Assignment changed = last.withPeriod(last.period().endingAt(to));
+        guards.units().requireUnit(last.orgUnitId(), last.period());
+        guards.units().requireUnit(last.orgUnitId(), changed.period());
         boolean longer = last.period().to() != null && (to == null || to.isAfter(last.period().to()));
         if (longer) {
             PeriodOfService periodOfService = periodsOfService.findById(last.periodOfServiceId()).orElseThrow();

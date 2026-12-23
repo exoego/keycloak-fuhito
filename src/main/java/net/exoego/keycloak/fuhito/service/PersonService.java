@@ -257,6 +257,7 @@ public class PersonService {
          */
         PersonView createPerson(PersonValues request) {
             Checks.requiredValue("body", request);
+            guards.units().requireAnyUnit();
             ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
             Person person = checkedPerson(ExtensionId.randomId(PersonId::new), request,
                     request.source(), 1, this::ofUser);
@@ -293,6 +294,7 @@ public class PersonService {
     public Replaced replacePerson(PersonId id, PersonValues request) {
         Checks.requiredValue("body", request);
         Person current = getPerson(id).person();
+        guards.units().requireResource(id);
         ExternalIdRow.Pair externalId = externalIds.checkPair(id, request.source(), request.externalId());
         Person replaced = checkedPerson(id, request, current.source(), current.version(), store::findByUser);
         guards.masked().requireNone(id, "names", replaced.names());
@@ -324,6 +326,7 @@ public class PersonService {
      */
     public void deletePerson(PersonId id) {
         getPerson(id);
+        guards.units().requireResource(id);
         if (inUse.test(id)) {
             throw FuhitoException.dataConflict("person.in_use", Map.of("id", id));
         }

@@ -296,7 +296,7 @@ class PersonServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        PersonService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value())));
+        PersonService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
 
         PersonId id = checking.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
         checking.createPerson(withIds("佐藤 花子", null, "sheet"));
@@ -316,7 +316,7 @@ class PersonServiceTest {
     void aWriteForASystemThatTheCallerMayNotWriteForStoresNothing() {
         PersonService denying = service.withGuards(Guards.NONE.withCaller(source -> {
             throw new IllegalStateException(source.value());
-        }));
+        }, OrgUnitAccess.ANY));
         PersonId id = service.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
 
         assertEquals("hr", assertThrows(IllegalStateException.class,
@@ -359,7 +359,7 @@ class PersonServiceTest {
         PersonId ofHanako = service.createPerson(linkedPerson("hanako", "佐藤 花子")).person().id();
         // Every user that is asked for was erased.
         List<UserId> asked = new ArrayList<>();
-        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
+        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
                 asked::add));
 
         for (Runnable write : List.<Runnable>of(
@@ -390,7 +390,7 @@ class PersonServiceTest {
     void noPersonTakesAnIdThatAMaskOrAnEraseRemoved() {
         PersonId id = service.createPerson(withIds("山田 太郎", "P-2", "hr")).person().id();
         List<String> asked = new ArrayList<>();
-        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, MaskedPeople.NONE,
+        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, MaskedPeople.NONE,
                 (source, externalId) -> asked.add(source.value() + " " + externalId.value())
                         && externalId.value().equals("P-1"),
                 ErasedUsers.NONE));

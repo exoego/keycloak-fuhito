@@ -56,7 +56,7 @@ class ReportingLineServiceTest {
     private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
     private final ReportingLineService service = new ReportingLineService(store, new ReportingLineService.Sources(
             assignmentStore, periodOfServiceStore, orgUnitStore, refItems, id -> users.contains(id.value()), people),
-            CLOCK);
+            CLOCK, OrgUnitAccess.ANY);
 
     private OrgUnitId hospital;
     private OrgUnitId nursing;

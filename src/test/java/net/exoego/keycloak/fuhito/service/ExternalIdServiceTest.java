@@ -318,7 +318,7 @@ class ExternalIdServiceTest {
     void onlyAPersonIsRefusedAnIdThatAMaskOrAnEraseRemoved() {
         store.addResource(ResourceKind.PERSON, uuidOf("back"), null);
         ExternalIdService guarding = new ExternalIdService(store,
-                new Guards(SourceAccess.ANY, MaskedPeople.NONE,
+                new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, MaskedPeople.NONE,
                 (source, externalId) -> externalId.value().equals("P-1"), ErasedUsers.NONE));
 
         assertEquals("external_id.removed",
