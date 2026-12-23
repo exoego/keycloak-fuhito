@@ -940,6 +940,16 @@ Keycloak keeps a first name and a last name. The extension joins them with a spa
 
 A person with no linked user must have names in the record.
 
+### Users of LDAP and other user stores
+
+The extension reads the name and the username of a user from the tables of Keycloak. A list and a read of one person take the same values, so they never differ.
+A user that Keycloak imported, for example from LDAP with "Import Users" on, has the values of its last import or sync there.
+
+- A read does not ask LDAP. So a new name in LDAP shows only after a sync of the federation.
+- Turn on the periodic sync of the changed users. Keycloak has it off by default.
+- No sync removes a user that LDAP no longer has. Keycloak removes such a user when it reads the user itself and asks LDAP, for example when an administrator opens the user. Until then the reads of the extension still give the name. End the period of service of a person who left, as for every other person.
+- With "Import Users" off, or with a user store that keeps its users elsewhere, the tables have no such user. The extension then asks Keycloak for each user, one at a time. A page of 1,000 people can take 1,000 queries of LDAP.
+
 ### A change of the name in Keycloak
 
 When Keycloak changes the first name or the last name of a user, the read of a person with no names in the record changes.

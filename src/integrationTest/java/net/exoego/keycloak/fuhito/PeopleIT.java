@@ -138,6 +138,21 @@ class PeopleIT {
     }
 
     @Test
+    void aUserThatAProviderImportedIsReadFromItsRow() throws Exception {
+        String user = realm.createUser("imported", "Hanako", "Suzuki");
+        String person = createdBody(api.postJson("/people", "{\"userId\": \"" + user + "\"}")).get("id").asText();
+        // Keycloak has no provider with this ID, so its own read of the user fails or gives the old name.
+        KeycloakEnvironment.runSql("update user_entity set federation_link = 'no-provider', last_name = 'Tanaka'"
+                + " where id = '" + user + "' returning id");
+
+        assertEquals("Hanako Tanaka", okBody(api.sendGet("/people/" + person)).get("name").asText());
+        JsonNode listed = okBody(api.sendGet("/people?userId=" + user));
+        assertEquals("Hanako Tanaka", listed.get(0).get("name").asText());
+        List<String> usernames = okBody(api.sendGet("/export/people?max=1000")).findValuesAsText("username");
+        assertTrue(usernames.contains("imported"), usernames.toString());
+    }
+
+    @Test
     void aRealmCanPutTheFamilyNameFirst() throws Exception {
         TestRealm japanese = TestRealm.withEmployer("people-order", Map.of("fuhito.nameOrder", "family-first"));
         String user = japanese.createUser("taro", "太郎", "山田");
