@@ -1,18 +1,12 @@
 package net.exoego.keycloak.fuhito;
 
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterAll;
@@ -171,6 +165,41 @@ class OrgUnitsOfAClientIT {
     }
 
     @Test
+    void everyResourceOfAPersonFollowsTheAssignmentsOfThePerson() throws Exception {
+        String person = createdId(admin.postJson("/people", personBody("兼務 花子")));
+        String periodOfService = createPeriodOfService(person);
+        String inWard = createdId(admin.postJson("/assignments",
+                assignmentBody(periodOfService, ward, jsonOf(", 'primary': true"))));
+        String inClinic = createdId(admin.postJson("/assignments", assignmentBody(periodOfService, clinic, "")));
+        realm.refItem("QUALIFICATION", "nurse", "看護師");
+        String qualification = createdId(admin.postJson("/qualifications",
+                jsonOf("{'personId': '%s', 'kind': 'nurse', 'validFrom': '2010-04-01'}", person)));
+        String chief = createdId(admin.postJson("/people", personBody("師長")));
+        String line = createdId(admin.postJson("/reporting-lines", jsonOf("{'assignmentId': '%s', "
+                + "'managerPersonId': '%s', 'kind': 'SOLID', 'validFrom': '2022-04-01'}", inWard, chief)));
+        realm.refItem("UNIT_ROLE", "scheduler", "勤務表の担当");
+        String role = "{'periodOfServiceId': '%s', 'orgUnitId': '%s', 'role': 'scheduler', 'validFrom': '2022-04-01'}";
+        String roleInWard = createdId(admin.postJson("/unit-roles", jsonOf(role, periodOfService, ward)));
+        String roleInClinic = createdId(admin.postJson("/unit-roles", jsonOf(role, periodOfService, clinic)));
+        List<String> ofPerson = List.of("/qualifications/" + qualification, "/reporting-lines/" + line,
+                "/periods-of-service/" + periodOfService, "/people/" + person);
+
+        for (String path : ofPerson) {
+            assertDenied(clinic, wardApp.deleteWithVersion(path));
+        }
+        assertDenied(clinic, wardApp.postWithVersion("/people/" + person + "/mask", "{}"));
+        assertDenied(clinic, wardApp.deleteWithVersion("/assignments/" + inClinic));
+        assertDenied(clinic, wardApp.deleteWithVersion("/unit-roles/" + roleInClinic));
+
+        assertOk(admin.deleteWithVersion("/assignments/" + inClinic));
+        assertOk(admin.deleteWithVersion("/unit-roles/" + roleInClinic));
+        for (String path : List.of("/unit-roles/" + roleInWard, ofPerson.get(1), "/assignments/" + inWard,
+                ofPerson.get(0), ofPerson.get(2), ofPerson.get(3))) {
+            assertOk(wardApp.deleteWithVersion(path));
+        }
+    }
+
+    @Test
     void aClientWritesTheChangeOrdersOfItsRange() throws Exception {
         String order = "/change-orders/" + createdId(wardApp.postJson("/change-orders", orderBody(team)));
         assertOk(wardApp.putWithVersion(order, orderBody(ward)));
@@ -178,6 +207,8 @@ class OrgUnitsOfAClientIT {
         assertDenied("*", wardApp.putWithVersion(order, orderBody(null)));
         assertDenied("*", wardApp.postJson("/change-orders", orderBody(null)));
         assertOk(wardApp.postWithVersion(order + "/announce", ""));
+        String ofRealm = createdId(admin.postJson("/change-orders", orderBody(null)));
+        assertDenied("*", wardApp.putWithVersion("/change-orders/" + ofRealm, orderBody(ward)));
         assertOk(admin.putWithVersion(order, orderBody(clinic)));
         assertDenied(clinic, wardApp.putWithVersion(order, orderBody(ward)));
         assertDenied(clinic, wardApp.deleteWithVersion(order));
@@ -219,27 +250,6 @@ class OrgUnitsOfAClientIT {
         createdId(central.postJson("/change-orders", orderBody(null)));
     }
 
-    /**
-     * A write operation of the API.
-     *
-     * @param operation the method and the path as docs/openapi.yaml has them
-     * @param path the path of the call
-     * @param body the body of the call, or null for none
-     */
-    private record WriteCall(String operation, String path, String body) {
-
-        HttpResponse<String> sendAs(Api api) throws Exception {
-            if (operation.endsWith("/imports/csv/{list}")) {
-                return api.postBytes(path, "text/csv; charset=UTF-8", body.getBytes(StandardCharsets.UTF_8));
-            }
-            return switch (operation.split(" ", -1)[0]) {
-                case "POST" -> api.postWithVersion(path, body);
-                case "PUT" -> api.putWithVersion(path, body);
-                default -> api.deleteWithVersion(path);
-            };
-        }
-    }
-
     private static final class WriteCalls {
 
         private final List<WriteCall> calls = new ArrayList<>();
@@ -270,25 +280,7 @@ class OrgUnitsOfAClientIT {
             operations.add(call.operation());
         }
         assertEquals(List.of(), notRefused);
-        assertEquals(writeOperations(), operations);
-    }
-
-    // Every operation of the API that is not a read.
-    private static Set<String> writeOperations() throws Exception {
-        Pattern pathLine = Pattern.compile("  (/\\S*):");
-        Pattern methodLine = Pattern.compile("    (post|put|patch|delete):");
-        Set<String> operations = new HashSet<>();
-        String path = null;
-        for (String line : Files.readAllLines(Path.of("docs/openapi.yaml"))) {
-            Matcher ofPath = pathLine.matcher(line);
-            Matcher ofMethod = methodLine.matcher(line);
-            if (ofPath.matches()) {
-                path = ofPath.group(1);
-            } else if (ofMethod.matches()) {
-                operations.add(ofMethod.group(1).toUpperCase(Locale.ROOT) + " " + path);
-            }
-        }
-        return operations;
+        assertEquals(WriteCall.writeOperations(), operations);
     }
 
     private static void addStructureWrites(WriteCalls writes) throws Exception {

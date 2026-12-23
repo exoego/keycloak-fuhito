@@ -13,7 +13,6 @@ import java.util.function.Supplier;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
@@ -24,8 +23,6 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
-import net.exoego.keycloak.fuhito.domain.RefItemId;
-import net.exoego.keycloak.fuhito.domain.RefKindId;
 import net.exoego.keycloak.fuhito.domain.ReportingLineId;
 import net.exoego.keycloak.fuhito.domain.ResourceId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
@@ -135,15 +132,12 @@ public final class OrgUnitRange implements OrgUnitAccess {
                     .ifPresent(role -> requireUnit(role.orgUnitId(), role.period()));
             case ChangeOrderId id -> stores.changeOrders().findById(id).ifPresent(order -> {
                 if (order.orgUnitId() == null) {
-                    requireWholeRealm();
-                } else {
-                    requireResource(order.orgUnitId());
+                    throw notAllowed("*");
                 }
+                requireResource(order.orgUnitId());
             });
-            case RefItemId id -> requireWholeRealm();
-            case RefKindId id -> requireWholeRealm();
-            case HierarchyId id -> requireWholeRealm();
-            case AttributeDefinitionId id -> requireWholeRealm();
+            // The setup of the realm is of no org unit.
+            default -> throw notAllowed("*");
         }
     }
 
