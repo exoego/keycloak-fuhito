@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito.service;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +21,6 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.JsonNumbers;
-import net.exoego.keycloak.fuhito.domain.RefKind;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
 import net.exoego.keycloak.fuhito.domain.TextChecks;
 import net.exoego.keycloak.fuhito.store.AttributeDefinitionStore;
@@ -51,18 +49,6 @@ public class AttributeDefinitionService implements AttributeRules {
      * @param values a write of each resource whose rows got or lost a value, in the order of the IDs
      */
     public record Written(AttributeDefinition definition, List<AttributeValueWrite> values) {
-    }
-
-    /**
-     * Creates the service.
-     *
-     * @param store the storage of definitions of the realm
-     * @param values the stored values of the attributes of the realm
-     * @param refItems the storage of reference items of the realm
-     */
-    public AttributeDefinitionService(AttributeDefinitionStore store, AttributeValueStore values,
-            RefItemStore refItems) {
-        this(store, values, refItems, code -> Arrays.stream(RefKind.values()).anyMatch(code::isCodeOf), OrgUnitAccess.ANY);
     }
 
     /**

@@ -21,7 +21,8 @@ class OrganizationLinkServiceTest {
     private static final OrganizationId ORG_Y = new OrganizationId("org-y");
 
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
-    private final OrganizationLinkService service = new OrganizationLinkService(store, Set.of(ORG_X, ORG_Y)::contains, OrgUnitAccess.ANY);
+    private final OrganizationLinkService service = new OrganizationLinkService(store, Set.of(ORG_X, ORG_Y)::contains,
+            OrgUnitAccess.ANY);
 
     @BeforeEach
     void createUnits() {

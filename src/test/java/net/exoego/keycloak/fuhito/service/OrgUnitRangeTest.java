@@ -46,10 +46,10 @@ class OrgUnitRangeTest {
 
     private void insertLink(String child, String parent, String from, String to) {
         orgUnits.insertLink(new OrgUnitLink(ExtensionId.randomId(OrgUnitLinkId::new), orgUnits.defaultHierarchyId(),
-                unitId(child), unitId(parent), period(from, to)));
+                unitId(child), unitId(parent), periodOf(from, to)));
     }
 
-    private static ValidPeriod period(String from, String to) {
+    private static ValidPeriod periodOf(String from, String to) {
         return new ValidPeriod(LocalDate.parse(from), to == null ? null : LocalDate.parse(to));
     }
 
@@ -78,7 +78,7 @@ class OrgUnitRangeTest {
         insertLink("clinic", "hospital", "2020-04-01", null);
         insertLink("ward", "clinic", "2020-04-01", null);
         insertLink("team", "ward", "2020-04-01", null);
-        ValidPeriod always = period("2020-04-01", null);
+        ValidPeriod always = periodOf("2020-04-01", null);
         OrgUnitAccess range = rangeOf("ward");
 
         assertDoesNotThrow(() -> range.requireUnit(unitId("ward"), always));
@@ -100,12 +100,12 @@ class OrgUnitRangeTest {
         OrgUnitAccess range = rangeOf("ward");
 
         // The parent of the past does not count.
-        assertDoesNotThrow(() -> range.requireUnit(team, period("2020-04-01", "2027-04-01")));
-        assertDoesNotThrow(() -> range.requireUnit(team, period("2020-04-01", "2021-04-01")));
-        assertDenied(team.value(), () -> range.requireUnit(team, period("2020-04-01", null)));
-        assertDenied(team.value(), () -> range.requireUnit(team, period("2027-04-01", "2027-05-01")));
-        assertDenied(team.value(), () -> rangeOf("clinic").requireUnit(team, period("2020-04-01", "2021-04-01")));
-        assertDoesNotThrow(() -> rangeOf("ward", "clinic").requireUnit(team, period("2020-04-01", null)));
+        assertDoesNotThrow(() -> range.requireUnit(team, periodOf("2020-04-01", "2027-04-01")));
+        assertDoesNotThrow(() -> range.requireUnit(team, periodOf("2020-04-01", "2021-04-01")));
+        assertDenied(team.value(), () -> range.requireUnit(team, periodOf("2020-04-01", null)));
+        assertDenied(team.value(), () -> range.requireUnit(team, periodOf("2027-04-01", "2027-05-01")));
+        assertDenied(team.value(), () -> rangeOf("clinic").requireUnit(team, periodOf("2020-04-01", "2021-04-01")));
+        assertDoesNotThrow(() -> rangeOf("ward", "clinic").requireUnit(team, periodOf("2020-04-01", null)));
     }
 
     @Test
@@ -116,16 +116,16 @@ class OrgUnitRangeTest {
         OrgUnitId team = unitId("team");
         OrgUnitAccess range = rangeOf("ward");
 
-        assertDoesNotThrow(() -> range.requireUnit(team, period("2026-05-01", "2026-06-01")));
-        assertDenied(team.value(), () -> range.requireUnit(team, period("2026-04-01", "2026-06-01")));
-        assertDenied(team.value(), () -> range.requireUnit(team, period("2026-05-01", "2026-08-01")));
-        assertDenied(team.value(), () -> range.requireUnit(team, period("2026-07-01", null)));
+        assertDoesNotThrow(() -> range.requireUnit(team, periodOf("2026-05-01", "2026-06-01")));
+        assertDenied(team.value(), () -> range.requireUnit(team, periodOf("2026-04-01", "2026-06-01")));
+        assertDenied(team.value(), () -> range.requireUnit(team, periodOf("2026-05-01", "2026-08-01")));
+        assertDenied(team.value(), () -> range.requireUnit(team, periodOf("2026-07-01", null)));
     }
 
     @Test
     void aClientWithNoStoredUnitWritesNowhereAndOneOfTheWholeRealmWritesEverywhere() {
         insertUnits("ward");
-        ValidPeriod always = period("2020-04-01", null);
+        ValidPeriod always = periodOf("2020-04-01", null);
 
         for (OrgUnitAccess nowhere : new OrgUnitAccess[] {rangeOf(), rangeOf("gone")}) {
             assertDenied("*", nowhere::requireAnyUnit);

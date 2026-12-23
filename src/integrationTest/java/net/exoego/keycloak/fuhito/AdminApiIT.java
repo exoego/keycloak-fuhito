@@ -39,6 +39,7 @@ class AdminApiIT {
         // These tests use the master realm, which needs a time zone like any other realm.
         var master = admin.realm(REALM).toRepresentation();
         TestRealm.withTimeZone(master);
+        TestRealm.allowEveryOrgUnit(master);
         admin.realm(REALM).update(master);
 
         var credential = new CredentialRepresentation();

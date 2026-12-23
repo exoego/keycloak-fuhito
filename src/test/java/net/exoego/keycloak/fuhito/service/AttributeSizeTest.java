@@ -19,7 +19,7 @@ class AttributeSizeTest {
 
     @Test
     void attributesMayHave64KbAsJson() {
-        AttributeDefinitionService defined = new AttributeDefinitionService(new MemoryAttributeDefinitionStore(),
+        AttributeDefinitionService defined = FixedKindDefinitions.newService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
         defined.createDefinition(AttributeDefinition.Target.PERSON, "x", AttributeDefinition.Type.STRING, null, null,
                 null, null);

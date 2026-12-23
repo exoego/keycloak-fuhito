@@ -153,7 +153,8 @@ class AttributeSyncServiceTest {
 
     private SyncWork.Sources newSources() {
         ReportingLineService lineService = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock, OrgUnitAccess.ANY);
+                assignmentStore, periodOfServiceStore, orgUnitStore, refItems, this::isKnown, people), clock,
+                OrgUnitAccess.ANY);
         return new SyncWork.Sources(source, this::isKnown,
                 orgUnitStore, refItems, periodOfServiceStore, periodsOfService(), assignmentStore, assignmentService(),
                 lineStore,

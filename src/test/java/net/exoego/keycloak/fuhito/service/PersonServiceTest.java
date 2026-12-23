@@ -296,7 +296,8 @@ class PersonServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        PersonService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
+        PersonService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()),
+                OrgUnitAccess.ANY));
 
         PersonId id = checking.createPerson(withIds("山田 太郎", "P-1", "hr")).person().id();
         checking.createPerson(withIds("佐藤 花子", null, "sheet"));
@@ -359,7 +360,8 @@ class PersonServiceTest {
         PersonId ofHanako = service.createPerson(linkedPerson("hanako", "佐藤 花子")).person().id();
         // Every user that is asked for was erased.
         List<UserId> asked = new ArrayList<>();
-        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, MaskedPeople.NONE, RemovedIds.NONE,
+        PersonService guarding = service.withGuards(new Guards(SourceAccess.ANY, OrgUnitAccess.ANY, MaskedPeople.NONE,
+                RemovedIds.NONE,
                 asked::add));
 
         for (Runnable write : List.<Runnable>of(

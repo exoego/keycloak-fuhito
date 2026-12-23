@@ -28,7 +28,7 @@ class AttributeDefinitionServiceTest {
     private final MemoryAttributeDefinitionStore store = new MemoryAttributeDefinitionStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
-    private final AttributeDefinitionService service = new AttributeDefinitionService(store, values, refItems);
+    private final AttributeDefinitionService service = FixedKindDefinitions.newService(store, values, refItems);
 
     private static String errorCodeOf(Runnable call) {
         return assertThrows(FuhitoException.class, call::run).errorCode();

@@ -1306,7 +1306,8 @@ class EmploymentServiceTest {
     @Test
     void aWriteAsksForTheSystemThatItUses() {
         List<String> asked = new ArrayList<>();
-        EmploymentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()), OrgUnitAccess.ANY));
+        EmploymentService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()),
+                OrgUnitAccess.ANY));
 
         checking.startPeriodOfService(new NewPeriodOfService(ALICE, LocalDate.parse("2026-04-01"), null, null, null,
                 null, null, null,

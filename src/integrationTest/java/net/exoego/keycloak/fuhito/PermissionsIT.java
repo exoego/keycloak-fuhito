@@ -48,6 +48,7 @@ class PermissionsIT {
         Keycloak admin = KEYCLOAK.getKeycloakAdminClient();
         var master = admin.realm(REALM).toRepresentation();
         TestRealm.withTimeZone(master);
+        TestRealm.allowEveryOrgUnit(master);
         admin.realm(REALM).update(master);
         Api all = new Api(REALM, admin.tokenManager().getAccessTokenString());
         var created = all.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"Permissions\"}}, \"validFrom\": \"2020-04-01\"}");

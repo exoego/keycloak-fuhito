@@ -118,7 +118,8 @@ final class RealmServices {
      * @param organizations the Keycloak organizations of the realm
      */
     RealmServices(RealmId realmId, SourceAccess sources, Supplier<AllowedOrgUnits> allowedOrgUnits,
-            EntityManager entityManager, BusinessDay.Rule rule, UserDirectory users, OrganizationDirectory organizations) {
+            EntityManager entityManager, BusinessDay.Rule rule, UserDirectory users,
+            OrganizationDirectory organizations) {
         this.organizations = organizations;
         this.realmId = realmId;
         this.sources = sources;

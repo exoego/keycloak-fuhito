@@ -117,7 +117,8 @@ class ImportServiceTest {
             new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems),
             Today.ofClock(Clock.systemUTC()), OrgUnitAccess.ANY);
     private final ReportingLineService lines = new ReportingLineService(lineStore, new ReportingLineService.Sources(
-            assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users, personStore), Clock.systemUTC(), OrgUnitAccess.ANY);
+            assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users, personStore), Clock.systemUTC(),
+            OrgUnitAccess.ANY);
     private final EmploymentService periodsOfService =
             new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
             new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer(refItems));
@@ -125,7 +126,8 @@ class ImportServiceTest {
             new AssignmentService(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
             new MemoryReportingLineStore());
     private final MemoryAttributeDefinitionStore definitionStore = new MemoryAttributeDefinitionStore();
-    private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore, OrgUnitAccess.ANY);
+    private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore,
+            OrgUnitAccess.ANY);
     private final MemoryAttributeValueStore values = new MemoryAttributeValueStore();
     private final HierarchyService hierarchies = new HierarchyService(new MemoryHierarchyStore(), OrgUnitAccess.ANY);
     private final List<OrganizationId> managed = new ArrayList<>();
@@ -153,7 +155,8 @@ class ImportServiceTest {
             users,
                     new PersonService(personStore, externalIdStore, users, id -> false)),
             new ImportService.Setup(kinds, definitions, hierarchies),
-            new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations, OrgUnitAccess.ANY), organizations,
+            new ImportService.Organizations(new OrganizationLinkService(orgUnitStore, organizations,
+            OrgUnitAccess.ANY), organizations,
                     managed::add),
             new ImportService.Records(lines, roles, qualifications,
                     new ExternalIdService(externalIdStore, this::askForSource),

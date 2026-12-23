@@ -32,7 +32,8 @@ class RemovedIdServiceTest {
             return Optional.ofNullable(removed.remove(userId.value()));
         }
     };
-    private final RemovedIdService service = new RemovedIdService(store, source -> asked.add(source.value()), OrgUnitAccess.ANY);
+    private final RemovedIdService service = new RemovedIdService(store, source -> asked.add(source.value()),
+            OrgUnitAccess.ANY);
 
     private FuhitoException failureOf(String source, String externalId, String userId) {
         return assertThrows(FuhitoException.class,

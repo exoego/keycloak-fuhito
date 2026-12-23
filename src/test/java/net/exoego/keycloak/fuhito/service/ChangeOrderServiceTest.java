@@ -81,7 +81,8 @@ class ChangeOrderServiceTest {
         }
     };
     private final ChangeOrderService service = new ChangeOrderService(store, changeLog,
-            Set.of(userId("director"), userId("hr"))::contains, orgUnits, Clock.fixed(NOW, ZoneOffset.UTC), OrgUnitAccess.ANY);
+            Set.of(userId("director"), userId("hr"))::contains, orgUnits, Clock.fixed(NOW, ZoneOffset.UTC),
+            OrgUnitAccess.ANY);
 
     private static ChangeOrderValues titledOrder(String title, LocalDate effectiveDate) {
         return new ChangeOrderValues(null, null, title, null, null, effectiveDate, null, null, null, null);

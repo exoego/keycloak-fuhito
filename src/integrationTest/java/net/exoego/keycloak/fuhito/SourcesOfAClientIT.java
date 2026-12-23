@@ -56,7 +56,8 @@ class SourcesOfAClientIT {
                 "fuhito.sources." + SHARED, "hr",
                 "fuhito.masterSources." + SHARED, "sheet",
                 "fuhito.masterAllowedOrgUnits." + SHARED, "*"));
-        for (String client : List.of("hr-system", "payroll-system", "no-setting", "bad-setting", "late-setting", SHARED)) {
+        for (String client : List.of("hr-system", "payroll-system", "no-setting", "bad-setting", "late-setting",
+                SHARED)) {
             settings.put("fuhito.allowedOrgUnits." + client, "*");
         }
         realm = TestRealm.newRealm("sources", settings);
