@@ -268,8 +268,7 @@ final class RestoreCheck {
             case "ref-kinds.code", "ref-items.code", "hierarchies.code", "org-unit-versions.code", "org-units.source",
                     "people.source", "periods-of-service.source", "periods-of-service.staffNumber",
                     "assignments.source", "qualifications.source", "external-ids.source", "change-orders.number",
-                    "change-orders.kind" ->
-                    Checks.requiredCode(field, (String) value);
+                    "change-orders.kind" -> Checks.requiredCode(field, (String) value);
             case "hierarchies.name", "qualifications.number", "change-orders.title" ->
                     Checks.requiredName(field, (String) value);
             case "attribute-definitions.name" -> AttributeDefinitionService.checkedName((String) value);
@@ -391,6 +390,8 @@ final class RestoreCheck {
             checkRequired("qualifications", "personId", q.personId(), people);
             checkRequired("qualifications", "kindId", q.kindId(), refItems);
         }
+        orEmpty(document.changeOrders())
+                .forEach(o -> checkOptional("change-orders", "orgUnitId", o.orgUnitId(), orgUnits));
         for (RealmExport.ExternalIdRow x : orEmpty(document.externalIds())) {
             Set<String> named = switch (Optional.ofNullable(x.resourceType()).orElse("")) {
                 case "ORG_UNIT" -> orgUnits;

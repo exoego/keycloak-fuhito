@@ -147,7 +147,7 @@ An end keeps the past. A read of a date before the end still finds the resource.
 | Use | A department that closes, a person who leaves, a move to another unit | A resource that should never have been stored, such as a test or a typo |
 
 - A delete works only when nothing refers to the resource. Otherwise it fails with `org_unit.in_use`, `period_of_service.in_use`, or `assignment.in_use`, and `uses` names what refers to it.
-- An org unit must have had no children, and no assignment, period of service, role, or succession may name it. It must have no link to a Keycloak organization.
+- An org unit must have had no children, and no assignment, period of service, role, change order, or succession may name it. It must have no link to a Keycloak organization.
 - A period of service must have no assignment and no role over an org unit, and no period of service may continue it.
 - An assignment must have no reporting line.
 - The IDs that other systems have for the resource go with it. The entry of a resource stands for the changes of its IDs, so the delete adds no entry of each ID. A write of an ID, such as `PUT /external-ids` or `DELETE /external-ids`, records `UPDATE` of its resource.
@@ -335,11 +335,18 @@ The extension does not verify the approver.
 - So an entry of the change log says which change order its writer named. It is no proof that the approver approved that write.
 - An application that needs such a proof keeps the approval in its own workflow, and lets only that workflow write. It can store the reference of the approval in `externalReference`.
 
+A change order can be for one org unit.
+
+- `orgUnitId` names the org unit. A change order without it is for the whole realm.
+- The org unit must exist in the realm. If not, the write fails with 400 and `change_order.org_unit_unknown`.
+- The org unit does not limit the writes that name the change order.
+- An org unit that a change order names cannot be deleted.
+
 A change order that is in use keeps the values that others rely on.
 
 - A change order is in use once it is announced, or once an entry of the change log names it.
 - From then on its `effectiveDate`, its `approverUserId`, and its `requesterUserId` do not change. A `PUT` or a row of an import with another value fails with 409 and `change_order.value_fixed`. The error names the `id` and the `field`.
-- The other values still change, so a typing mistake in the title or the note can be corrected.
+- The other values still change, also the org unit, so a typing mistake in the title or the note can be corrected.
 - A restore is the one exception. It stores a change order as its export has it.
 - A change order keeps the ID of a user that Keycloak removed. A write that leaves that ID as it is does not fail.
 

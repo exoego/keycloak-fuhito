@@ -54,7 +54,7 @@ class RestoreKeysTest {
 
     private static RealmExport.Order newOrder(String id, String number) {
         return new RealmExport.Order(idNamed(id, ChangeOrderId::new), 1L, number, null, "X", null, null,
-                LocalDate.parse("2024-04-01"), null, null, null, "2024-03-01T00:00:00Z", null, null);
+                LocalDate.parse("2024-04-01"), null, null, null, null, "2024-03-01T00:00:00Z", null, null);
     }
 
     private static void assertError(String code, RealmExport document, String list, String id, String field,

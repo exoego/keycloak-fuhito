@@ -208,6 +208,6 @@ public record RealmExport(
     @Schema(name = "ExportChangeOrder", description = "A change order. It names its users by username.")
     public record Order(ChangeOrderId id, Long version, String number, String kind, String title, String note,
             LocalDate orderDate, LocalDate effectiveDate, String approver, String requester, String externalReference,
-            String createdAt, String announcedAt, String announcedBy) {
+            OrgUnitId orgUnitId, String createdAt, String announcedAt, String announcedBy) {
     }
 }

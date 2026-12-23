@@ -247,7 +247,7 @@ public final class RealmExportPages {
         return toPage(found, o -> o.id().value(), o -> new RealmExport.Order(o.id(), o.version(),
                 o.number(), o.kind(), o.title(), o.note(), o.orderDate(), o.effectiveDate(),
                 usernames.get(o.approverUserId()), usernames.get(o.requesterUserId()), o.externalReference(),
-                textOf(o.createdAt()), textOf(o.announcedAt()),
+                o.orgUnitId(), textOf(o.createdAt()), textOf(o.announcedAt()),
                 usernameInRealm(usernames.get(o.announcedByUserId()), o.announcedByUserId())));
     }
 

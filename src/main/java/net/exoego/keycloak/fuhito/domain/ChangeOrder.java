@@ -17,6 +17,7 @@ import java.time.LocalDate;
  * @param approverUserId the ID of the Keycloak user who approved the order, or null
  * @param requesterUserId the ID of the Keycloak user who asked for the order, or null
  * @param externalReference a reference to the order in another system, or null
+ * @param orgUnitId the org unit that the order is for, or null when it is for the whole realm
  * @param createdAt when the order was stored
  * @param announcedAt when the order was announced, or null when it was not announced yet
  * @param announcedByUserId the ID of the Keycloak user who recorded the announcement, or null
@@ -24,5 +25,5 @@ import java.time.LocalDate;
  */
 public record ChangeOrder(ChangeOrderId id, String number, String kind, String title, String note, LocalDate orderDate,
         LocalDate effectiveDate, UserId approverUserId, UserId requesterUserId, String externalReference,
-        Instant createdAt, Instant announcedAt, UserId announcedByUserId, long version) {
+        OrgUnitId orgUnitId, Instant createdAt, Instant announcedAt, UserId announcedByUserId, long version) {
 }

@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.service;
 
 import java.time.LocalDate;
 
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 
 /**
@@ -16,7 +17,9 @@ import net.exoego.keycloak.fuhito.domain.UserId;
  * @param approverUserId the ID of the Keycloak user who approved the order, or null
  * @param requesterUserId the ID of the Keycloak user who asked for the order, or null
  * @param externalReference a reference to the order in another system, or null
+ * @param orgUnitId the org unit that the order is for, or null when it is for the whole realm
  */
 public record ChangeOrderValues(String number, String kind, String title, String note, LocalDate orderDate,
-        LocalDate effectiveDate, UserId approverUserId, UserId requesterUserId, String externalReference) {
+        LocalDate effectiveDate, UserId approverUserId, UserId requesterUserId, String externalReference,
+        OrgUnitId orgUnitId) {
 }

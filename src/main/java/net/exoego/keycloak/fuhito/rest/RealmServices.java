@@ -252,7 +252,8 @@ final class RealmServices {
 
     ChangeOrderService changeOrderService() {
         return new ChangeOrderService(new JpaChangeOrderStore(entityManager, realmId),
-                new JpaChangeLogStore(entityManager, realmId), users, Clock.systemUTC());
+                new JpaChangeLogStore(entityManager, realmId), users, new JpaOrgUnitStore(entityManager, realmId),
+                Clock.systemUTC());
     }
 
     ChangeLogService changeLogService() {

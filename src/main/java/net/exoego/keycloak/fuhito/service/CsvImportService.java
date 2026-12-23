@@ -156,7 +156,7 @@ public class CsvImportService {
             Map.entry(Kind.EXTERNAL_IDS, Set.of("resourceType", "resourceId", "source", "externalId")),
             Map.entry(Kind.CHANGE_ORDERS, Set.of("id", "externalId", "source", "number", "kind", "title", "note",
                     "orderDate", "effectiveDate", "approverUserId", "approverUsername", "requesterUserId",
-                    "requesterUsername", "externalReference")),
+                    "requesterUsername", "externalReference", "orgUnitId", "orgUnitExternalId")),
             Map.entry(Kind.QUALIFICATIONS, Set.of("id", "source", "externalId", "personExternalId", "personId",
                     "username", "kind", "number", "validFrom", "validTo")),
             Map.entry(Kind.UNIT_ROLES, Set.of("id", "externalId", "source", "periodOfServiceExternalId",
@@ -359,7 +359,8 @@ public class CsvImportService {
                 cells.textOf("externalId"), cells.textOf("number"), cells.textOf("kind"), cells.textOf("title"),
                 cells.textOf("note"), cells.dateOf("orderDate"), cells.dateOf("effectiveDate"),
                 cells.textOf("approverUserId"), cells.textOf("approverUsername"), cells.textOf("requesterUserId"),
-                cells.textOf("requesterUsername"), cells.textOf("externalReference"), cells.nullKeys());
+                cells.textOf("requesterUsername"), cells.textOf("externalReference"),
+                cells.idOf("orgUnitId", OrgUnitId::new), cells.textOf("orgUnitExternalId"), cells.nullKeys());
     }
 
     private ImportExternalIdRow toExternalIdRow(CsvRowCells cells) {

@@ -232,8 +232,8 @@ public class RealmExportService {
                 o -> stores.changeOrders().insertNew(new ChangeOrder(
                         o.id(), o.number(), o.kind(), o.title(), o.note(), o.orderDate(),
                         o.effectiveDate(), users.get(o.approver()), users.get(o.requester()),
-                        o.externalReference(), parseInstant(o.createdAt()), parseInstant(o.announcedAt()),
-                        users.get(o.announcedBy()), versionOrFirst(o.version())))));
+                        o.externalReference(), o.orgUnitId(), parseInstant(o.createdAt()),
+                        parseInstant(o.announcedAt()), users.get(o.announcedBy()), versionOrFirst(o.version())))));
         // An ID of another system needs the resource that has it.
         counts.put("external-ids", writeEach("external-ids", document.externalIds(), x -> {
             ExternalIdRow.ResourceKind kind = ExternalIdRow.ResourceKind.valueOf(x.resourceType());

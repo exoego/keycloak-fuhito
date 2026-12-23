@@ -7,6 +7,7 @@ import java.util.Objects;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
+import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.ChangeOrderValues;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
@@ -57,6 +58,9 @@ public record ChangeOrderRepresentation(
         String requesterUserId,
         @Schema(description = "A reference to the order in another system.", maxLength = 255)
         String externalReference,
+        @Schema(description = "The ID of the org unit that the order is for. An order without it is for the whole "
+                + "realm.")
+        OrgUnitId orgUnitId,
         @Schema(
                 description = "When the order was stored, in UTC. A write of a stored order with another value fails "
                         + "with 400 and `invalid.value_fixed`.",
@@ -105,7 +109,7 @@ public record ChangeOrderRepresentation(
         return new ChangeOrderRepresentation(order.id(), order.version(), order.number(),
                 order.kind(), order.title(), order.note(), order.orderDate(), order.effectiveDate(),
                 KeycloakId.textOf(order.approverUserId()), KeycloakId.textOf(order.requesterUserId()),
-                order.externalReference(),
+                order.externalReference(), order.orgUnitId(),
                 order.createdAt().toString(), Objects.toString(order.announcedAt(), null),
                 KeycloakId.textOf(order.announcedByUserId()),
                 null, null, ExternalIdPairRepresentation.ofIds(ids.ofResource(order.id(), null)));
@@ -114,6 +118,6 @@ public record ChangeOrderRepresentation(
     ChangeOrderValues toValues() {
         return new ChangeOrderValues(number, kind, title, note, orderDate, effectiveDate,
                 KeycloakId.ofText(approverUserId, UserId::new), KeycloakId.ofText(requesterUserId, UserId::new),
-                externalReference);
+                externalReference, orgUnitId);
     }
 }

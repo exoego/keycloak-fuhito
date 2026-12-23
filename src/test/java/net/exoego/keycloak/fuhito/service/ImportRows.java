@@ -85,7 +85,8 @@ final class ImportRows {
             String kind, String title, String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId,
             String approverUsername, String requesterUserId, String requesterUsername, String externalReference) {
         return new ImportChangeOrderRow(id, source, externalId, number, kind, title, note, orderDate, effectiveDate,
-                approverUserId, approverUsername, requesterUserId, requesterUsername, externalReference, Set.of());
+                approverUserId, approverUsername, requesterUserId, requesterUsername, externalReference,
+                null, null, Set.of());
     }
 
     static ImportExternalIdRow externalIdRow(String resourceType, AnyResourceId resourceId, String source,

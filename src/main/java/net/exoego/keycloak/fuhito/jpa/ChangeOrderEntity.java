@@ -51,6 +51,9 @@ public class ChangeOrderEntity implements VersionedRow {
     @Column(name = "EXTERNAL_REFERENCE", length = 255)
     String externalReference;
 
+    @Column(name = "ORG_UNIT_ID", length = 36)
+    String orgUnitId;
+
     @Column(name = "CREATED_AT", nullable = false)
     Instant createdAt;
 
