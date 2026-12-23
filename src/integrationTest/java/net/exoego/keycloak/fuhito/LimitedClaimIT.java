@@ -67,7 +67,7 @@ class LimitedClaimIT {
         return namesIn(token.get("assignments"), "orgUnitName");
     }
 
-    private static int statusOfNewMapper(String limit) {
+    private static int statusOfNewMapper(Map<String, String> settings) {
         var clients = KEYCLOAK.getKeycloakAdminClient().realm(realm.name).clients();
         var client = new ClientRepresentation();
         client.setClientId("checked-" + UUID.randomUUID());
@@ -77,7 +77,7 @@ class LimitedClaimIT {
         mapper.setName("limited");
         mapper.setProtocol("openid-connect");
         mapper.setProtocolMapper(MAPPER);
-        mapper.setConfig(Map.of(LIMIT, limit));
+        mapper.setConfig(settings);
         try (Response response = clients.get(id).getProtocolMappers().createMapper(mapper)) {
             return response.getStatus();
         }
@@ -121,10 +121,11 @@ class LimitedClaimIT {
 
     @Test
     void aMapperTakesOnlyIdsOfOrgUnitsOfTheRealm() {
-        assertEquals(201, statusOfNewMapper(hospital + "##" + clinic));
-        assertEquals(201, statusOfNewMapper(""));
-        assertEquals(400, statusOfNewMapper(UUID.randomUUID().toString()));
-        assertEquals(400, statusOfNewMapper(hospital + "##"));
-        assertEquals(400, statusOfNewMapper("中央病院"));
+        assertEquals(201, statusOfNewMapper(null));
+        assertEquals(201, statusOfNewMapper(Map.of(LIMIT, hospital + "##" + clinic)));
+        assertEquals(201, statusOfNewMapper(Map.of(LIMIT, "")));
+        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, UUID.randomUUID().toString())));
+        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, hospital + "##")));
+        assertEquals(400, statusOfNewMapper(Map.of(LIMIT, "中央病院")));
     }
 }
