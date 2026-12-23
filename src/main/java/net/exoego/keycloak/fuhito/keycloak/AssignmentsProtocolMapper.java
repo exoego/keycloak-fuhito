@@ -176,7 +176,7 @@ public class AssignmentsProtocolMapper extends EntryListMapper {
     // An empty item is an error and not skipped, because a limit must never turn into no limit. Keycloak leaves a
     // setting with an empty text out.
     private static Set<OrgUnitId> limitOf(ProtocolMapperModel mapper) {
-        String ids = mapper.getConfig() == null ? null : mapper.getConfig().get(LIMIT_ORG_UNIT_IDS);
+        String ids = settingOf(mapper, LIMIT_ORG_UNIT_IDS);
         if (ids == null) {
             return Set.of();
         }
