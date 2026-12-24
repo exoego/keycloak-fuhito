@@ -202,7 +202,8 @@ public class TransferService {
         List<PeriodOfServiceId> ids = moves.stream().map(move -> move.periodOfService().id()).toList();
         Holding holding = readHolding(ids, date);
         EmploymentsByStaffNumber employments = new EmploymentsByStaffNumber(store);
-        List<Employment> joined = checkMoves(moves, employer, date, holding, endReason, reason, employments);
+        List<Employment> joined = checkMoves(moves, employer, date, holding, new GivenReason(endReason, reason),
+                employments);
         RefItemId reasonId = reason.map(RefItem::id).orElse(null);
         moves.forEach(move -> {
             guards.units().requireResource(move.periodOfService().personId());
@@ -268,9 +269,13 @@ public class TransferService {
         return transfers;
     }
 
+    // The end reason that the request gives, and its item when the realm has one with the code.
+    private record GivenReason(EndReasonCode code, Optional<RefItem> item) {
+    }
+
     // The checks of each move come in the order of the moves, as if they were made one by one.
     private List<Employment> checkMoves(List<Move> moves, Employer employer, LocalDate date, Holding holding,
-            EndReasonCode endReason, Optional<RefItem> reason, EmploymentsByStaffNumber employments) {
+            GivenReason reason, EmploymentsByStaffNumber employments) {
         employments.readAhead(moves.stream().map(Move::staffNumber).filter(Objects::nonNull).toList());
         Consumer<ValidPeriod> covers = employers.coverageCheck(employer);
         List<Employment> joined = new ArrayList<>();
@@ -297,8 +302,8 @@ public class TransferService {
             Employment employment = employments.employmentOf(old.personId(), employer, move.staffNumber());
             employments.keepNew(employment);
             joined.add(employment);
-            if (endReason != null) {
-                requireUsable(endReason, reason, old.endReasonId());
+            if (reason.code() != null) {
+                requireUsable(reason.code(), reason.item(), old.endReasonId());
             }
         }
         return joined;

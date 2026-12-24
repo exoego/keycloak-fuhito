@@ -179,21 +179,25 @@ final class PeriodOfServiceImport {
             }
             return Outcome.CREATED;
         }
-        return changeStored(row, index, name, before.get(), personId, employerId, continues);
+        return changeStored(row, index, name, before.get(), new RowReferences(personId, employerId, continues));
+    }
+
+    // The person, the employer, and the earlier period of service that a row names.
+    private record RowReferences(PersonId personId, OrgUnitId employerId, PeriodOfServiceId continues) {
     }
 
     private Outcome changeStored(ImportPeriodOfServiceRow row, int index, String name, PeriodOfServiceView before,
-            PersonId personId, OrgUnitId employerId, PeriodOfServiceId continues) {
+            RowReferences references) {
         PeriodOfService periodOfService = before.periodOfService();
         PeriodOfServiceId id = periodOfService.id();
-        if (!periodOfService.personId().equals(personId)) {
+        if (!periodOfService.personId().equals(references.personId())) {
             throw FuhitoException.dataConflict("import.user_mismatch", Map.of("externalId", name));
         }
         // The employer never changes. A transfer to another employer is the way to move a person. The code of an
         // external employer is compared, so a row may name an item that is no longer active. Null names none.
         boolean givesEmployer = row.givesKey("employerExternalId", row.employerExternalId())
                 || row.givesKey("employerId", row.employerId());
-        if ((givesEmployer && !Objects.equals(employerId, periodOfService.employer().legalEntityId()))
+        if ((givesEmployer && !Objects.equals(references.employerId(), periodOfService.employer().legalEntityId()))
                 || (row.givesKey("externalEmployer", row.externalEmployer())
                         && !Objects.equals(CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer",
                                 row.externalEmployer()), before.externalEmployer()))) {
@@ -206,7 +210,7 @@ final class PeriodOfServiceImport {
         boolean givesContinued =
                 row.givesKey("continuesPeriodOfServiceExternalId", row.continuesPeriodOfServiceExternalId())
                 || row.givesKey("continuesPeriodOfServiceId", row.continuesPeriodOfServiceId());
-        if (givesContinued && !Objects.equals(continues, periodOfService.continuesPeriodOfServiceId())) {
+        if (givesContinued && !Objects.equals(references.continues(), periodOfService.continuesPeriodOfServiceId())) {
             throw FuhitoException.dataConflict("import.continues_mismatch", Map.of("externalId", name));
         }
         ImportMatch.checkFixed(row, id, "validFrom", periodOfService.period().from(), row.validFrom());

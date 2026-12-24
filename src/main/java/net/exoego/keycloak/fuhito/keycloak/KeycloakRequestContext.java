@@ -31,6 +31,7 @@ import net.exoego.keycloak.fuhito.domain.Messages;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.ResourceChange;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeOrderStore;
@@ -410,8 +411,10 @@ final class KeycloakRequestContext implements RequestContext {
                     .representation(JsonBodyWriter.MAPPER.valueToTree(change.representation()))
                     .success();
             entries.add(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
-                    Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId, change.resourceType(),
-                    change.resourceId(), change.change(), change.resourcePath(), changeOrderId));
+                    Instant.now().truncatedTo(ChronoUnit.MILLIS), actorUserId,
+                    new ResourceChange(change.resourceType(), change.resourceId(), change.change(),
+                            change.resourcePath()),
+                    changeOrderId));
         }
         JpaChangeLogStore log = new JpaChangeLogStore(entityManager, realmId());
         List<ChangeLogEntry> writes = log.appendAll(entries);

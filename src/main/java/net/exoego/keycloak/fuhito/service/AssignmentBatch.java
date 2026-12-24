@@ -147,8 +147,9 @@ final class AssignmentBatch {
         ExternalIdRow.Pair externalId = ids.checkPair(null, request.source(), request.externalId());
 
         AssignmentId assignmentId = ExtensionId.randomId(AssignmentId::new);
-        Assignment row = rules.buildRow(ExtensionId.randomId(AssignmentRowId::new), assignmentId, periodOfServiceId,
-                orgUnitId, period, request, null, request.source());
+        var placement = new AssignmentRules.Placement(ExtensionId.randomId(AssignmentRowId::new), assignmentId,
+                periodOfServiceId, orgUnitId, period);
+        Assignment row = rules.buildRow(placement, request, null, request.source());
         guards.masked().requireNone(periodOfService.personId(), "attributes", row.attributes());
         guards.masked().requireNone(periodOfService.personId(), "externalId", externalId);
         List<AssignmentId> holders = rules.claimPrimary(row, request, rowsOf(periodOfServiceId), endings);
