@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -42,10 +43,12 @@ final class Rows {
      * @param unitParameter the name of the parameter with the ID of the unit
      * @return the condition
      */
-    static String ofUnit(String realmPath, String unitParameter) {
-        String realmOfUnit = "(select realmUnit.realmId from OrgUnitEntity realmUnit where realmUnit.id = :%s)"
-                .formatted(unitParameter);
-        return "%1$s = %2$s and %2$s = :realmId".formatted(realmPath, realmOfUnit);
+    static QueryText ofUnit(@CompileTimeConstant final String realmPath,
+            @CompileTimeConstant final String unitParameter) {
+        QueryText realmOfUnit = QueryText.ofTemplate(
+                "(select realmUnit.realmId from OrgUnitEntity realmUnit where realmUnit.id = :%s)",
+                QueryText.ofConstant(unitParameter));
+        return QueryText.ofTemplate("%1$s = %2$s and %2$s = :realmId", QueryText.ofConstant(realmPath), realmOfUnit);
     }
 
     /**
@@ -59,10 +62,12 @@ final class Rows {
      * @param keyParameter the name of the parameter with the key
      * @return the condition
      */
-    static String ofRecord(String realmPath, String entity, String keyPath, String keyParameter) {
-        String realmOfRecord = "(select distinct realmRecord.realmId from %s realmRecord where realmRecord.%s = :%s)"
-                .formatted(entity, keyPath, keyParameter);
-        return "%1$s = %2$s and %2$s = :realmId".formatted(realmPath, realmOfRecord);
+    static QueryText ofRecord(@CompileTimeConstant final String realmPath, @CompileTimeConstant final String entity,
+            @CompileTimeConstant final String keyPath, @CompileTimeConstant final String keyParameter) {
+        QueryText realmOfRecord = QueryText.ofTemplate(
+                "(select distinct realmRecord.realmId from %s realmRecord where realmRecord.%s = :%s)",
+                QueryText.ofConstant(entity), QueryText.ofConstant(keyPath), QueryText.ofConstant(keyParameter));
+        return QueryText.ofTemplate("%1$s = %2$s and %2$s = :realmId", QueryText.ofConstant(realmPath), realmOfRecord);
     }
 
     /**
@@ -74,8 +79,8 @@ final class Rows {
      * @param realmPath the path of the realm of the row
      * @return the condition
      */
-    static String ofPage(String realmPath) {
-        return "(%s || '') = :realmId".formatted(realmPath);
+    static QueryText ofPage(@CompileTimeConstant final String realmPath) {
+        return QueryText.ofTemplate("(%s || '') = :realmId", QueryText.ofConstant(realmPath));
     }
 
     /**
@@ -90,12 +95,14 @@ final class Rows {
      * @param ids the query of all IDs, with the name {@code id} and in the order of the ID
      * @return the query, with the parameters that {@link #bindPage} sets
      */
-    static String pageOfIds(String select, String entity, String joins, String ids) {
-        return """
+    static QueryText pageOfIds(@CompileTimeConstant final String select, @CompileTimeConstant final String entity,
+            @CompileTimeConstant final String joins, QueryText ids) {
+        return QueryText.ofTemplate("""
                 select %s from (
-                    select largest.id as id from (%s offset :first rows fetch first %d rows only) largest
+                    select largest.id as id from (%s offset :first rows fetch first %s rows only) largest
                     order by largest.id fetch first :max rows only) k
-                join %s r on r.id = k.id %s order by r.id""".formatted(select, ids, Page.LARGEST_MAX, entity, joins);
+                join %s r on r.id = k.id %s order by r.id""", QueryText.ofConstant(select), ids,
+                QueryText.ofNumber(Page.LARGEST_MAX), QueryText.ofConstant(entity), QueryText.ofConstant(joins));
     }
 
     // The page refuses a max above the fixed limit of pageOfIds, which would lose rows.
@@ -117,7 +124,8 @@ final class Rows {
         if (!ReadLimit.isLimited(em)) {
             return em.find(type, id);
         }
-        return em.createQuery("select x from %s x where x.id = :id".formatted(type.getSimpleName()), type)
+        return em.createQuery(
+                        QueryText.ofTemplate("select x from %s x where x.id = :id", QueryText.entityName(type)).toQueryString(), type)
                 .setParameter("id", id)
                 .getResultList().stream()
                 .findFirst()

@@ -23,11 +23,11 @@ import net.exoego.keycloak.fuhito.store.WriteScopes;
 public class JpaWriteScopes implements WriteScopes {
 
     // The conditions on a period of service e that name the periods of service of a scope.
-    private static final String OF_PERSON = "e.personId = :id";
-    private static final String ONE = "e.id = :id";
-    private static final String OF_EMPLOYER = "e.employerId = :id";
-    private static final String OF_ASSIGNMENT = "e.id in (select b.periodOfServiceId from AssignmentEntity b "
-            + "where b.assignmentId = :id)";
+    private static final QueryText OF_PERSON = QueryText.ofConstant("e.personId = :id");
+    private static final QueryText ONE = QueryText.ofConstant("e.id = :id");
+    private static final QueryText OF_EMPLOYER = QueryText.ofConstant("e.employerId = :id");
+    private static final QueryText OF_ASSIGNMENT = QueryText.ofConstant(
+            "e.id in (select b.periodOfServiceId from AssignmentEntity b where b.assignmentId = :id)");
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -48,10 +48,10 @@ public class JpaWriteScopes implements WriteScopes {
         Map<String, Set<String>> all = periodsOfService(OF_PERSON, ExtensionId.textOf(personId));
         if (personId != null) {
             all.put("people", Set.of(personId.value()));
-            all.put("qualifications", idsByQuery("""
-                    select q.realmId, q.id from QualificationEntity q where q.personId = :id""", personId.value()));
-            all.get("reporting-lines").addAll(idsByQuery("""
-                    select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :id""",
+            all.put("qualifications", idsByQuery(QueryText.ofConstant("""
+                    select q.realmId, q.id from QualificationEntity q where q.personId = :id"""), personId.value()));
+            all.get("reporting-lines").addAll(idsByQuery(QueryText.ofConstant("""
+                    select l.realmId, l.id from ReportingLineEntity l where l.managerPersonId = :id"""),
                     personId.value()));
         }
         return all;
@@ -106,37 +106,40 @@ public class JpaWriteScopes implements WriteScopes {
     }
 
     // The assignments of every period of service of the people of the periods of service that a condition names.
-    private static String ofPeople(String condition) {
-        return """
+    private static QueryText ofPeople(QueryText condition) {
+        return QueryText.ofTemplate("""
                 select distinct a.realmId, a.assignmentId from AssignmentEntity a where a.periodOfServiceId in
                 (select p.id from PeriodOfServiceEntity p where p.personId in
-                (select e.personId from PeriodOfServiceEntity e where %s))""".formatted(condition);
+                (select e.personId from PeriodOfServiceEntity e where %s))""", condition);
     }
 
     // Each condition is one of the fixed texts above.
-    private Map<String, Set<String>> periodsOfService(String condition, String id) {
-        String periodsOfService = "select e.id from PeriodOfServiceEntity e where " + condition;
-        String assignments = "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in ("
-                + periodsOfService + ")";
+    private Map<String, Set<String>> periodsOfService(QueryText condition, String id) {
+        QueryText periodsOfService = QueryText.ofConstant("select e.id from PeriodOfServiceEntity e where ")
+                .followedBy(condition);
+        QueryText assignments = QueryText.ofTemplate(
+                "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in (%s)", periodsOfService);
         Map<String, Set<String>> all = new HashMap<>();
         all.put("periods-of-service",
-                idsByQuery("select e.realmId, e.id from PeriodOfServiceEntity e where " + condition, id));
+                idsByQuery(QueryText.ofConstant("select e.realmId, e.id from PeriodOfServiceEntity e where ")
+                        .followedBy(condition), id));
         all.put("people",
-                idsByQuery("select e.realmId, e.personId from PeriodOfServiceEntity e where " + condition, id));
+                idsByQuery(QueryText.ofConstant("select e.realmId, e.personId from PeriodOfServiceEntity e where ")
+                        .followedBy(condition), id));
         all.put("assignments", idsByQuery(ofPeople(condition), id));
-        all.put("unit-roles", idsByQuery("select r.realmId, r.id from UnitRoleEntity r "
-                + "where r.periodOfServiceId in (" + periodsOfService + ")", id));
-        all.put("reporting-lines", idsByQuery("select l.realmId, l.id from ReportingLineEntity l "
-                + "where l.assignmentId in (" + assignments + ")", id));
+        all.put("unit-roles", idsByQuery(QueryText.ofTemplate(
+                "select r.realmId, r.id from UnitRoleEntity r where r.periodOfServiceId in (%s)", periodsOfService), id));
+        all.put("reporting-lines", idsByQuery(QueryText.ofTemplate(
+                "select l.realmId, l.id from ReportingLineEntity l where l.assignmentId in (%s)", assignments), id));
         return all;
     }
 
     // Each query finds the realm and the ID of its rows by an ID alone, for the reason in Rows.inRealm.
-    private Set<String> idsByQuery(String query, String id) {
+    private Set<String> idsByQuery(QueryText query, String id) {
         if (id == null) {
             return new HashSet<>();
         }
-        return em.createQuery(query, Object[].class)
+        return em.createQuery(query.toQueryString(), Object[].class)
                 .setParameter("id", id)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))

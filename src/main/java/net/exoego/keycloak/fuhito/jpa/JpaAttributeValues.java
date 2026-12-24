@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -22,46 +23,53 @@ public class JpaAttributeValues implements AttributeValueStore {
 
     // The table of the rows with attributes and its column that names the resource of a row. The table that holds
     // the version of the resource and its column that names the resource. The entities of the two tables.
-    private record Table(String rows, String resource, String versions, String versionOf, Class<?> rowEntity,
-            Class<?> versionEntity) {
+    private record Table(QueryText rows, QueryText resource, QueryText versions, QueryText versionOf,
+            Class<?> rowEntity, Class<?> versionEntity) {
+
+        static Table ofNames(@CompileTimeConstant final String rows, @CompileTimeConstant final String resource,
+                @CompileTimeConstant final String versions, @CompileTimeConstant final String versionOf,
+                Class<?> rowEntity, Class<?> versionEntity) {
+            return new Table(QueryText.ofConstant(rows), QueryText.ofConstant(resource),
+                    QueryText.ofConstant(versions), QueryText.ofConstant(versionOf), rowEntity, versionEntity);
+        }
     }
 
     private static final Map<Target, Table> TABLES = new EnumMap<>(Map.of(
-            Target.ORG_UNIT, new Table("FUHITO_ORG_UNIT_VERSION", "ORG_UNIT_ID", "FUHITO_ORG_UNIT", "ID",
+            Target.ORG_UNIT, Table.ofNames("FUHITO_ORG_UNIT_VERSION", "ORG_UNIT_ID", "FUHITO_ORG_UNIT", "ID",
                     OrgUnitVersionEntity.class, OrgUnitEntity.class),
-            Target.PERSON, new Table("FUHITO_PERSON", "ID", "FUHITO_PERSON", "ID", PersonEntity.class,
+            Target.PERSON, Table.ofNames("FUHITO_PERSON", "ID", "FUHITO_PERSON", "ID", PersonEntity.class,
                     PersonEntity.class),
-            Target.EMPLOYMENT_TERMS, new Table("FUHITO_EMPLOYMENT_TERMS", "PERIOD_OF_SERVICE_ID",
+            Target.EMPLOYMENT_TERMS, Table.ofNames("FUHITO_EMPLOYMENT_TERMS", "PERIOD_OF_SERVICE_ID",
             "FUHITO_PERIOD_OF_SERVICE", "ID",
                     EmploymentTermsEntity.class, PeriodOfServiceEntity.class),
-            Target.ASSIGNMENT, new Table("FUHITO_ASSIGNMENT", "ASSIGNMENT_ID", "FUHITO_ASSIGNMENT_VERSION", "ID",
+            Target.ASSIGNMENT, Table.ofNames("FUHITO_ASSIGNMENT", "ASSIGNMENT_ID", "FUHITO_ASSIGNMENT_VERSION", "ID",
                     AssignmentEntity.class, AssignmentVersionEntity.class),
-            Target.QUALIFICATION, new Table("FUHITO_QUALIFICATION", "ID", "FUHITO_QUALIFICATION", "ID",
+            Target.QUALIFICATION, Table.ofNames("FUHITO_QUALIFICATION", "ID", "FUHITO_QUALIFICATION", "ID",
                     QualificationEntity.class, QualificationEntity.class),
-            Target.REF_ITEM, new Table("FUHITO_REF_ITEM", "ID", "FUHITO_REF_ITEM", "ID", RefItemEntity.class,
+            Target.REF_ITEM, Table.ofNames("FUHITO_REF_ITEM", "ID", "FUHITO_REF_ITEM", "ID", RefItemEntity.class,
                     RefItemEntity.class)));
 
     // The type json keeps the text of a value. The type jsonb would write a number such as 1E+300 with all its digits.
-    private static final String MISSING = """
-            coalesce(json_typeof(cast(r.ATTRIBUTES as json) -> cast(:name as text)), 'null') = 'null'""";
+    private static final QueryText MISSING = QueryText.ofConstant("""
+            coalesce(json_typeof(cast(r.ATTRIBUTES as json) -> cast(:name as text)), 'null') = 'null'""");
 
-    private static final String PRESENT = """
-            coalesce(json_typeof(cast(r.ATTRIBUTES as json) -> cast(:name as text)), 'null') <> 'null'""";
+    private static final QueryText PRESENT = QueryText.ofConstant("""
+            coalesce(json_typeof(cast(r.ATTRIBUTES as json) -> cast(:name as text)), 'null') <> 'null'""");
 
     // The other pairs of the row in their order, and the new pair last.
-    private static final String FILLED = """
+    private static final QueryText FILLED = QueryText.ofConstant("""
             coalesce((select '{' || string_agg(e.k || ':' || e.v, ',' order by e.n) || '}' from (
               select cast(to_json(p.key) as text) as k, cast(p.value as text) as v, p.n
               from json_each(cast(r.ATTRIBUTES as json)) with ordinality as p(key, value, n)
               where p.key <> cast(:name as text)
               union all
-              select cast(to_json(cast(:name as text)) as text), cast(:value as text), 9223372036854775807) e), '{}')""";
+              select cast(to_json(cast(:name as text)) as text), cast(:value as text), 9223372036854775807) e), '{}')""");
 
-    private static final String CLEARED = """
+    private static final QueryText CLEARED = QueryText.ofConstant("""
             coalesce((select '{' || string_agg(cast(to_json(p.key) as text) || ':' || cast(p.value as text), ','
                 order by p.n) || '}'
               from json_each(cast(r.ATTRIBUTES as json)) with ordinality as p(key, value, n)
-              where p.key <> cast(:name as text)), '{}')""";
+              where p.key <> cast(:name as text)), '{}')""");
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -87,17 +95,17 @@ public class JpaAttributeValues implements AttributeValueStore {
         return countRows(target, name, PRESENT);
     }
 
-    private long countRows(Target target, String name, String condition) {
-        return ((Number) bindRealmAndName(em.createNativeQuery("""
-                select count(*) from %s r where r.REALM_ID = :realmId and %s"""
-                .formatted(TABLES.get(target).rows(), condition)), name).getSingleResult()).longValue();
+    private long countRows(Target target, String name, QueryText condition) {
+        return ((Number) bindRealmAndName(em.createNativeQuery(QueryText.ofTemplate("""
+                select count(*) from %s r where r.REALM_ID = :realmId and %s""",
+                        TABLES.get(target).rows(), condition).toQueryString()), name).getSingleResult()).longValue();
     }
 
     @Override
     public long largestAfterFill(Target target, String name, Object value) {
-        return ((Number) bindRealmAndName(em.createNativeQuery("""
-                select coalesce(max(octet_length(%s)), 0) from %s r where r.REALM_ID = :realmId and %s"""
-                .formatted(FILLED, TABLES.get(target).rows(), MISSING)), name)
+        return ((Number) bindRealmAndName(em.createNativeQuery(QueryText.ofTemplate("""
+                select coalesce(max(octet_length(%s)), 0) from %s r where r.REALM_ID = :realmId and %s""",
+                        FILLED, TABLES.get(target).rows(), MISSING).toQueryString()), name)
                 .setParameter("value", JsonConverters.jsonText(value))
                 .getSingleResult()).longValue();
     }
@@ -114,20 +122,20 @@ public class JpaAttributeValues implements AttributeValueStore {
 
     // Counts up the version of the resource of each row that the condition picks, once in the transaction, and then
     // writes the new attributes of those rows.
-    private List<String> writeAttributes(Target target, String name, String condition, String attributes,
+    private List<String> writeAttributes(Target target, String name, QueryText condition, QueryText attributes,
             Map<String, Object> values) {
         Table table = TABLES.get(target);
         // The session must not keep a copy of a row that the statements change.
         JpaLongWrite.flushAndDetach(em, entity -> entity.getClass() == table.rowEntity()
                 || entity.getClass() == table.versionEntity());
-        String resources = """
-                select r.%s from %s r where r.REALM_ID = :realmId and %s"""
-                .formatted(table.resource(), table.rows(), condition);
+        QueryText resources = QueryText.ofTemplate("""
+                select r.%s from %s r where r.REALM_ID = :realmId and %s""",
+                        table.resource(), table.rows(), condition);
         Map<String, List<String>> versionRows = new LinkedHashMap<>();
-        for (Object row : bindRealmAndName(em.createNativeQuery("""
+        for (Object row : bindRealmAndName(em.createNativeQuery(QueryText.ofTemplate("""
                 select v.ID as ROW_ID, v.%1$s as RESOURCE_ID from %2$s v
-                where v.REALM_ID = :realmId and v.%1$s in (%3$s) order by v.%1$s, v.ID"""
-                .formatted(table.versionOf(), table.versions(), resources)), name).getResultList()) {
+                where v.REALM_ID = :realmId and v.%1$s in (%3$s) order by v.%1$s, v.ID""",
+                        table.versionOf(), table.versions(), resources).toQueryString()), name).getResultList()) {
             Object[] ids = (Object[]) row;
             versionRows.computeIfAbsent((String) ids[1], any -> new ArrayList<>()).add((String) ids[0]);
         }
@@ -139,15 +147,15 @@ public class JpaAttributeValues implements AttributeValueStore {
                         .anyMatch(id -> JpaLongWrite.isMarkedCounted(table.versionEntity(), id)))
                 .map(Map.Entry::getKey)
                 .toList();
-        Query versions = bindRealmAndName(em.createNativeQuery("""
+        Query versions = bindRealmAndName(em.createNativeQuery(QueryText.ofTemplate("""
                 update %1$s v set VERSION = v.VERSION + 1
                 where v.REALM_ID = :realmId and v.%2$s in (%3$s)
-                and v.%2$s not in (select unnest(cast(:counted as varchar[])))"""
-                .formatted(table.versions(), table.versionOf(), resources)), name);
+                and v.%2$s not in (select unnest(cast(:counted as varchar[])))""",
+                        table.versions(), table.versionOf(), resources).toQueryString()), name);
         versions.setParameter("counted", ManyIds.arrayOf(counted)).executeUpdate();
-        Query rows = bindRealmAndName(em.createNativeQuery("""
-                update %s r set ATTRIBUTES = %s where r.REALM_ID = :realmId and %s"""
-                .formatted(table.rows(), attributes, condition)), name);
+        Query rows = bindRealmAndName(em.createNativeQuery(QueryText.ofTemplate("""
+                update %s r set ATTRIBUTES = %s where r.REALM_ID = :realmId and %s""",
+                        table.rows(), attributes, condition).toQueryString()), name);
         values.forEach(rows::setParameter);
         rows.executeUpdate();
         JpaLongWrite.markCounted(table.versionEntity(),

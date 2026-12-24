@@ -2,6 +2,8 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.util.Collection;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
+
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 
@@ -23,8 +25,12 @@ final class ManyIds {
      * @param parameter the name of the parameter, which takes the value of {@link #arrayOf}
      * @return the condition
      */
-    static String isOneOf(String path, String parameter) {
-        return "cast(sql('? = any(?)', %s, :%s) as boolean)".formatted(path, parameter);
+    static QueryText isOneOf(@CompileTimeConstant final String path, @CompileTimeConstant final String parameter) {
+        return isOneOf(QueryText.ofConstant(path), parameter);
+    }
+
+    static QueryText isOneOf(QueryText path, @CompileTimeConstant final String parameter) {
+        return QueryText.ofTemplate("cast(sql('? = any(?)', %s, :%s) as boolean)", path, QueryText.ofConstant(parameter));
     }
 
     /**
@@ -35,8 +41,8 @@ final class ManyIds {
      * @param parameter the name of the parameter, which takes the value of {@link #arrayOf}
      * @return the derived table, to put after {@code from} with an alias
      */
-    static String derivedTable(String parameter) {
-        return "(select cast(sql('unnest(?)', :%s) as String) as id)".formatted(parameter);
+    static QueryText derivedTable(@CompileTimeConstant final String parameter) {
+        return QueryText.ofTemplate("(select cast(sql('unnest(?)', :%s) as String) as id)", QueryText.ofConstant(parameter));
     }
 
     /**

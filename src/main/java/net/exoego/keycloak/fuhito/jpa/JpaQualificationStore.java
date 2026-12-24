@@ -56,21 +56,18 @@ public class JpaQualificationStore implements QualificationStore {
     // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(QualificationStore.QualificationFilter search, String afterId, boolean count,
             Class<T> type) {
-        StringBuilder text = new StringBuilder(count
-                ? "select count(q) from QualificationEntity q where q.realmId = :realmId"
-                : "select q.id as id from QualificationEntity q where " + Rows.ofPage("q.realmId"));
-        if (search.kindId() != null) {
-            text.append(" and q.kindId = :kindId");
-        }
-        if (search.date() != null) {
-            text.append(" and q.validFrom <= :date and (q.validTo is null or q.validTo > :date)");
-        }
-        if (afterId != null) {
-            text.append(" and q.id > :afterId");
-        }
-        TypedQuery<T> query = em.createQuery(count ? text.toString()
+        QueryText filters = QueryText.ofConstant(search.kindId() == null ? "" : " and q.kindId = :kindId")
+                .followedBy(search.date() == null ? ""
+                        : " and q.validFrom <= :date and (q.validTo is null or q.validTo > :date)")
+                .followedBy(afterId == null ? "" : " and q.id > :afterId");
+        QueryText text = count
+                ? QueryText.ofConstant("select count(q) from QualificationEntity q where q.realmId = :realmId")
+                        .followedBy(filters)
                 : Rows.pageOfIds("r, p.userId", "QualificationEntity", "join r.person p",
-                        text.append(" order by q.id").toString()), type)
+                        QueryText.ofConstant("select q.id as id from QualificationEntity q where ")
+                                .followedBy(Rows.ofPage("q.realmId")).followedBy(filters)
+                                .followedBy(" order by q.id"));
+        TypedQuery<T> query = em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value());
         if (search.kindId() != null) {
             query.setParameter("kindId", search.kindId().value());

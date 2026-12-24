@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -25,42 +26,44 @@ import net.exoego.keycloak.fuhito.store.ReportingLineStore;
  */
 public class JpaReportingLineStore implements ReportingLineStore {
 
-    private static String onDate(String alias) {
-        return "validFrom <= :date and (%1$s.validTo is null or %1$s.validTo > :date)".formatted(alias);
+    private static QueryText onDate(@CompileTimeConstant final String alias) {
+        return QueryText.ofTemplate("validFrom <= :date and (%1$s.validTo is null or %1$s.validTo > :date)",
+                QueryText.ofConstant(alias));
     }
 
     // The row is of the realm, and so are the terms of its period of service. With the realm, PostgreSQL could read
     // every term of a realm that the statistics do not know yet.
-    private static String presentOnDate(String row, String t) {
-        return """
+    private static QueryText presentOnDate(@CompileTimeConstant final String row, @CompileTimeConstant final String t) {
+        return QueryText.ofTemplate("""
                 exists (select 1 from EmploymentTermsEntity %2$s where %2$s.periodOfServiceId = %1$s.periodOfServiceId
-                    and %2$s.status = 'ACTIVE' and %2$s.%3$s)"""
-                .formatted(row, t, onDate(t));
+                    and %2$s.status = 'ACTIVE' and %2$s.%3$s)""", QueryText.ofConstant(row), QueryText.ofConstant(t),
+                onDate(t));
     }
 
-    private static String isActingHead(String row, String k) {
-        return "exists (select 1 from RefItemEntity %2$s where %2$s.id = %1$s.kindId and %2$s.actingHead = true)"
-                .formatted(row, k);
+    private static QueryText isActingHead(@CompileTimeConstant final String row, @CompileTimeConstant final String k) {
+        return QueryText.ofTemplate(
+                "exists (select 1 from RefItemEntity %2$s where %2$s.id = %1$s.kindId and %2$s.actingHead = true)",
+                QueryText.ofConstant(row), QueryText.ofConstant(k));
     }
 
     // True when the unit of the row has a present acting head. Each use gets its own aliases.
-    private static String actingPresent(String row, String prefix) {
-        String r = prefix + "r";
-        return """
+    private static QueryText actingPresent(@CompileTimeConstant final String row, @CompileTimeConstant final String prefix) {
+        return QueryText.ofTemplate("""
                 exists (select 1 from AssignmentEntity %2$s where %2$s.orgUnitId = %1$s.orgUnitId
-                    and %2$s.head = true and %2$s.%3$s and %4$s and %5$s)"""
-                .formatted(row, r, onDate(r), presentOnDate(r, prefix + "rt"), isActingHead(r, prefix + "rk"));
+                    and %2$s.head = true and %2$s.%3$s and %4$s and %5$s)""",
+                QueryText.ofConstant(row), QueryText.ofConstant(prefix + "r"), onDate(prefix + "r"),
+                presentOnDate(prefix + "r", prefix + "rt"), isActingHead(prefix + "r", prefix + "rk"));
     }
 
     // A head row of the date that counts as a head of its unit.
-    private static String leadsUnit(String row) {
-        return "(%1$s.head = true and %2$s and (%3$s or not %4$s))".formatted(row, presentOnDate(row, row + "1t"),
-                isActingHead(row, row + "1k"), actingPresent(row, row + "1"));
+    private static QueryText leadsUnit(@CompileTimeConstant final String row) {
+        return QueryText.ofTemplate("(%1$s.head = true and %2$s and (%3$s or not %4$s))", QueryText.ofConstant(row),
+                presentOnDate(row, row + "1t"), isActingHead(row, row + "1k"), actingPresent(row, row + "1"));
     }
 
     // A head row of the date. Its person looks above the unit, also when an acting head leads it.
-    private static String looksAbove(String row) {
-        return "(%1$s.head = true)".formatted(row);
+    private static QueryText looksAbove(@CompileTimeConstant final String row) {
+        return QueryText.ofTemplate("(%1$s.head = true)", QueryText.ofConstant(row));
     }
 
     // A unit that the manager leads below another one is reached twice in Down. Units counts it once, from the top.
@@ -69,8 +72,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // the whole realm.
     // Each step takes the hierarchy and the realm from the row of the parent, for the reason in TreeQuery.treeClause.
     // The other rows are found by the manager, a unit, or an assignment of the realm, so they are of the realm too.
-    private static String reportsQuery(String beforeRows, String afterRows) {
-        return """
+    private static QueryText reportsQuery(@CompileTimeConstant final String beforeRows, @CompileTimeConstant final String afterRows) {
+        return QueryText.ofTemplate("""
                 with Down as (
                     select a.orgUnitId as id, 0 as depth, 1 as open, cast(:hierarchyId as String) as hierarchyId,
                         e.realmId as realmId
@@ -112,9 +115,10 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 and ((d.depth = 0 and not %8$s) or (d.depth > 0 and d.open = 1) or (d.depth > 0 and d.open = 0
                     and %8$s))
                 and not exists (select 1 from ReportingLineEntity s
-                    where s.assignmentId = a.assignmentId and s.kind = 'SOLID' and s.%5$s)%11$s"""
-                .formatted(onDate("a"), onDate("h"), onDate("l"), onDate("v"), onDate("s"), leadsUnit("a"),
-                        leadsUnit("h"), looksAbove("a"), onDate("gv"), beforeRows, afterRows, MANAGER_IN_REALM);
+                    where s.assignmentId = a.assignmentId and s.kind = 'SOLID' and s.%5$s)%11$s""",
+                onDate("a"), onDate("h"), onDate("l"), onDate("v"), onDate("s"), leadsUnit("a"), leadsUnit("h"),
+                looksAbove("a"), onDate("gv"), QueryText.ofConstant(beforeRows), QueryText.ofConstant(afterRows),
+                QueryText.ofConstant(MANAGER_IN_REALM));
     }
 
     // The manager is found by the ID alone, for the reason in Rows.inRealm. With the realm of the manager on the rows,
@@ -124,14 +128,14 @@ public class JpaReportingLineStore implements ReportingLineStore {
 
     // HQL binds an order by after a union to the last part only. So the rows of both parts go into one more table of
     // the with clause, and the list sorts them there.
-    private static final String REPORTS = reportsQuery(",\nReports as (\n", """
+    private static final QueryText REPORTS = reportsQuery(",\nReports as (\n", """
 
             )
             select r.derived, r.depth, r.orgUnitId, r.assignmentId, r.lineId, r.kind, r.personId, r.userId
             from Reports r order by r.derived, r.depth, r.orgUnitId, r.assignmentId, r.lineId""");
 
     // The count needs the rows of both parts of the union too.
-    private static final String COUNT_REPORTS =
+    private static final QueryText COUNT_REPORTS =
             reportsQuery(",\nReports as (\n", "\n)\nselect count(*) from Reports r");
 
     private final EntityManager em;
@@ -167,9 +171,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
         if (assignmentIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select l from ReportingLineEntity l join fetch l.manager where %s
-                        order by l.validFrom, l.id""".formatted(ManyIds.isOneOf("l.assignmentId", "ids")),
+                        order by l.validFrom, l.id""", ManyIds.isOneOf("l.assignmentId", "ids")).toQueryString(),
                         ReportingLineEntity.class)
                 .setParameter("ids", ManyIds.textsOf(assignmentIds))
                 .getResultList().stream()
@@ -185,8 +189,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
                 order by l.validFrom, l.id""", managerPersonId.value());
     }
 
-    private List<ReportingLine> listByQuery(String query, String value) {
-        return em.createQuery(query, ReportingLineEntity.class)
+    private List<ReportingLine> listByQuery(@CompileTimeConstant final String query, String value) {
+        return em.createQuery(QueryText.ofConstant(query).toQueryString(), ReportingLineEntity.class)
                 .setParameter("value", value)
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, l -> l.realmId))
@@ -282,9 +286,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
         return reportsQuery(COUNT_REPORTS, hierarchyId, managerPersonId, date, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> reportsQuery(String text, HierarchyId hierarchyId, PersonId managerPersonId,
+    private <T> TypedQuery<T> reportsQuery(QueryText text, HierarchyId hierarchyId, PersonId managerPersonId,
             LocalDate date, Class<T> type) {
-        return em.createQuery(text, type)
+        return em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("managerId", managerPersonId.value())

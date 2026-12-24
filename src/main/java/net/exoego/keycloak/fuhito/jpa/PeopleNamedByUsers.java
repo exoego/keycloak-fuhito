@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.Instant;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -23,12 +24,12 @@ public final class PeopleNamedByUsers {
             .toString();
 
     // A read with one part, or with the same part twice, stays the same in either order.
-    private static final String REORDERED = """
+    private static final QueryText REORDERED = QueryText.ofTemplate("""
             select p.id as id from PersonEntity p, UserEntity u
             where u.id = p.userId and p.realmId = :realmId and u.realmId = :realmId
             and not exists (select 1 from PersonNameEntity n where n.personId = p.id)
-            and %1$s <> '' and %2$s <> '' and %1$s <> %2$s"""
-            .formatted(strippedText("u.firstName"), strippedText("u.lastName"));
+            and %1$s <> '' and %2$s <> '' and %1$s <> %2$s""",
+                    strippedText("u.firstName"), strippedText("u.lastName"));
 
     private PeopleNamedByUsers() {
     }
@@ -62,7 +63,7 @@ public final class PeopleNamedByUsers {
     }
 
     // JPQL trims one character only.
-    private static String strippedText(String path) {
-        return "cast(sql('btrim(?, ?)', %s, :spaces) as String)".formatted(path);
+    private static QueryText strippedText(@CompileTimeConstant final String path) {
+        return QueryText.ofTemplate("cast(sql('btrim(?, ?)', %s, :spaces) as String)", QueryText.ofConstant(path));
     }
 }

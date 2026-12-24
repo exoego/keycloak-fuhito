@@ -1,5 +1,7 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
+
 /**
  * The parts of a query that walk the org units of a hierarchy on a date in the database.
  * A read of one page then does not load the whole tree.
@@ -19,12 +21,12 @@ final class TreeQuery {
      * org unit has ended.
      * It is one part of a {@code with} clause.
      */
-    static final String TREE = treeClause("", "");
+    static final QueryText TREE = treeClause(QueryText.EMPTY, QueryText.EMPTY);
 
     /**
      * The walk of {@link #TREE} as the whole {@code with} clause of a query.
      */
-    static final String SUBTREE = "with " + TREE;
+    static final QueryText SUBTREE = QueryText.ofConstant("with ").followedBy(TREE);
 
     private TreeQuery() {
     }
@@ -41,19 +43,19 @@ final class TreeQuery {
      * @param legalEntities true to give each unit its legal entity
      * @return the part of the query
      */
-    static String treeCarrying(boolean places, boolean legalEntities) {
-        String rootColumns = "";
-        String childColumns = "";
+    static QueryText treeCarrying(boolean places, boolean legalEntities) {
+        QueryText rootColumns = QueryText.EMPTY;
+        QueryText childColumns = QueryText.EMPTY;
         if (places) {
-            rootColumns += ", (select max(u.workLocationId) from Places u) as workLocationId,"
-                    + " (select max(u.costCenterId) from Places u) as costCenterId";
-            childColumns += ", coalesce(v.workLocationId, p.workLocationId) as workLocationId,"
-                    + " coalesce(v.costCenterId, p.costCenterId) as costCenterId";
+            rootColumns = rootColumns.followedBy(", (select max(u.workLocationId) from Places u) as workLocationId,"
+                    + " (select max(u.costCenterId) from Places u) as costCenterId");
+            childColumns = childColumns.followedBy(", coalesce(v.workLocationId, p.workLocationId) as workLocationId,"
+                    + " coalesce(v.costCenterId, p.costCenterId) as costCenterId");
         }
         if (legalEntities) {
-            rootColumns += ", (select max(e.entityId) from LegalEntities e) as entityId";
-            childColumns += ", case when %s then v.orgUnitId else p.entityId end as entityId"
-                    .formatted(legalEntity("v"));
+            rootColumns = rootColumns.followedBy(", (select max(e.entityId) from LegalEntities e) as entityId");
+            childColumns = childColumns.followedBy(QueryText.ofTemplate(
+                    ", case when %s then v.orgUnitId else p.entityId end as entityId", legalEntity("v")));
         }
         return treeClause(rootColumns, childColumns);
     }
@@ -69,9 +71,9 @@ final class TreeQuery {
      * @param hierarchy the name of the parameter with the ID of the default hierarchy
      * @return the part of the query
      */
-    static String legalEntities(String units, String hierarchy) {
+    static QueryText legalEntities(QueryText units, @CompileTimeConstant final String hierarchy) {
         // The next step looks at the unit in aboveId. A walk stops at a legal entity, or at a unit with no parent.
-        return """
+        return QueryText.ofTemplate("""
                 LegalEntities as (
                     select v.orgUnitId as unitId, %2$s as aboveId,
                         case when %3$s then v.orgUnitId end as entityId, v.realmId as realmId
@@ -83,18 +85,20 @@ final class TreeQuery {
                     from LegalEntities e
                     where e.entityId is null and e.aboveId is not null
                 ) cycle aboveId set looped
-                """.formatted(units, parentOf("v.orgUnitId", hierarchy), legalEntity("v"),
+                """, units, parentOf("v.orgUnitId", hierarchy), legalEntity("v"),
                 parentOf("e.aboveId", hierarchy), onDate("w"), legalEntity("w"));
     }
 
     // Whether the unit type of the version is a legal entity.
-    private static String legalEntity(String version) {
-        return "exists (select 1 from RefItemEntity g where g.id = %s.unitTypeId and g.unitCategory = 'LEGAL_ENTITY')"
-                .formatted(version);
+    private static QueryText legalEntity(@CompileTimeConstant final String version) {
+        return QueryText.ofTemplate(
+                "exists (select 1 from RefItemEntity g where g.id = %s.unitTypeId and g.unitCategory = 'LEGAL_ENTITY')",
+                QueryText.ofConstant(version));
     }
 
-    static String onDate(String alias) {
-        return "validFrom <= :date and (%1$s.validTo is null or %1$s.validTo > :date)".formatted(alias);
+    static QueryText onDate(@CompileTimeConstant final String alias) {
+        return QueryText.ofTemplate("validFrom <= :date and (%1$s.validTo is null or %1$s.validTo > :date)",
+                QueryText.ofConstant(alias));
     }
 
     /**
@@ -106,8 +110,8 @@ final class TreeQuery {
      * @param hierarchy the name of the parameter with the ID of the hierarchy
      * @return the sub-select, which gives null for a unit with no parent
      */
-    static String parentOf(String unit, String hierarchy) {
-        return parentMatching(unit, hierarchy, "");
+    static QueryText parentOf(@CompileTimeConstant final String unit, @CompileTimeConstant final String hierarchy) {
+        return parentMatching(unit, hierarchy, QueryText.EMPTY);
     }
 
     /**
@@ -117,16 +121,18 @@ final class TreeQuery {
      * @param hierarchy the name of the parameter with the ID of the hierarchy
      * @return the sub-select
      */
-    static String livingParentOf(String unit, String hierarchy) {
-        return parentMatching(unit, hierarchy, """
+    static QueryText livingParentOf(@CompileTimeConstant final String unit,
+            @CompileTimeConstant final String hierarchy) {
+        return parentMatching(unit, hierarchy, QueryText.ofTemplate("""
                  and exists (select 1 from OrgUnitVersionEntity living
-                    where living.orgUnitId = l.parentId and living.%s)""".formatted(onDate("living")));
+                    where living.orgUnitId = l.parentId and living.%s)""", onDate("living")));
     }
 
-    private static String parentMatching(String unit, String hierarchy, String more) {
-        return """
+    private static QueryText parentMatching(@CompileTimeConstant final String unit,
+            @CompileTimeConstant final String hierarchy, QueryText more) {
+        return QueryText.ofTemplate("""
                 (select l.parentId from OrgUnitLinkEntity l where l.childId = %s and l.realmId = :realmId
-                    and l.hierarchyId = :%s and l.%s%s)""".formatted(unit, hierarchy, onDate("l"), more);
+                    and l.hierarchyId = :%s and l.%s%s)""", QueryText.ofConstant(unit), QueryText.ofConstant(hierarchy), onDate("l"), more);
     }
 
     /**
@@ -138,11 +144,11 @@ final class TreeQuery {
      * @param units the {@code from} part that gives the units as the alias {@code v} of their version
      * @return the part of the query
      */
-    static String placesClause(String units) {
+    static QueryText placesClause(QueryText units) {
         // A row has the values of the units up to the one below aboveId. A walk stops when it has both values, or at a
         // unit with no parent that has a version. Each step looks up the version of one unit, like the walk up of
         // JpaOrgUnitStore.DEFAULTS.
-        return """
+        return QueryText.ofTemplate("""
                 Places as (
                     select v.orgUnitId as unitId, %3$s as aboveId,
                         v.workLocationId as workLocationId, v.costCenterId as costCenterId
@@ -156,15 +162,15 @@ final class TreeQuery {
                     from Places u
                     where u.aboveId is not null and (u.workLocationId is null or u.costCenterId is null)
                 ) cycle aboveId set looped
-                """.formatted(units, onDate("w"), livingParentOf("v.orgUnitId", "placesHierarchyId"),
+                """, units, onDate("w"), livingParentOf("v.orgUnitId", "placesHierarchyId"),
                 livingParentOf("u.aboveId", "placesHierarchyId"));
     }
 
-    private static String treeClause(String rootColumns, String childColumns) {
+    private static QueryText treeClause(QueryText rootColumns, QueryText childColumns) {
         // Each step takes the hierarchy and the realm from the row of the parent. While the statistics do not know
         // them, a fixed value made the links of a step look like one row, and PostgreSQL could read every link for each
         // row of the step. The links are of the realm, so the versions below the root are found by their units alone.
-        return """
+        return QueryText.ofTemplate("""
                 Tree as (
                     select v.orgUnitId as id, v.id as versionId, %5$s as parentId,
                         v.displayOrder as displayOrder, n.phoneticName as phoneticName, n.name as name,
@@ -185,7 +191,7 @@ final class TreeQuery {
                         and (v.validTo is null or v.validTo > :date)
                     join OrgUnitVersionNameEntity n on n.versionId = v.id and n.primary = true
                 ) search depth first by displayOrder, phoneticName, name, id set position cycle id set looped
-                """.formatted(onDate("l"), onDate("v"), rootColumns, childColumns,
+                """, onDate("l"), onDate("v"), rootColumns, childColumns,
                 parentOf("v.orgUnitId", "hierarchyId"), Rows.ofUnit("v.realmId", "rootId"));
     }
 }

@@ -43,22 +43,22 @@ public class JpaExternalIdStore implements ExternalIdStore {
     // Each kind has its own table. The rows of one assignment share its source. The other kinds keep no source, so
     // the query reads the ID only to find the resource. The rows come by the ID alone, for the reason in
     // Rows.inRealm.
-    private static String originQuery(ExternalIdRow.ResourceKind kind) {
+    private static QueryText originQuery(ExternalIdRow.ResourceKind kind) {
         return switch (kind) {
-            case ORG_UNIT -> "select x.realmId, x.source from OrgUnitEntity x where x.id = :id";
-            case PERSON -> "select x.realmId, x.source from PersonEntity x where x.id = :id";
-            case PERIOD_OF_SERVICE -> "select x.realmId, x.source from PeriodOfServiceEntity x where x.id = :id";
-            case QUALIFICATION -> "select x.realmId, x.source from QualificationEntity x where x.id = :id";
-            case ASSIGNMENT -> """
+            case ORG_UNIT -> QueryText.ofConstant("select x.realmId, x.source from OrgUnitEntity x where x.id = :id");
+            case PERSON -> QueryText.ofConstant("select x.realmId, x.source from PersonEntity x where x.id = :id");
+            case PERIOD_OF_SERVICE -> QueryText.ofConstant("select x.realmId, x.source from PeriodOfServiceEntity x where x.id = :id");
+            case QUALIFICATION -> QueryText.ofConstant("select x.realmId, x.source from QualificationEntity x where x.id = :id");
+            case ASSIGNMENT -> QueryText.ofConstant("""
                     select x.realmId, x.source from AssignmentEntity x where x.assignmentId = :id
-                    order by x.validFrom""";
-            case REPORTING_LINE -> "select x.realmId, x.id from ReportingLineEntity x where x.id = :id";
-            case UNIT_ROLE -> "select x.realmId, x.id from UnitRoleEntity x where x.id = :id";
-            case CHANGE_ORDER -> "select x.realmId, x.id from ChangeOrderEntity x where x.id = :id";
-            case REF_ITEM -> "select x.realmId, x.id from RefItemEntity x where x.id = :id";
-            case REF_KIND -> "select x.realmId, x.id from RealmKindEntity x where x.id = :id";
-            case HIERARCHY -> "select x.realmId, x.id from HierarchyEntity x where x.id = :id";
-            case ATTRIBUTE_DEFINITION -> "select x.realmId, x.id from AttributeDefinitionEntity x where x.id = :id";
+                    order by x.validFrom""");
+            case REPORTING_LINE -> QueryText.ofConstant("select x.realmId, x.id from ReportingLineEntity x where x.id = :id");
+            case UNIT_ROLE -> QueryText.ofConstant("select x.realmId, x.id from UnitRoleEntity x where x.id = :id");
+            case CHANGE_ORDER -> QueryText.ofConstant("select x.realmId, x.id from ChangeOrderEntity x where x.id = :id");
+            case REF_ITEM -> QueryText.ofConstant("select x.realmId, x.id from RefItemEntity x where x.id = :id");
+            case REF_KIND -> QueryText.ofConstant("select x.realmId, x.id from RealmKindEntity x where x.id = :id");
+            case HIERARCHY -> QueryText.ofConstant("select x.realmId, x.id from HierarchyEntity x where x.id = :id");
+            case ATTRIBUTE_DEFINITION -> QueryText.ofConstant("select x.realmId, x.id from AttributeDefinitionEntity x where x.id = :id");
         };
     }
 
@@ -72,7 +72,7 @@ public class JpaExternalIdStore implements ExternalIdStore {
     @Override
     public Optional<ExternalIdRow.Origin> originOf(ResourceId<?> resourceId) {
         ExternalIdRow.ResourceKind kind = resourceId.resourceKind();
-        return em.createQuery(originQuery(kind), Object[].class)
+        return em.createQuery(originQuery(kind).toQueryString(), Object[].class)
                 .setParameter("id", resourceId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
@@ -99,9 +99,9 @@ public class JpaExternalIdStore implements ExternalIdStore {
         Map<ExternalIdRow.ResourceKind, List<ResourceId<?>>> byKind = new EnumMap<>(ExternalIdRow.ResourceKind.class);
         resourceIds.forEach(id -> byKind.computeIfAbsent(id.resourceKind(), kind -> new ArrayList<>()).add(id));
         List<ExternalIdRow> rows = new ArrayList<>();
-        byKind.forEach((kind, ids) -> em.createQuery("""
+        byKind.forEach((kind, ids) -> em.createQuery(QueryText.ofTemplate("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""", ManyIds.isOneOf("x.resourceId", "ids")).toQueryString(), ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
                 .setParameter("ids", ManyIds.textsOf(ids))
@@ -145,9 +145,10 @@ public class JpaExternalIdStore implements ExternalIdStore {
         if (externalIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and x.source = :source and %s""".formatted(ManyIds.isOneOf("x.externalId", "values")),
+                        and x.source = :source and %s""",
+                                ManyIds.isOneOf("x.externalId", "values")).toQueryString(),
                         ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.name())
@@ -204,9 +205,9 @@ public class JpaExternalIdStore implements ExternalIdStore {
             return;
         }
         // An ID of one kind can also be an ID of another kind, so each row looks in the map of its own kind.
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind in :kinds
-                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""", ManyIds.isOneOf("x.resourceId", "ids")).toQueryString(), ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kinds", newResourceIds.keySet().stream().map(Enum::name).toList())
                 .setParameter("ids", ManyIds.textsOf(ids))

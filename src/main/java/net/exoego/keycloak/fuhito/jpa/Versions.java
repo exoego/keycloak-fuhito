@@ -110,7 +110,8 @@ public final class Versions {
         if (assignmentIds.isEmpty()) {
             return versions;
         }
-        em.createQuery("select v from AssignmentVersionEntity v where %s".formatted(ManyIds.isOneOf("v.id", "ids")),
+        em.createQuery(QueryText.ofTemplate("select v from AssignmentVersionEntity v where %s",
+                ManyIds.isOneOf("v.id", "ids")).toQueryString(),
                         AssignmentVersionEntity.class)
                 .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .getResultList().stream()
@@ -137,8 +138,8 @@ public final class Versions {
         if (next.isEmpty()) {
             return;
         }
-        em.createQuery("update OrgUnitEntity u set u.version = u.version + 1 where %s"
-                        .formatted(ManyIds.isOneOf("u.id", "ids")))
+        em.createQuery(QueryText.ofTemplate("update OrgUnitEntity u set u.version = u.version + 1 where %s",
+                ManyIds.isOneOf("u.id", "ids")).toQueryString())
                 .setParameter("ids", ManyIds.arrayOf(next))
                 .executeUpdate();
         JpaLongWrite.markCounted(OrgUnitEntity.class, next);
@@ -160,8 +161,8 @@ public final class Versions {
         if (next.isEmpty()) {
             return;
         }
-        em.createQuery("update AssignmentVersionEntity v set v.version = v.version + 1 where %s"
-                        .formatted(ManyIds.isOneOf("v.id", "ids")))
+        em.createQuery(QueryText.ofTemplate("update AssignmentVersionEntity v set v.version = v.version + 1 where %s",
+                ManyIds.isOneOf("v.id", "ids")).toQueryString())
                 .setParameter("ids", ManyIds.arrayOf(next))
                 .executeUpdate();
         JpaLongWrite.markCounted(AssignmentVersionEntity.class, next);

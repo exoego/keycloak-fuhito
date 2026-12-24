@@ -43,9 +43,9 @@ final class ExternalIds {
         if (resourceIds.isEmpty()) {
             return;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")))
+                        and %s""", ManyIds.isOneOf("x.resourceId", "ids")).toQueryString())
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind)
                 .setParameter("ids", ManyIds.arrayOf(resourceIds))
@@ -64,11 +64,11 @@ final class ExternalIds {
         if (assignmentIds.isEmpty()) {
             return;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ASSIGNMENT'
                         and %s and not exists (select a.id from AssignmentEntity a
-                        where a.assignmentId = x.resourceId)"""
-                        .formatted(ManyIds.isOneOf("x.resourceId", "ids")))
+                        where a.assignmentId = x.resourceId)""", ManyIds.isOneOf("x.resourceId", "ids"))
+                        .toQueryString())
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                 .executeUpdate();

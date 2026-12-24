@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -65,10 +66,14 @@ public class JpaChangeOrderStore implements ChangeOrderStore {
     }
 
     // No date stands in for a missing bound. The end is not in the range, so a stand-in leaves out the last date.
-    private <T> TypedQuery<T> inRange(String select, String order, LocalDate from, LocalDate to, Class<T> type) {
-        TypedQuery<T> query = em.createQuery(select + " from ChangeOrderEntity o where o.realmId = :realmId"
-                + (from == null ? "" : " and o.effectiveDate >= :from")
-                + (to == null ? "" : " and o.effectiveDate < :to") + order, type)
+    private <T> TypedQuery<T> inRange(@CompileTimeConstant final String select,
+            @CompileTimeConstant final String order, LocalDate from, LocalDate to, Class<T> type) {
+        QueryText text = QueryText.ofConstant(select)
+                .followedBy(" from ChangeOrderEntity o where o.realmId = :realmId")
+                .followedBy(from == null ? "" : " and o.effectiveDate >= :from")
+                .followedBy(to == null ? "" : " and o.effectiveDate < :to")
+                .followedBy(order);
+        TypedQuery<T> query = em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value());
         if (from != null) {
             query.setParameter("from", from);

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -61,18 +62,18 @@ public final class RealmData {
 
     // The rows of a person are found by the person alone. Each delete checks the realm of its rows against the realm
     // of the person.
-    private static final String PERIODS_OF_SERVICE = "select e.id from PeriodOfServiceEntity e where e.personId = "
-            + ":personId";
+    private static final QueryText PERIODS_OF_SERVICE = QueryText.ofConstant(
+            "select e.id from PeriodOfServiceEntity e where e.personId = :personId");
 
-    private static final String ASSIGNMENTS = "select a.assignmentId from AssignmentEntity a where "
-            + "a.periodOfServiceId in (" + PERIODS_OF_SERVICE + ")";
+    private static final QueryText ASSIGNMENTS = QueryText.ofTemplate(
+            "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in (%s)", PERIODS_OF_SERVICE);
 
     // Every query is one fixed text. The order matters, because later queries read rows of earlier ones.
-    private static final List<String> PERSON_DELETES = List.of(
+    private static final List<QueryText> PERSON_DELETES = List.of(
             // The IDs that systems have for the person and for the records of the person. PostgreSQL looks up each
             // pair of a kind and a record in the unique key of the IDs. A condition with "or" for each kind would
             // read the IDs of every realm.
-            """
+            QueryText.ofTemplate("""
             delete from ExternalIdEntity x where %s and (x.kind, x.resourceId) in (
             select 'PERSON', p.id from PersonEntity p where p.id = :personId
             union all select 'PERIOD_OF_SERVICE', e.id from PeriodOfServiceEntity e where e.personId = :personId
@@ -80,24 +81,24 @@ public final class RealmData {
             union all select 'QUALIFICATION', q.id from QualificationEntity q where q.personId = :personId
             union all select 'REPORTING_LINE', r.id from ReportingLineEntity r where r.managerPersonId = :personId
             union all select 'REPORTING_LINE', r.id from ReportingLineEntity r where r.assignmentId in (%s)
-            union all select 'UNIT_ROLE', r.id from UnitRoleEntity r where r.periodOfServiceId in (%s))"""
-                    .formatted(ofPerson("x"), PERIODS_OF_SERVICE, ASSIGNMENTS, PERIODS_OF_SERVICE),
+            union all select 'UNIT_ROLE', r.id from UnitRoleEntity r where r.periodOfServiceId in (%s))""",
+                    ofPerson("x"), PERIODS_OF_SERVICE, ASSIGNMENTS, PERIODS_OF_SERVICE),
             // Lines where the person is the manager, and lines where the person reports. Each takes its own index.
-            "delete from ReportingLineEntity r where r.managerPersonId = :personId and " + ofPerson("r"),
-            "delete from ReportingLineEntity r where r.assignmentId in (%s) and %s".formatted(ASSIGNMENTS,
-                    ofPerson("r")),
-            "delete from UnitRoleEntity r where r.periodOfServiceId in (%s) and %s".formatted(PERIODS_OF_SERVICE,
-            ofPerson("r")),
-            "delete from AssignmentEntity x where x.periodOfServiceId in (%s) and %s".formatted(PERIODS_OF_SERVICE,
-                    ofPerson("x")),
-            "delete from EmploymentTermsEntity x where x.periodOfServiceId in (%s) and %s".formatted(PERIODS_OF_SERVICE,
-                    ofPerson("x")),
-            "delete from QualificationEntity q where q.personId = :personId and " + ofPerson("q"),
-            "delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId",
-            "delete from PeriodOfServiceEntity e where e.personId = :personId and " + ofPerson("e"),
-            "delete from EmploymentEntity m where m.personId = :personId and " + ofPerson("m"),
-            "delete from PersonNameEntity n where n.realmId = :realmId and n.personId = :personId",
-            "delete from PersonEntity p where p.id = :personId and " + ofPerson("p"));
+            QueryText.ofConstant("delete from ReportingLineEntity r where r.managerPersonId = :personId and ").followedBy(ofPerson("r")),
+            QueryText.ofTemplate("delete from ReportingLineEntity r where r.assignmentId in (%s) and %s",
+                    ASSIGNMENTS, ofPerson("r")),
+            QueryText.ofTemplate("delete from UnitRoleEntity r where r.periodOfServiceId in (%s) and %s",
+                    PERIODS_OF_SERVICE, ofPerson("r")),
+            QueryText.ofTemplate("delete from AssignmentEntity x where x.periodOfServiceId in (%s) and %s",
+                    PERIODS_OF_SERVICE, ofPerson("x")),
+            QueryText.ofTemplate("delete from EmploymentTermsEntity x where x.periodOfServiceId in (%s) and %s",
+                    PERIODS_OF_SERVICE, ofPerson("x")),
+            QueryText.ofConstant("delete from QualificationEntity q where q.personId = :personId and ").followedBy(ofPerson("q")),
+            QueryText.ofConstant("delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId"),
+            QueryText.ofConstant("delete from PeriodOfServiceEntity e where e.personId = :personId and ").followedBy(ofPerson("e")),
+            QueryText.ofConstant("delete from EmploymentEntity m where m.personId = :personId and ").followedBy(ofPerson("m")),
+            QueryText.ofConstant("delete from PersonNameEntity n where n.realmId = :realmId and n.personId = :personId"),
+            QueryText.ofConstant("delete from PersonEntity p where p.id = :personId and ").followedBy(ofPerson("p")));
 
     private RealmData() {
     }
@@ -134,6 +135,7 @@ public final class RealmData {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaDelete<T> delete = builder.createCriteriaDelete(entity);
         delete.where(builder.equal(delete.from(entity).get("realmId"), realmId.value()));
+        // sloplint-allow(custom/query-text-source): a criteria delete has no text
         em.createQuery(delete).executeUpdate();
     }
 
@@ -193,26 +195,27 @@ public final class RealmData {
         // The versions of the assignments go after the rows that refer to them. A version left behind would give a
         // later assignment with the same ID the old version. The IDs come from rows of the realm, so the delete finds
         // the versions by their IDs alone.
-        List<String> assignmentIds = em.createQuery("""
+        List<String> assignmentIds = em.createQuery(QueryText.ofTemplate("""
                         select distinct a.realmId, a.assignmentId from AssignmentEntity a
-                        where a.periodOfServiceId in (%s)""".formatted(PERIODS_OF_SERVICE), Object[].class)
+                        where a.periodOfServiceId in (%s)""", PERIODS_OF_SERVICE).toQueryString(), Object[].class)
                 .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                 .map(row -> (String) row[1])
                 .toList();
-        PERSON_DELETES.forEach(query -> em.createQuery(query)
+        PERSON_DELETES.forEach(query -> em.createQuery(query.toQueryString())
                 .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .executeUpdate());
         if (!assignmentIds.isEmpty()) {
-            em.createQuery("delete from AssignmentVersionEntity v where %s".formatted(ManyIds.isOneOf("v.id", "ids")))
+            em.createQuery(QueryText.ofTemplate("delete from AssignmentVersionEntity v where %s",
+                    ManyIds.isOneOf("v.id", "ids")).toQueryString())
                     .setParameter("ids", ManyIds.arrayOf(assignmentIds))
                     .executeUpdate();
         }
     }
 
-    private static String ofPerson(String alias) {
+    private static QueryText ofPerson(@CompileTimeConstant final String alias) {
         return Rows.ofRecord(alias + ".realmId", "PersonEntity", "id", "personId");
     }
 

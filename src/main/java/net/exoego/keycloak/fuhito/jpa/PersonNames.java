@@ -96,9 +96,9 @@ final class PersonNames {
 
     private static List<PersonNameEntity> rowsOfNames(EntityManager em, RealmId realmId,
             Collection<PersonId> personIds) {
-        return em.createQuery("""
-                        select n from PersonNameEntity n where n.realmId = :realmId and %s"""
-                        .formatted(ManyIds.isOneOf("n.personId", "ids")), PersonNameEntity.class)
+        return em.createQuery(QueryText.ofTemplate("""
+                        select n from PersonNameEntity n where n.realmId = :realmId and %s""",
+                                ManyIds.isOneOf("n.personId", "ids")).toQueryString(), PersonNameEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList();

@@ -99,9 +99,9 @@ final class RefKindNames {
     }
 
     private static List<RefKindNameEntity> rowsOfNames(EntityManager em, RealmId realmId, Collection<String> kindIds) {
-        return em.createQuery("""
-                        select n from RefKindNameEntity n where n.realmId = :realmId and %s"""
-                        .formatted(ManyIds.isOneOf("n.kindId", "ids")), RefKindNameEntity.class)
+        return em.createQuery(QueryText.ofTemplate("""
+                        select n from RefKindNameEntity n where n.realmId = :realmId and %s""",
+                                ManyIds.isOneOf("n.kindId", "ids")).toQueryString(), RefKindNameEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(kindIds))
                 .getResultList();
