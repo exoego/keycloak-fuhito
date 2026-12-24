@@ -8,12 +8,11 @@ import java.util.Optional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
-import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.HolderFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
-import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import net.exoego.keycloak.fuhito.domain.ValidPeriod;
@@ -105,10 +104,8 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> holdersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date, int first, int max) {
-        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date,
-                false, Object[].class)
+    public List<UnitRole> holdersOn(HolderFilter filter, int first, int max) {
+        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(filter, false, Object[].class)
                 .setFirstResult(first)
                 .setMaxResults(max)
                 .getResultList()).stream()
@@ -121,23 +118,20 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public long countHoldersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date) {
-        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(hierarchyId, orgUnitId, roleId, nearest, date,
-                true, Long.class).getSingleResult());
+    public long countHoldersOn(HolderFilter filter) {
+        return ReadLimit.readHiddenPeopleToo(em, () -> holdersQuery(filter, true, Long.class).getSingleResult());
     }
 
-    private <T> TypedQuery<T> holdersQuery(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId,
-            boolean nearest, LocalDate date, boolean count, Class<T> type) {
-        TypedQuery<T> query = em.createQuery(HOLDERS.formatted(roleId == null ? "" : " and " + ROLE_OF_UNIT,
-                        count ? "count(h.id)" : HOLDER, nearest ? " where h.depth = h.nearest" : "")
+    private <T> TypedQuery<T> holdersQuery(HolderFilter filter, boolean count, Class<T> type) {
+        TypedQuery<T> query = em.createQuery(HOLDERS.formatted(filter.roleId() == null ? "" : " and " + ROLE_OF_UNIT,
+                        count ? "count(h.id)" : HOLDER, filter.nearest() ? " where h.depth = h.nearest" : "")
                         + (count ? "" : " order by h.depth, h.code, h.id"), type)
                 .setParameter("realmId", realmId.value())
-                .setParameter("hierarchyId", hierarchyId.value())
-                .setParameter("orgUnitId", orgUnitId.value())
-                .setParameter("date", date);
-        if (roleId != null) {
-            query.setParameter("roleId", roleId.value());
+                .setParameter("hierarchyId", filter.hierarchyId().value())
+                .setParameter("orgUnitId", filter.orgUnitId().value())
+                .setParameter("date", filter.date());
+        if (filter.roleId() != null) {
+            query.setParameter("roleId", filter.roleId().value());
         }
         return query;
     }

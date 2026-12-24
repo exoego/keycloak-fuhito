@@ -21,8 +21,8 @@ class AttributeSizeTest {
     void attributesMayHave64KbAsJson() {
         AttributeDefinitionService defined = FixedKindDefinitions.newService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
-        defined.createDefinition(AttributeDefinition.Target.PERSON, "x", AttributeDefinition.Type.STRING, null, null,
-                null, null);
+        defined.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "x", AttributeDefinition.Type.STRING));
         for (AttributeRules rules : new AttributeRules[] {AttributeRules.NONE, defined}) {
             assertEquals(ofBytes(65_536), rules.checkAttributes(Target.PERSON, ofBytes(65_536)));
             FuhitoException e = assertThrows(FuhitoException.class, () -> rules.checkAttributes(Target.PERSON,

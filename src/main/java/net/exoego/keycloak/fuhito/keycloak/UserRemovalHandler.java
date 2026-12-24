@@ -9,7 +9,9 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
+import net.exoego.keycloak.fuhito.domain.ResourceChange;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaAssignmentStore;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
@@ -73,16 +75,18 @@ final class UserRemovalHandler {
         for (Write write : new UserRetirement(stores, employmentService, assignmentService, clock)
                 .retireUser(userId)) {
             // No administrator did this write. The removal of the user did.
+            var change = new ResourceChange(write.resourceType(), write.resourceId(),
+                    write.isRemoval() ? Change.DELETE : Change.UPDATE, write.resourcePath());
             changeLog.appendEntry(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),
-                    Instant.now().truncatedTo(ChronoUnit.MILLIS), null, write.resourceType(), write.resourceId(),
-                    write.isRemoval() ? Change.DELETE : Change.UPDATE, write.resourcePath(), null));
+                    Instant.now().truncatedTo(ChronoUnit.MILLIS), null, change, null));
         }
         // A person with no names reads the name of the user, which goes with the user.
         RealmData.personNamedByUser(em, realmId, userId).filter(person -> !UserNames.fullName(realm, user).isEmpty())
                 .ifPresent(person -> {
                     Versions.countUpPerson(em, realmId, person);
                     changeLog.appendEntry(ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(),
-                            Instant.now().truncatedTo(ChronoUnit.MILLIS), DerivedValue.PERSON_NAME, person,
+                            Instant.now().truncatedTo(ChronoUnit.MILLIS),
+                            new PropagatedChange(DerivedValue.PERSON_NAME, person),
                             ChangeLogEntry.Cause.KEYCLOAK_USER_REMOVED, null, null));
                 });
     }

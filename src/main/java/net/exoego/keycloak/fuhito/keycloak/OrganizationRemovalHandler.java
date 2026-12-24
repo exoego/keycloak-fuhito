@@ -9,6 +9,7 @@ import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
+import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
 import net.exoego.keycloak.fuhito.jpa.RealmData;
@@ -30,7 +31,7 @@ final class OrganizationRemovalHandler {
             Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
             new JpaChangeLogStore(em, realmId).appendAll(unitIds.stream()
                     .map(unitId -> ChangeLogEntry.ofPropagatedChange(UUID.randomUUID().toString(), now,
-                            DerivedValue.KEYCLOAK_ORGANIZATION_ID, unitId,
+                            new PropagatedChange(DerivedValue.KEYCLOAK_ORGANIZATION_ID, unitId),
                             ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null))
                     .toList());
         }

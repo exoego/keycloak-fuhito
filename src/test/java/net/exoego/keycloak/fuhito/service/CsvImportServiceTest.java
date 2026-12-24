@@ -576,11 +576,11 @@ class CsvImportServiceTest {
     @Test
     void aColumnSetsADefinedAttributeAndKeepsTheOthers() {
         FixedKindDefinitions.newService(definitions, values, refItems)
-                .createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER, null,
-                null, null, null);
+                .createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER));
         FixedKindDefinitions.newService(definitions, values,
-                refItems).createDefinition(AttributeDefinition.Target.ORG_UNIT, "open",
-                AttributeDefinition.Type.BOOLEAN, null, null, null, null);
+                refItems).createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "open", AttributeDefinition.Type.BOOLEAN));
         orgUnits.createOrgUnit(NewOrgUnit
                 .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("1病棟"))
                 .withAttributes(Map.of("note", "kept")).withExternalId(externalId("W"))
@@ -656,12 +656,15 @@ class CsvImportServiceTest {
     @Test
     void aColumnOfAListAttributeTakesItemsBetweenVerticalBars() {
         AttributeDefinitionService service = FixedKindDefinitions.newService(definitions, values, refItems);
-        service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "tags", AttributeDefinition.Type.STRING, null,
-                true, null, null);
-        service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "sizes", AttributeDefinition.Type.NUMBER, null,
-                true, null, null);
-        service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "flags", AttributeDefinition.Type.BOOLEAN, null,
-                true, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ORG_UNIT, "tags", AttributeDefinition.Type.STRING)
+                .withMultiple(true));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ORG_UNIT, "sizes", AttributeDefinition.Type.NUMBER)
+                .withMultiple(true));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ORG_UNIT, "flags", AttributeDefinition.Type.BOOLEAN)
+                .withMultiple(true));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称\nW,ja,1病棟\n");
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
@@ -833,8 +836,8 @@ class CsvImportServiceTest {
     @Test
     void aNumberCellHasTheFormOfJson() {
         FixedKindDefinitions.newService(definitions, values, refItems)
-                .createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER, null,
-                null, null, null);
+                .createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称\nH,ja,X病院\n");
 
         for (String cell : List.of("\uFF15", "\u0665", "+5", "05", "-", "1.0", "1e2", "0x10", "1,000", "5.")) {

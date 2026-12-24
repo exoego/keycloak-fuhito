@@ -46,10 +46,23 @@ final class AssignmentRules {
         this.access = access;
     }
 
+    /**
+     * Which row of an assignment it is, where it places the period of service, and when.
+     *
+     * @param rowId the ID of the row
+     * @param assignmentId the ID of the assignment
+     * @param periodOfServiceId the ID of the period of service
+     * @param orgUnitId the ID of the org unit
+     * @param period the period of the row
+     */
+    record Placement(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
+            OrgUnitId orgUnitId, ValidPeriod period) {
+    }
+
     // A row may keep a reference item that was deactivated after the row got it.
-    Assignment buildRow(AssignmentRowId rowId, AssignmentId assignmentId, PeriodOfServiceId periodOfServiceId,
-            OrgUnitId orgUnitId, ValidPeriod period, AssignmentValues values, Assignment current, SourceSystem source) {
-        return new Assignment(rowId, assignmentId, periodOfServiceId, orgUnitId, period,
+    Assignment buildRow(Placement placement, AssignmentValues values, Assignment current, SourceSystem source) {
+        return new Assignment(placement.rowId(), placement.assignmentId(), placement.periodOfServiceId(),
+                placement.orgUnitId(), placement.period(),
                 usableItemId(values.jobTitle(), current == null ? null : current.jobTitleId()),
                 usableItemId(values.occupation(), current == null ? null : current.occupationId()),
                 usableItemId(values.kind(), current == null ? null : current.kindId()),
@@ -91,8 +104,10 @@ final class AssignmentRules {
                         Map.of("id", id, "date", from.toString())));
         boolean correction = current.period().from().equals(from);
         List<ValidPeriod> parts = correction ? List.of(current.period()) : current.period().splitAt(from);
-        Assignment claimant = buildRow(correction ? current.rowId() : ExtensionId.randomId(AssignmentRowId::new), id,
-                current.periodOfServiceId(), current.orgUnitId(), parts.getLast(), request, current, current.source());
+        Placement placement = new Placement(
+                correction ? current.rowId() : ExtensionId.randomId(AssignmentRowId::new), id,
+                current.periodOfServiceId(), current.orgUnitId(), parts.getLast());
+        Assignment claimant = buildRow(placement, request, current, current.source());
         return new DetailChange(claimant, correction ? null : current.withPeriod(parts.getFirst()));
     }
 

@@ -51,10 +51,11 @@ class StoredAttributesTest {
     void everyCheckOfAWriteGivesTheStoredForm() {
         AttributeDefinitionService defined = FixedKindDefinitions.newService(new MemoryAttributeDefinitionStore(),
                 new MemoryAttributeValueStore(), new MemoryRefItemStore());
-        defined.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null, null,
-                null, null);
-        defined.createDefinition(AttributeDefinition.Target.PERSON, "badge", AttributeDefinition.Type.STRING, null,
-                null, true, null);
+        defined.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING));
+        defined.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "badge", AttributeDefinition.Type.STRING)
+                .withRequired(true));
         Map<String, Object> given = withNull("note", Map.of("badge", "a"));
 
         Map<String, Object> free = withNull("free", Map.of("badge", "a"));

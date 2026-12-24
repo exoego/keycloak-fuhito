@@ -9,6 +9,7 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
+import net.exoego.keycloak.fuhito.domain.HolderFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -338,8 +339,8 @@ public class UnitRoleService {
     public List<View> listHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf,
             Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
-        return toViews(store.holdersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
-                read.date(), page.first(), page.max()));
+        return toViews(store.holdersOn(new HolderFilter(sources.orgUnits().defaultHierarchyId(), orgUnitId,
+                read.roleId(), nearest, read.date()), page.first(), page.max()));
     }
 
     /**
@@ -354,8 +355,8 @@ public class UnitRoleService {
      */
     public long countHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
-        return store.countHoldersOn(sources.orgUnits().defaultHierarchyId(), orgUnitId, read.roleId(), nearest,
-                read.date());
+        return store.countHoldersOn(new HolderFilter(sources.orgUnits().defaultHierarchyId(), orgUnitId,
+                read.roleId(), nearest, read.date()));
     }
 
     private record OverUnit(RefItemId roleId, LocalDate date) {
