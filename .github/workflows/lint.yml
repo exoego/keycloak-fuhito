@@ -45,7 +45,8 @@ jobs:
         run: scripts/aislop.sh
 
   # sloplint is a third-party tool. The script builds an image with it and runs it with no network.
-  # The job token has no permission at all. A public repository can be checked out without one.
+  # The job token has no permission at all. A public repository can be checked out without one,
+  # and the attestations of a public repository can be read without one.
   sloplint:
     name: sloplint
     timeout-minutes: 10
@@ -55,6 +56,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Verify the attestations of sloplint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/sloplint/verify-attestation.sh
 
       - name: Run sloplint
         run: scripts/sloplint.sh
