@@ -18,6 +18,7 @@ log_callees = [
 # A pull request for one rule fixes its findings and removes its line here.
 "agent/colocated-tests".level = "off"
 "agent/informative-assertions".level = "off"
+"slop/field-copy".level = "off"
 
 # The rules below stay off.
 
