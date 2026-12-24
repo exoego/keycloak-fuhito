@@ -28,6 +28,20 @@ final class MemberQueries {
     private static final QueryText TREE_PLACES = TreeQuery.placesClause(QueryText.ofConstant(
             "from Tree t join OrgUnitVersionEntity v on v.id = t.versionId and t.looped = false"));
 
+    // For one unit, the realm of the assignment comes from a sub-select, and the terms take it from there.
+    private static final QueryText WITH_STATUS = QueryText.ofConstant("""
+             and exists (select 1 from EmploymentTermsEntity e where e.realmId = a.realmId
+            and e.periodOfServiceId = a.periodOfServiceId and e.status = :status and e.""")
+            .followedBy(TreeQuery.onDate("e")).followedBy(")");
+
+    // The rows after the cursor, in the order of the list. So the database does not count past the rows of the
+    // pages before.
+    private static final String LATER_IN_UNIT = """
+            (a.displayOrder > :afterOrder or (a.displayOrder = :afterOrder and (a.validFrom > :afterFrom
+            or (a.validFrom = :afterFrom and a.assignmentId > :afterId))))""";
+
+    private static final String ORDER_IN_UNIT = "a.displayOrder, a.validFrom, a.assignmentId";
+
     private MemberQueries() {
     }
 
@@ -49,7 +63,8 @@ final class MemberQueries {
         if (filter.seconded() != null && below && !carriedEntity) {
             tables.add(TREE_LEGAL_ENTITIES);
         }
-        return tables.isEmpty() ? QueryText.EMPTY : QueryText.ofConstant("with ").followedBy(QueryText.joinedBy(", ", tables));
+        return tables.isEmpty() ? QueryText.EMPTY
+                : QueryText.ofConstant("with ").followedBy(QueryText.joinedBy(", ", tables));
     }
 
     /**
@@ -67,7 +82,7 @@ final class MemberQueries {
         // In the default hierarchy, the walk down carries the values. In another one, each unit walks up.
         boolean carried = places != null && below && places.hierarchyId().equals(filter.hierarchyId());
         boolean carriedEntity = seconded != null && below && seconded.hierarchyId().equals(filter.hierarchyId());
-        QueryText text = withClause(filter, carried, carriedEntity)
+        return withClause(filter, carried, carriedEntity)
                 .followedBy(count ? "select count(a)" : "select a")
                 .followedBy(below ? " from AssignmentEntity a join Tree t on t.id = a.orgUnitId and t.looped = false"
                         : " from AssignmentEntity a")
@@ -75,61 +90,37 @@ final class MemberQueries {
                         : " left join LegalEntities le on le.unitId = a.orgUnitId and le.entityId is not null")
                 .followedBy(below ? " where " : " where a.orgUnitId = :rootId and ")
                 .followedBy(Rows.ofUnit("a.realmId", "rootId"))
-                .followedBy(" and a.").followedBy(TreeQuery.onDate("a"));
-        if (places != null) {
-            // The value of the assignment wins over the one that applies to its org unit.
-            if (places.workLocationId() != null) {
-                text = text.followedBy(carried ? " and (coalesce(a.workLocationId, t.workLocationId) = :workLocationId)"
-                        : """
+                .followedBy(" and a.").followedBy(TreeQuery.onDate("a"))
+                .followedBy(places == null ? QueryText.EMPTY : inPlaces(places, carried))
+                .followedBy(filter.occupationId() == null ? "" : " and a.occupationId = :occupationId")
+                .followedBy(filter.jobTitleId() == null ? "" : " and a.jobTitleId = :jobTitleId")
+                .followedBy(filter.status() == null ? QueryText.EMPTY : WITH_STATUS)
+                .followedBy(seconded == null ? QueryText.EMPTY : bySecondment(seconded.wanted(), carriedEntity))
+                .followedBy(after == null ? "" : below ? """
+                         and (t.position > (select c.position from Tree c where c.id = :afterUnit and c.looped = false)
+                        or (a.orgUnitId = :afterUnit and\s""" + LATER_IN_UNIT + "))" : " and " + LATER_IN_UNIT)
+                .followedBy(count ? "" : below ? " order by t.position, " + ORDER_IN_UNIT
+                        : " order by " + ORDER_IN_UNIT);
+    }
+
+    // The value of the assignment wins over the one that applies to its org unit.
+    private static QueryText inPlaces(MemberFilter.Places places, boolean carried) {
+        return QueryText.ofConstant(places.workLocationId() == null ? ""
+                        : carried ? " and (coalesce(a.workLocationId, t.workLocationId) = :workLocationId)" : """
                          and (a.workLocationId = :workLocationId or (a.workLocationId is null and a.orgUnitId in
-                        (select u.unitId from Places u where u.workLocationId = :workLocationId)))""");
-            }
-            if (places.costCenterId() != null) {
-                text = text.followedBy(carried ? " and (coalesce(a.costCenterId, t.costCenterId) = :costCenterId)"
-                        : """
+                        (select u.unitId from Places u where u.workLocationId = :workLocationId)))""")
+                .followedBy(places.costCenterId() == null ? ""
+                        : carried ? " and (coalesce(a.costCenterId, t.costCenterId) = :costCenterId)" : """
                          and (a.costCenterId = :costCenterId or (a.costCenterId is null and a.orgUnitId in
                         (select u.unitId from Places u where u.costCenterId = :costCenterId)))""");
-            }
-        }
-        if (filter.occupationId() != null) {
-            text = text.followedBy(" and a.occupationId = :occupationId");
-        }
-        if (filter.jobTitleId() != null) {
-            text = text.followedBy(" and a.jobTitleId = :jobTitleId");
-        }
-        // For one unit, the realm of the assignment comes from a sub-select, and the terms take it from there.
-        if (filter.status() != null) {
-            text = text.followedBy("""
-                     and exists (select 1 from EmploymentTermsEntity e where e.realmId = a.realmId
-                    and e.periodOfServiceId = a.periodOfServiceId and e.status = :status and e.""")
-                    .followedBy(TreeQuery.onDate("e")).followedBy(")");
-        }
-        if (seconded != null) {
-            // No employer or no legal entity gives no secondment. A sub-select keeps the employer out of the joins.
-            text = text.followedBy(QueryText.ofTemplate(
-                    seconded.wanted() ? " and %1$s <> %2$s" : " and (%1$s is null or %1$s = coalesce(%2$s, %1$s))",
-                    QueryText.ofConstant(carriedEntity ? "t.entityId" : "le.entityId"), QueryText.ofConstant(
-                            "(select m.employerId from PeriodOfServiceEntity m where m.id = a.periodOfServiceId)")));
-        }
-        if (after != null) {
-            // The rows after the cursor, in the order of the list. So the database does not count past the
-            // rows of the pages before.
-            final String laterInUnit = """
-                    (a.displayOrder > :afterOrder or (a.displayOrder = :afterOrder and (a.validFrom > :afterFrom
-                    or (a.validFrom = :afterFrom and a.assignmentId > :afterId))))""";
-            if (below) {
-                text = text.followedBy("""
-                         and (t.position > (select c.position from Tree c where c.id = :afterUnit and c.looped = false)
-                        or (a.orgUnitId = :afterUnit and\s""").followedBy(laterInUnit).followedBy("))");
-            } else {
-                text = text.followedBy(" and ").followedBy(laterInUnit);
-            }
-        }
-        if (!count) {
-            text = text.followedBy(" order by ").followedBy(below ? "t.position, " : "")
-                    .followedBy("a.displayOrder, a.validFrom, a.assignmentId");
-        }
-        return text;
+    }
+
+    // No employer or no legal entity gives no secondment. A sub-select keeps the employer out of the joins.
+    private static QueryText bySecondment(boolean wanted, boolean carriedEntity) {
+        return QueryText.ofTemplate(
+                wanted ? " and %1$s <> %2$s" : " and (%1$s is null or %1$s = coalesce(%2$s, %1$s))",
+                QueryText.ofConstant(carriedEntity ? "t.entityId" : "le.entityId"), QueryText.ofConstant(
+                        "(select m.employerId from PeriodOfServiceEntity m where m.id = a.periodOfServiceId)"));
     }
 
     /**

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -40,7 +41,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     // JpaOrgUnitStore.LINE does, and the last row has no unit.
     // The nearest unit of each role comes from the roles that the read finds. PostgreSQL expects about 100 units in
     // the walk, so a second read of the roles found them by the role in every realm, or read the whole table.
-    private static final String HOLDERS = """
+    private static final QueryText HOLDERS = QueryText.ofTemplate("""
             with Above as (
                 select u.id as id, 0 as depth, u.realmId as realmId
                 from OrgUnitEntity u
@@ -61,8 +62,7 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 join RefItemEntity k on k.id = r.roleId
                 where a.realmId = :realmId and a.looped = false and (a.depth = 0 or r.includesDescendants = true)%%s
             )
-            select %%s from Holders h%%s"""
-            .formatted(TreeQuery.parentOf("a.id", "hierarchyId"), TreeQuery.onDate("r"));
+            select %%s from Holders h%%s""", TreeQuery.parentOf("a.id", "hierarchyId"), TreeQuery.onDate("r"));
 
     private static final String HOLDER = "h.id, h.periodOfServiceId, h.personId, h.userId, h.orgUnitId, h.roleId,"
             + " h.includesDescendants, h.validFrom, h.validTo, h.version";
@@ -83,23 +83,27 @@ public class JpaUnitRoleStore implements UnitRoleStore {
 
     @Override
     public Optional<UnitRole> findById(UnitRoleId id) {
-        return listByQuery(em.createQuery(WITH_PERSON.formatted("r.id = :id"), Object[].class)
+        return listByQuery(em.createQuery(
+                        QueryText.ofTemplate(WITH_PERSON, QueryText.ofConstant("r.id = :id")).toQueryString(),
+                        Object[].class)
                 .setParameter("id", id.value()))
                 .stream().findFirst();
     }
 
     @Override
     public List<UnitRole> findByPeriodOfService(PeriodOfServiceId periodOfServiceId) {
-        return listByQuery(em.createQuery(WITH_PERSON.formatted(
-                "r.periodOfServiceId = :periodOfServiceId order by r.validFrom, r.id"),
-                Object[].class).setParameter("periodOfServiceId", periodOfServiceId.value()));
+        QueryText text = QueryText.ofTemplate(WITH_PERSON,
+                QueryText.ofConstant("r.periodOfServiceId = :periodOfServiceId order by r.validFrom, r.id"));
+        return listByQuery(em.createQuery(text.toQueryString(), Object[].class)
+                .setParameter("periodOfServiceId", periodOfServiceId.value()));
     }
 
     @Override
     public List<UnitRole> findByPeriodsOfService(Collection<PeriodOfServiceId> periodOfServiceIds) {
-        return listByQuery(em.createQuery(
-                WITH_PERSON.formatted(ManyIds.isOneOf("r.periodOfServiceId", "periodOfServiceIds")
-                        + " order by r.periodOfServiceId, r.validFrom, r.id"), Object[].class)
+        QueryText text = QueryText.ofTemplate(WITH_PERSON,
+                ManyIds.isOneOf("r.periodOfServiceId", "periodOfServiceIds")
+                        .followedBy(" order by r.periodOfServiceId, r.validFrom, r.id"));
+        return listByQuery(em.createQuery(text.toQueryString(), Object[].class)
                 .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds)));
     }
 
@@ -123,9 +127,12 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     }
 
     private <T> TypedQuery<T> holdersQuery(HolderFilter filter, boolean count, Class<T> type) {
-        TypedQuery<T> query = em.createQuery(HOLDERS.formatted(filter.roleId() == null ? "" : " and " + ROLE_OF_UNIT,
-                        count ? "count(h.id)" : HOLDER, filter.nearest() ? " where h.depth = h.nearest" : "")
-                        + (count ? "" : " order by h.depth, h.code, h.id"), type)
+        QueryText text = HOLDERS.filledWith(
+                        QueryText.ofConstant(filter.roleId() == null ? "" : " and " + ROLE_OF_UNIT),
+                        QueryText.ofConstant(count ? "count(h.id)" : HOLDER),
+                        QueryText.ofConstant(filter.nearest() ? " where h.depth = h.nearest" : ""))
+                .followedBy(count ? "" : " order by h.depth, h.code, h.id");
+        TypedQuery<T> query = em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", filter.hierarchyId().value())
                 .setParameter("orgUnitId", filter.orgUnitId().value())
@@ -150,10 +157,11 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .getSingleResult();
     }
 
-    private <T> TypedQuery<T> ofPersonQuery(String select, String order, PersonId personId, LocalDate date,
-            Class<T> type) {
-        return em.createQuery(select.formatted("e.personId = :personId and r." + TreeQuery.onDate("r") + order),
-                        type)
+    private <T> TypedQuery<T> ofPersonQuery(@CompileTimeConstant final String select,
+            @CompileTimeConstant final String order, PersonId personId, LocalDate date, Class<T> type) {
+        QueryText text = QueryText.ofTemplate(select, QueryText.ofConstant("e.personId = :personId and r.")
+                .followedBy(TreeQuery.onDate("r")).followedBy(order));
+        return em.createQuery(text.toQueryString(), type)
                 .setParameter("personId", personId.value())
                 .setParameter("date", date);
     }
@@ -177,24 +185,21 @@ public class JpaUnitRoleStore implements UnitRoleStore {
     private <T> TypedQuery<T> searchQuery(UnitRoleStore.UnitRoleFilter search, String afterId, boolean count,
             Class<T> type) {
         // A search by a role or an org unit finds its unit roles by these.
-        StringBuilder text = new StringBuilder(count ? "select count(r)" : "select r.id as id")
-                .append(" from UnitRoleEntity r where ")
-                .append(count || search.roleId() != null || search.orgUnitId() != null ? "r.realmId = :realmId"
-                        : Rows.ofPage("r.realmId"))
-                .append(" and r.").append(TreeQuery.onDate("r"));
-        if (search.roleId() != null) {
-            text.append(search.orgUnitId() == null ? " and r.roleId = :roleId" : " and " + ROLE_OF_UNIT);
-        }
-        if (search.orgUnitId() != null) {
-            text.append(" and r.orgUnitId = :orgUnitId");
-        }
-        if (afterId != null) {
-            text.append(" and r.id > :afterId");
-        }
-        TypedQuery<T> query = em.createQuery(count ? text.toString()
+        QueryText ofRole = QueryText.ofConstant(
+                search.orgUnitId() == null ? " and r.roleId = :roleId" : " and " + ROLE_OF_UNIT);
+        QueryText found = QueryText.ofConstant(count ? "select count(r)" : "select r.id as id")
+                .followedBy(" from UnitRoleEntity r where ")
+                .followedBy(count || search.roleId() != null || search.orgUnitId() != null
+                        ? QueryText.ofConstant("r.realmId = :realmId") : Rows.ofPage("r.realmId"))
+                .followedBy(" and r.").followedBy(TreeQuery.onDate("r"))
+                .followedBy(search.roleId() == null ? QueryText.EMPTY : ofRole)
+                .followedBy(search.orgUnitId() == null ? "" : " and r.orgUnitId = :orgUnitId")
+                .followedBy(afterId == null ? "" : " and r.id > :afterId");
+        QueryText text = count ? found
                 : Rows.pageOfIds("r, e.personId, p.userId", "UnitRoleEntity",
                         "join PeriodOfServiceEntity e on e.id = r.periodOfServiceId join PersonEntity p on p.id = "
-                        + "e.personId", text.append(" order by r.id").toString()), type)
+                        + "e.personId", found.followedBy(" order by r.id"));
+        TypedQuery<T> query = em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("date", search.date());
         if (search.roleId() != null) {

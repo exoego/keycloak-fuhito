@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.stream.Collectors;
 
@@ -47,6 +48,10 @@ final class QueryText {
         return new QueryText(constant.name());
     }
 
+    static QueryText fieldName(Field field) {
+        return new QueryText(field.getName());
+    }
+
     static QueryText joinedBy(@CompileTimeConstant final String separator, Collection<QueryText> parts) {
         return new QueryText(parts.stream().map(part -> part.text).collect(Collectors.joining(separator)));
     }
@@ -71,10 +76,6 @@ final class QueryText {
             texts[i] = parts[i].text;
         }
         return new QueryText(text.formatted(texts));
-    }
-
-    boolean isEmpty() {
-        return text.isEmpty();
     }
 
     String toQueryString() {

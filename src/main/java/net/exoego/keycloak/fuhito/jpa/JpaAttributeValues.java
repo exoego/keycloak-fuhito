@@ -63,7 +63,8 @@ public class JpaAttributeValues implements AttributeValueStore {
               from json_each(cast(r.ATTRIBUTES as json)) with ordinality as p(key, value, n)
               where p.key <> cast(:name as text)
               union all
-              select cast(to_json(cast(:name as text)) as text), cast(:value as text), 9223372036854775807) e), '{}')""");
+              select cast(to_json(cast(:name as text)) as text), cast(:value as text), 9223372036854775807) e), \
+            '{}')""");
 
     private static final QueryText CLEARED = QueryText.ofConstant("""
             coalesce((select '{' || string_agg(cast(to_json(p.key) as text) || ':' || cast(p.value as text), ','

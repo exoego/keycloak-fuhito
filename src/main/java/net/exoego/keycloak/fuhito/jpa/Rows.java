@@ -124,8 +124,8 @@ final class Rows {
         if (!ReadLimit.isLimited(em)) {
             return em.find(type, id);
         }
-        return em.createQuery(
-                        QueryText.ofTemplate("select x from %s x where x.id = :id", QueryText.entityName(type)).toQueryString(), type)
+        QueryText text = QueryText.ofTemplate("select x from %s x where x.id = :id", QueryText.entityName(type));
+        return em.createQuery(text.toQueryString(), type)
                 .setParameter("id", id)
                 .getResultList().stream()
                 .findFirst()

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -30,6 +31,18 @@ import net.exoego.keycloak.fuhito.store.PersonStore;
  * Stores the people of one realm in the database of Keycloak.
  */
 public class JpaPersonStore implements PersonStore {
+
+    // A person with a Keycloak user often has no name of its own, and takes the name of the user.
+    // The username and the email stay out. No read of a person has them, and a count would tell them
+    // one letter at a time to a caller that Keycloak does not let view users.
+    // The realm of the names lets PostgreSQL take IDX_FUHITO_PERSON_NAME_REALM. Without it, a search read the
+    // names of every realm. With "exists" in place of "in", PostgreSQL took the count for so costly that it
+    // compiled it, which took 100 ms in a realm of any size.
+    private static final String NAMED_LIKE_TEXT = """
+             and (p.id in (select n.personId from PersonNameEntity n where (n.realmId || '') = :realmId
+            and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
+            or p.userId in (select u.id from UserEntity u where u.realmId = :realmId
+            and (lower(u.firstName) like :text escape '!' or lower(u.lastName) like :text escape '!')))""";
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -77,8 +90,8 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public List<Person> findAll(Collection<PersonId> ids) {
         return ids.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery(
-                        QueryText.ofTemplate("select p from PersonEntity p where %s", ManyIds.isOneOf("p.id", "ids")).toQueryString(),
-                        PersonEntity.class)
+                        QueryText.ofTemplate("select p from PersonEntity p where %s", ManyIds.isOneOf("p.id", "ids"))
+                                .toQueryString(), PersonEntity.class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, p -> p.realmId))
@@ -115,34 +128,14 @@ public class JpaPersonStore implements PersonStore {
         boolean textAlone = text != null && userId == null && staffNumber == null;
         QueryText query = QueryText.ofConstant(count ? "select count(p)" : "select p")
                 .followedBy(" from PersonEntity p where ")
-                .followedBy(textAlone ? Rows.ofPage("p.realmId") : QueryText.ofConstant("p.realmId = :realmId"));
-        if (userId != null) {
-            query = query.followedBy(" and p.userId = :userId");
-        }
-        if (afterId != null) {
-            query = query.followedBy(" and p.id > :afterId");
-        }
-        if (text != null) {
-            // A person with a Keycloak user often has no name of its own, and takes the name of the user.
-            // The username and the email stay out. No read of a person has them, and a count would tell them
-            // one letter at a time to a caller that Keycloak does not let view users.
-            // The realm of the names lets PostgreSQL take IDX_FUHITO_PERSON_NAME_REALM. Without it, a search read the
-            // names of every realm. With "exists" in place of "in", PostgreSQL took the count for so costly that it
-            // compiled it, which took 100 ms in a realm of any size.
-            query = query.followedBy("""
-                     and (p.id in (select n.personId from PersonNameEntity n where (n.realmId || '') = :realmId
-                    and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
-                    or p.userId in (select u.id from UserEntity u where u.realmId = :realmId
-                    and (lower(u.firstName) like :text escape '!' or lower(u.lastName) like :text escape '!')))""");
-        }
-        if (staffNumber != null) {
-            query = query.followedBy("""
-                     and exists (select 1 from EmploymentEntity m where m.realmId = :realmId
-                    and m.personId = p.id and m.staffNumber = :staffNumber)""");
-        }
-        if (!count) {
-            query = query.followedBy(" order by p.id");
-        }
+                .followedBy(textAlone ? Rows.ofPage("p.realmId") : QueryText.ofConstant("p.realmId = :realmId"))
+                .followedBy(userId == null ? "" : " and p.userId = :userId")
+                .followedBy(afterId == null ? "" : " and p.id > :afterId")
+                .followedBy(text == null ? "" : NAMED_LIKE_TEXT)
+                .followedBy(staffNumber == null ? "" : """
+                         and exists (select 1 from EmploymentEntity m where m.realmId = :realmId
+                        and m.personId = p.id and m.staffNumber = :staffNumber)""")
+                .followedBy(count ? "" : " order by p.id");
         TypedQuery<T> typed = em.createQuery(query.toQueryString(), type)
                 .setParameter("realmId", realmId.value());
         if (userId != null) {
@@ -164,9 +157,9 @@ public class JpaPersonStore implements PersonStore {
     @Override
     public List<Person> listPage(String afterId, int first, int max) {
         // The cursor makes the database start in the index at the ID, so a late page costs as much as the first.
-        var query = em.createQuery(QueryText.ofTemplate("select p from PersonEntity p where %s%s order by p.id",
-                Rows.ofPage("p.realmId"), QueryText.ofConstant(afterId == null ? "" : " and p.id > :afterId")).toQueryString(),
-                PersonEntity.class);
+        QueryText text = QueryText.ofTemplate("select p from PersonEntity p where %s%s order by p.id",
+                Rows.ofPage("p.realmId"), QueryText.ofConstant(afterId == null ? "" : " and p.id > :afterId"));
+        var query = em.createQuery(text.toQueryString(), PersonEntity.class);
         if (afterId != null) {
             query.setParameter("afterId", afterId);
         }
@@ -212,7 +205,7 @@ public class JpaPersonStore implements PersonStore {
         List<PropagatedChange> changed = new ArrayList<>();
         List<String> periodOfServiceIds = new ArrayList<>();
         for (PeriodOfServiceEntity periodOfService : ofPerson(
-                QueryText.ofConstant("select e from PeriodOfServiceEntity e where e.personId = :personId"),
+                "select e from PeriodOfServiceEntity e where e.personId = :personId",
                 PeriodOfServiceEntity.class, personId, e -> e.realmId)) {
             periodOfService.countUp();
             periodOfServiceIds.add(periodOfService.id);
@@ -239,13 +232,13 @@ public class JpaPersonStore implements PersonStore {
                     });
         }
         for (QualificationEntity qualification : ofPerson(
-                QueryText.ofConstant("select q from QualificationEntity q where q.personId = :personId"), QualificationEntity.class,
+                "select q from QualificationEntity q where q.personId = :personId", QualificationEntity.class,
                 personId, q -> q.realmId)) {
             qualification.countUp();
             changed.add(new PropagatedChange(DerivedValue.QUALIFICATION_USER_ID, qualification.id));
         }
         for (ReportingLineEntity line : ofPerson(
-                QueryText.ofConstant("select l from ReportingLineEntity l where l.managerPersonId = :personId"), ReportingLineEntity.class,
+                "select l from ReportingLineEntity l where l.managerPersonId = :personId", ReportingLineEntity.class,
                 personId, l -> l.realmId)) {
             line.countUp();
             changed.add(new PropagatedChange(DerivedValue.REPORTING_LINE_MANAGER_USER_ID, line.id));
@@ -253,8 +246,9 @@ public class JpaPersonStore implements PersonStore {
         return changed;
     }
 
-    private <T> List<T> ofPerson(QueryText query, Class<T> type, PersonId personId, Function<T, String> realmOf) {
-        return em.createQuery(query.toQueryString(), type)
+    private <T> List<T> ofPerson(@CompileTimeConstant final String query, Class<T> type, PersonId personId,
+            Function<T, String> realmOf) {
+        return em.createQuery(QueryText.ofConstant(query).toQueryString(), type)
                 .setParameter("personId", personId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, realmOf))

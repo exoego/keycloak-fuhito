@@ -44,9 +44,10 @@ import net.exoego.keycloak.fuhito.store.OrgUnitTreeStore;
  */
 public class JpaOrgUnitStore implements OrgUnitStore {
 
-    private static final String CODES_AND_NAMES = """
+    private static final QueryText CODES_AND_NAMES = QueryText.ofTemplate("""
             select v.orgUnitId, v.code, p.name from OrgUnitVersionEntity v%s
-            where v.realmId = :realmId and v.%s""".formatted(OrgUnitNames.JOIN_PRIMARY, TreeQuery.onDate("v"));
+            where v.realmId = :realmId and v.%s""", QueryText.ofConstant(OrgUnitNames.JOIN_PRIMARY),
+            TreeQuery.onDate("v"));
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -89,7 +90,8 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     // The units are found by their IDs alone, for the reason in Rows.inRealm.
     @Override
     public List<OrgUnit> findUnits(Collection<OrgUnitId> ids) {
-        return em.createQuery("select u from OrgUnitEntity u where %s".formatted(ManyIds.isOneOf("u.id", "ids")),
+        return em.createQuery(QueryText.ofTemplate("select u from OrgUnitEntity u where %s",
+                ManyIds.isOneOf("u.id", "ids")).toQueryString(),
                         OrgUnitEntity.class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
@@ -100,10 +102,10 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     @Override
     public Optional<OrgUnit> findUnitByCode(OrgUnitCode code, LocalDate date) {
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select u from OrgUnitEntity u join OrgUnitVersionEntity v on v.orgUnitId = u.id
-                        where u.realmId = :realmId and v.realmId = :realmId and v.code = :code and v.%s"""
-                        .formatted(TreeQuery.onDate("v")), OrgUnitEntity.class)
+                        where u.realmId = :realmId and v.realmId = :realmId and v.code = :code and v.%s""",
+                                TreeQuery.onDate("v")).toQueryString(), OrgUnitEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("code", code.value())
                 .setParameter("date", date)
@@ -117,9 +119,10 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         if (codes.isEmpty()) {
             return List.of();
         }
-        return withNames(em.createQuery("""
+        return withNames(em.createQuery(QueryText.ofTemplate("""
                         select v from OrgUnitVersionEntity v where v.realmId = :realmId and %s
-                        order by v.validFrom, v.orgUnitId""".formatted(ManyIds.isOneOf("v.code", "codes")),
+                        order by v.validFrom, v.orgUnitId""",
+                                ManyIds.isOneOf("v.code", "codes")).toQueryString(),
                         OrgUnitVersionEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("codes", ManyIds.arrayOf(codes.stream().map(OrgUnitCode::value).toList()))
@@ -170,7 +173,7 @@ public class JpaOrgUnitStore implements OrgUnitStore {
 
     @Override
     public List<CodeAndName> codesAndNamesOn(LocalDate date) {
-        return em.createQuery(CODES_AND_NAMES, Object[].class)
+        return em.createQuery(CODES_AND_NAMES.toQueryString(), Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -182,11 +185,11 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     // One row of a version is primary, the one of its primary language. So the other rows have the other languages.
     @Override
     public Set<Locale> otherLanguagesOn(LocalDate date) {
-        return Set.copyOf(em.createQuery("""
+        return Set.copyOf(em.createQuery(QueryText.ofConstant("""
                         select distinct n.language from OrgUnitVersionNameEntity n
                         join OrgUnitVersionEntity v on v.id = n.versionId
-                        where v.realmId = :realmId and n.primary = false and v.""" + TreeQuery.onDate("v"),
-                        String.class)
+                        where v.realmId = :realmId and n.primary = false and v.""")
+                        .followedBy(TreeQuery.onDate("v")).toQueryString(), String.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -214,11 +217,11 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         if (hierarchyIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId
                         and %s
-                        and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)"""
-                        .formatted(ManyIds.isOneOf("l.hierarchyId", "ids")), OrgUnitLinkEntity.class)
+                        and l.validFrom <= :date and (l.validTo is null or l.validTo > :date)""",
+                                ManyIds.isOneOf("l.hierarchyId", "ids")).toQueryString(), OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(hierarchyIds))
                 .setParameter("date", date)
@@ -232,10 +235,11 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     // date.
     @Override
     public long periodsOfServiceStartingIn(OrgUnitId employerId, LocalDate from, LocalDate to) {
-        TypedQuery<Object[]> counts = em.createQuery("""
+        TypedQuery<Object[]> counts = em.createQuery(QueryText.ofTemplate("""
                         select e.realmId, count(e) from PeriodOfServiceEntity e where e.employerId = :employerId
-                        and e.validFrom >= :from%s group by e.realmId""".formatted(
-                                to == null ? "" : " and e.validFrom < :to"), Object[].class)
+                        and e.validFrom >= :from%s group by e.realmId""",
+                        QueryText.ofConstant(to == null ? "" : " and e.validFrom < :to")).toQueryString(),
+                        Object[].class)
                 .setParameter("employerId", employerId.value())
                 .setParameter("from", from);
         return countInRealm(to == null ? counts : counts.setParameter("to", to));
@@ -275,9 +279,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
         if (ids.isEmpty()) {
             return lives;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select v.realmId, v.orgUnitId, v.validFrom, v.validTo from OrgUnitVersionEntity v
-                        where %s order by v.validFrom""".formatted(ManyIds.isOneOf("v.orgUnitId", "ids")),
+                        where %s order by v.validFrom""", ManyIds.isOneOf("v.orgUnitId", "ids")).toQueryString(),
                         Object[].class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
@@ -341,9 +345,9 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public Map<OrgUnitId, List<OrgUnitVersion>> versionsOf(Collection<OrgUnitId> orgUnitIds) {
         Map<OrgUnitId, List<OrgUnitVersion>> found = new HashMap<>();
-        withNames(em.createQuery("""
+        withNames(em.createQuery(QueryText.ofTemplate("""
                         select v from OrgUnitVersionEntity v where %s
-                        order by v.validFrom""".formatted(ManyIds.isOneOf("v.orgUnitId", "ids")),
+                        order by v.validFrom""", ManyIds.isOneOf("v.orgUnitId", "ids")).toQueryString(),
                         OrgUnitVersionEntity.class)
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
@@ -405,9 +409,10 @@ public class JpaOrgUnitStore implements OrgUnitStore {
     @Override
     public Map<OrgUnitId, List<OrgUnitLink>> parentLinksOf(HierarchyId hierarchyId, Collection<OrgUnitId> childIds) {
         Map<OrgUnitId, List<OrgUnitLink>> found = new HashMap<>();
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select l from OrgUnitLinkEntity l where l.hierarchyId = :hierarchyId and %s
-                        order by l.validFrom""".formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
+                        order by l.validFrom""", ManyIds.isOneOf("l.childId", "ids")).toQueryString(),
+                        OrgUnitLinkEntity.class)
                 .setParameter("hierarchyId", hierarchyId.value())
                 .setParameter("ids", ManyIds.textsOf(childIds))
                 .getResultList().stream()

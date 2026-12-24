@@ -30,7 +30,8 @@ final class ManyIds {
     }
 
     static QueryText isOneOf(QueryText path, @CompileTimeConstant final String parameter) {
-        return QueryText.ofTemplate("cast(sql('? = any(?)', %s, :%s) as boolean)", path, QueryText.ofConstant(parameter));
+        return QueryText.ofTemplate("cast(sql('? = any(?)', %s, :%s) as boolean)", path,
+                QueryText.ofConstant(parameter));
     }
 
     /**
@@ -42,7 +43,8 @@ final class ManyIds {
      * @return the derived table, to put after {@code from} with an alias
      */
     static QueryText derivedTable(@CompileTimeConstant final String parameter) {
-        return QueryText.ofTemplate("(select cast(sql('unnest(?)', :%s) as String) as id)", QueryText.ofConstant(parameter));
+        return QueryText.ofTemplate("(select cast(sql('unnest(?)', :%s) as String) as id)",
+                QueryText.ofConstant(parameter));
     }
 
     /**

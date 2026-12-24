@@ -84,7 +84,8 @@ public final class RealmData {
             union all select 'UNIT_ROLE', r.id from UnitRoleEntity r where r.periodOfServiceId in (%s))""",
                     ofPerson("x"), PERIODS_OF_SERVICE, ASSIGNMENTS, PERIODS_OF_SERVICE),
             // Lines where the person is the manager, and lines where the person reports. Each takes its own index.
-            QueryText.ofConstant("delete from ReportingLineEntity r where r.managerPersonId = :personId and ").followedBy(ofPerson("r")),
+            QueryText.ofConstant("delete from ReportingLineEntity r where r.managerPersonId = :personId and ")
+                    .followedBy(ofPerson("r")),
             QueryText.ofTemplate("delete from ReportingLineEntity r where r.assignmentId in (%s) and %s",
                     ASSIGNMENTS, ofPerson("r")),
             QueryText.ofTemplate("delete from UnitRoleEntity r where r.periodOfServiceId in (%s) and %s",
@@ -93,11 +94,15 @@ public final class RealmData {
                     PERIODS_OF_SERVICE, ofPerson("x")),
             QueryText.ofTemplate("delete from EmploymentTermsEntity x where x.periodOfServiceId in (%s) and %s",
                     PERIODS_OF_SERVICE, ofPerson("x")),
-            QueryText.ofConstant("delete from QualificationEntity q where q.personId = :personId and ").followedBy(ofPerson("q")),
+            QueryText.ofConstant("delete from QualificationEntity q where q.personId = :personId and ")
+                    .followedBy(ofPerson("q")),
             QueryText.ofConstant("delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId"),
-            QueryText.ofConstant("delete from PeriodOfServiceEntity e where e.personId = :personId and ").followedBy(ofPerson("e")),
-            QueryText.ofConstant("delete from EmploymentEntity m where m.personId = :personId and ").followedBy(ofPerson("m")),
-            QueryText.ofConstant("delete from PersonNameEntity n where n.realmId = :realmId and n.personId = :personId"),
+            QueryText.ofConstant("delete from PeriodOfServiceEntity e where e.personId = :personId and ")
+                    .followedBy(ofPerson("e")),
+            QueryText.ofConstant("delete from EmploymentEntity m where m.personId = :personId and ")
+                    .followedBy(ofPerson("m")),
+            QueryText.ofConstant(
+                    "delete from PersonNameEntity n where n.realmId = :realmId and n.personId = :personId"),
             QueryText.ofConstant("delete from PersonEntity p where p.id = :personId and ").followedBy(ofPerson("p")));
 
     private RealmData() {

@@ -41,7 +41,8 @@ public class JpaMaskedPeople implements MaskedPeople {
                     select e.realmId, r.id, e.personId from UnitRoleEntity r, PeriodOfServiceEntity e
                     where e.id = r.periodOfServiceId and %s""")),
             ExternalIdRow.ResourceKind.REPORTING_LINE, List.of(QueryText.ofConstant("""
-                    select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s"""), QueryText.ofConstant("""
+                    select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s"""),
+                    QueryText.ofConstant("""
                     select distinct e.realmId, l.id, e.personId
                     from ReportingLineEntity l, AssignmentEntity a, PeriodOfServiceEntity e
                     where a.assignmentId = l.assignmentId and e.id = a.periodOfServiceId and %s""")));

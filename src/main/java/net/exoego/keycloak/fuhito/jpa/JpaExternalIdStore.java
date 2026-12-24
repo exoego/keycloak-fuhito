@@ -47,18 +47,23 @@ public class JpaExternalIdStore implements ExternalIdStore {
         return switch (kind) {
             case ORG_UNIT -> QueryText.ofConstant("select x.realmId, x.source from OrgUnitEntity x where x.id = :id");
             case PERSON -> QueryText.ofConstant("select x.realmId, x.source from PersonEntity x where x.id = :id");
-            case PERIOD_OF_SERVICE -> QueryText.ofConstant("select x.realmId, x.source from PeriodOfServiceEntity x where x.id = :id");
-            case QUALIFICATION -> QueryText.ofConstant("select x.realmId, x.source from QualificationEntity x where x.id = :id");
+            case PERIOD_OF_SERVICE ->
+                    QueryText.ofConstant("select x.realmId, x.source from PeriodOfServiceEntity x where x.id = :id");
+            case QUALIFICATION ->
+                    QueryText.ofConstant("select x.realmId, x.source from QualificationEntity x where x.id = :id");
             case ASSIGNMENT -> QueryText.ofConstant("""
                     select x.realmId, x.source from AssignmentEntity x where x.assignmentId = :id
                     order by x.validFrom""");
-            case REPORTING_LINE -> QueryText.ofConstant("select x.realmId, x.id from ReportingLineEntity x where x.id = :id");
+            case REPORTING_LINE ->
+                    QueryText.ofConstant("select x.realmId, x.id from ReportingLineEntity x where x.id = :id");
             case UNIT_ROLE -> QueryText.ofConstant("select x.realmId, x.id from UnitRoleEntity x where x.id = :id");
-            case CHANGE_ORDER -> QueryText.ofConstant("select x.realmId, x.id from ChangeOrderEntity x where x.id = :id");
+            case CHANGE_ORDER ->
+                    QueryText.ofConstant("select x.realmId, x.id from ChangeOrderEntity x where x.id = :id");
             case REF_ITEM -> QueryText.ofConstant("select x.realmId, x.id from RefItemEntity x where x.id = :id");
             case REF_KIND -> QueryText.ofConstant("select x.realmId, x.id from RealmKindEntity x where x.id = :id");
             case HIERARCHY -> QueryText.ofConstant("select x.realmId, x.id from HierarchyEntity x where x.id = :id");
-            case ATTRIBUTE_DEFINITION -> QueryText.ofConstant("select x.realmId, x.id from AttributeDefinitionEntity x where x.id = :id");
+            case ATTRIBUTE_DEFINITION ->
+                    QueryText.ofConstant("select x.realmId, x.id from AttributeDefinitionEntity x where x.id = :id");
         };
     }
 

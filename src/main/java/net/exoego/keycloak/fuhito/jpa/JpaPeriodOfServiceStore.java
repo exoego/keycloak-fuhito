@@ -62,8 +62,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (staffNumbers.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("select m from EmploymentEntity m where m.realmId = :realmId and %s"
-                        .formatted(ManyIds.isOneOf("m.staffNumber", "staffNumbers")), EmploymentEntity.class)
+        return em.createQuery(QueryText.ofTemplate("select m from EmploymentEntity m where m.realmId = :realmId and %s",
+                ManyIds.isOneOf("m.staffNumber", "staffNumbers")).toQueryString(), EmploymentEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("staffNumbers", ManyIds.arrayOf(staffNumbers.stream().map(StaffNumber::value).toList()))
                 .getResultList().stream()
@@ -76,7 +76,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("select m from EmploymentEntity m where %s".formatted(ManyIds.isOneOf("m.id", "ids")),
+        return em.createQuery(QueryText.ofTemplate("select m from EmploymentEntity m where %s",
+                ManyIds.isOneOf("m.id", "ids")).toQueryString(),
                         EmploymentEntity.class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
@@ -106,20 +107,23 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     public List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max) {
         boolean wholeRealm = search.staffNumber() == null && search.employerId() == null
                 && search.externalEmployerId() == null && search.personId() == null;
-        StringBuilder text = new StringBuilder("select m from EmploymentEntity m where ")
-                .append(wholeRealm ? Rows.ofPage("m.realmId") : "m.realmId = :realmId");
+        QueryText text = QueryText.ofConstant("select m from EmploymentEntity m where ")
+                .followedBy(wholeRealm ? Rows.ofPage("m.realmId") : QueryText.ofConstant("m.realmId = :realmId"))
+                .followedBy(search.staffNumber() == null ? "" : " and m.staffNumber = :staffNumber")
+                .followedBy(search.employerId() == null ? "" : " and m.employerId = :employerId")
+                .followedBy(search.externalEmployerId() == null ? ""
+                        : " and m.externalEmployerId = :externalEmployerId")
+                .followedBy(search.personId() == null ? "" : " and m.personId = :personId")
+                .followedBy(afterId == null ? "" : " and m.id > :afterId")
+                .followedBy(" order by m.id");
         Map<String, String> values = new LinkedHashMap<>();
         values.put("staffNumber", StaffNumber.textOf(search.staffNumber()));
         values.put("employerId", ExtensionId.textOf(search.employerId()));
         values.put("externalEmployerId", ExtensionId.textOf(search.externalEmployerId()));
         values.put("personId", ExtensionId.textOf(search.personId()));
         values.values().removeIf(Objects::isNull);
-        values.keySet().forEach(name -> text.append(" and m.%1$s = :%1$s".formatted(name)));
-        if (afterId != null) {
-            text.append(" and m.id > :afterId");
-        }
-        TypedQuery<EmploymentEntity> query = em.createQuery(text.append(" order by m.id").toString(),
-                EmploymentEntity.class).setParameter("realmId", realmId.value());
+        TypedQuery<EmploymentEntity> query = em.createQuery(text.toQueryString(), EmploymentEntity.class)
+                .setParameter("realmId", realmId.value());
         values.forEach(query::setParameter);
         if (afterId != null) {
             query.setParameter("afterId", afterId);
@@ -134,9 +138,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (employmentIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select e from PeriodOfServiceEntity e join fetch e.person where e.realmId = :realmId and %s
-                        order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("e.employmentId", "ids")),
+                        order by e.validFrom, e.id""", ManyIds.isOneOf("e.employmentId", "ids")).toQueryString(),
                         PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(employmentIds))
@@ -190,9 +194,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (personIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select e from PeriodOfServiceEntity e join fetch e.person where %s
-                        order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("e.personId", "ids")),
+                        order by e.validFrom, e.id""", ManyIds.isOneOf("e.personId", "ids")).toQueryString(),
                         PeriodOfServiceEntity.class)
                 .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList().stream()
@@ -208,9 +212,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (userIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select e from PeriodOfServiceEntity e join fetch e.person p where p.realmId = :realmId
-                        and %s order by e.validFrom, e.id""".formatted(ManyIds.isOneOf("p.userId", "ids")),
+                        and %s order by e.validFrom, e.id""",
+                                ManyIds.isOneOf("p.userId", "ids")).toQueryString(),
                         PeriodOfServiceEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
@@ -226,9 +231,9 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
-                        select e from PeriodOfServiceEntity e join fetch e.person where %s"""
-                        .formatted(ManyIds.isOneOf("e.id", "ids")), PeriodOfServiceEntity.class)
+        return em.createQuery(QueryText.ofTemplate("""
+                        select e from PeriodOfServiceEntity e join fetch e.person where %s""",
+                                ManyIds.isOneOf("e.id", "ids")).toQueryString(), PeriodOfServiceEntity.class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, e -> e.realmId))
@@ -243,9 +248,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (ids.isEmpty()) {
             return result;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select e.id, e.realmId, p.userId from PeriodOfServiceEntity e join e.person p
-                        where p.userId is not null and %s""".formatted(ManyIds.isOneOf("e.id", "ids")), Object[].class)
+                        where p.userId is not null and %s""", ManyIds.isOneOf("e.id", "ids")).toQueryString(),
+                        Object[].class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(row -> realmId.value().equals(row[1]))
@@ -258,51 +264,56 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     // none. A search by a staff number finds its periods of service by it. A search by the end of the contract does not
     // page through the IDs. PostgreSQL then read the periods of service or the terms of every realm in the order of the
     // period of service.
-    private static String searchText(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId, boolean count) {
-        boolean wholeRealm = !count && search.staffNumber() == null && !search.byContractEnd();
-        StringBuilder text = new StringBuilder(count ? "select count(e) from PeriodOfServiceEntity e where "
-                : search.byContractEnd() ? "select e, p.userId from PeriodOfServiceEntity e join e.person p where "
-                : "select e.id as id from PeriodOfServiceEntity e where ")
-                .append(search.employerId() != null
-                        ? "e.employerId = :employerId and " + Rows.ofUnit("e.realmId", "employerId")
-                        : search.externalEmployerId() != null ? "e.externalEmployerId = :externalEmployerId and "
-                                + Rows.ofRecord("e.realmId", "RefItemEntity", "id", "externalEmployerId")
-                        : wholeRealm ? Rows.ofPage("e.realmId") : "e.realmId = :realmId");
-        if (search.employerId() != null && search.externalEmployerId() != null) {
-            text.append(" and e.externalEmployerId = :externalEmployerId");
-        }
-        if (search.staffNumber() != null) {
-            text.append(" and e.employmentId in (select m.id from EmploymentEntity m where m.realmId = :realmId")
-                    .append(" and m.staffNumber = :staffNumber)");
-        }
-        if (search.date() != null) {
-            text.append(" and e.validFrom <= :date and (e.validTo is null or e.validTo > :date)");
-        }
-        if (search.byContractEnd()) {
-            text.append(" and exists (select t.id from EmploymentTermsEntity t where t.periodOfServiceId = e.id")
-                    .append(" and t.validFrom <= :termsDate and (t.validTo is null or t.validTo > :termsDate)");
-            if (search.contractEndFrom() != null) {
-                text.append(" and t.contractEndDate >= :contractEndFrom");
-            }
-            if (search.contractEndTo() != null) {
-                text.append(" and t.contractEndDate < :contractEndTo");
-            }
-            text.append(")");
-        }
-        if (afterId != null) {
-            text.append(" and e.id > :afterId");
-        }
+    private static QueryText searchText(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId,
+            boolean count) {
+        QueryText found = QueryText.ofConstant(count ? "select count(e) from PeriodOfServiceEntity e where "
+                        : search.byContractEnd()
+                                ? "select e, p.userId from PeriodOfServiceEntity e join e.person p where "
+                                : "select e.id as id from PeriodOfServiceEntity e where ")
+                .followedBy(ofEmployerOrRealm(search, !count && search.staffNumber() == null
+                        && !search.byContractEnd()))
+                .followedBy(search.employerId() != null && search.externalEmployerId() != null
+                        ? " and e.externalEmployerId = :externalEmployerId" : "")
+                .followedBy(search.staffNumber() == null ? ""
+                        : " and e.employmentId in (select m.id from EmploymentEntity m where m.realmId = :realmId"
+                                + " and m.staffNumber = :staffNumber)")
+                .followedBy(search.date() == null ? ""
+                        : " and e.validFrom <= :date and (e.validTo is null or e.validTo > :date)")
+                .followedBy(search.byContractEnd() ? endingContract(search) : QueryText.EMPTY)
+                .followedBy(afterId == null ? "" : " and e.id > :afterId");
         if (count) {
-            return text.toString();
+            return found;
         }
-        text.append(" order by e.id");
-        return search.byContractEnd() ? text.append(" offset :first rows fetch first :max rows only").toString()
-                : Rows.pageOfIds("r, p.userId", "PeriodOfServiceEntity", "join r.person p", text.toString());
+        QueryText ordered = found.followedBy(" order by e.id");
+        return search.byContractEnd() ? ordered.followedBy(" offset :first rows fetch first :max rows only")
+                : Rows.pageOfIds("r, p.userId", "PeriodOfServiceEntity", "join r.person p", ordered);
+    }
+
+    private static QueryText ofEmployerOrRealm(PeriodOfServiceStore.PeriodOfServiceFilter search,
+            boolean wholeRealm) {
+        if (search.employerId() != null) {
+            return QueryText.ofConstant("e.employerId = :employerId and ")
+                    .followedBy(Rows.ofUnit("e.realmId", "employerId"));
+        }
+        if (search.externalEmployerId() != null) {
+            return QueryText.ofConstant("e.externalEmployerId = :externalEmployerId and ")
+                    .followedBy(Rows.ofRecord("e.realmId", "RefItemEntity", "id", "externalEmployerId"));
+        }
+        return wholeRealm ? Rows.ofPage("e.realmId") : QueryText.ofConstant("e.realmId = :realmId");
+    }
+
+    private static QueryText endingContract(PeriodOfServiceStore.PeriodOfServiceFilter search) {
+        return QueryText.ofConstant(
+                        " and exists (select t.id from EmploymentTermsEntity t where t.periodOfServiceId = e.id"
+                                + " and t.validFrom <= :termsDate and (t.validTo is null or t.validTo > :termsDate)")
+                .followedBy(search.contractEndFrom() == null ? "" : " and t.contractEndDate >= :contractEndFrom")
+                .followedBy(search.contractEndTo() == null ? "" : " and t.contractEndDate < :contractEndTo")
+                .followedBy(")");
     }
 
     private <T> TypedQuery<T> searchQuery(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId,
             boolean count, Class<T> type) {
-        TypedQuery<T> query = em.createQuery(searchText(search, afterId, count), type)
+        TypedQuery<T> query = em.createQuery(searchText(search, afterId, count).toQueryString(), type)
                 .setParameter("realmId", realmId.value());
         if (search.staffNumber() != null) {
             query.setParameter("staffNumber", search.staffNumber().value());
@@ -351,10 +362,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select t from EmploymentTermsEntity t where %s
                         order by t.periodOfServiceId,
-                        t.validFrom""".formatted(ManyIds.isOneOf("t.periodOfServiceId", "ids")),
+                        t.validFrom""", ManyIds.isOneOf("t.periodOfServiceId", "ids")).toQueryString(),
                         EmploymentTermsEntity.class)
                 .setParameter("ids", ManyIds.textsOf(periodOfServiceIds))
                 .getResultList().stream()
@@ -368,10 +379,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select t from EmploymentTermsEntity t where %s
-                        and t.validFrom <= :date and (t.validTo is null or t.validTo > :date)"""
-                        .formatted(ManyIds.isOneOf("t.periodOfServiceId", "periodOfServiceIds")),
+                        and t.validFrom <= :date and (t.validTo is null or t.validTo > :date)""",
+                                ManyIds.isOneOf("t.periodOfServiceId", "periodOfServiceIds")).toQueryString(),
                         EmploymentTermsEntity.class)
                 .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds))
                 .setParameter("date", date)

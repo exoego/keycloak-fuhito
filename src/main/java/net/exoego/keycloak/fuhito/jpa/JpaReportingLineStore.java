@@ -47,7 +47,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
     }
 
     // True when the unit of the row has a present acting head. Each use gets its own aliases.
-    private static QueryText actingPresent(@CompileTimeConstant final String row, @CompileTimeConstant final String prefix) {
+    private static QueryText actingPresent(@CompileTimeConstant final String row,
+            @CompileTimeConstant final String prefix) {
         return QueryText.ofTemplate("""
                 exists (select 1 from AssignmentEntity %2$s where %2$s.orgUnitId = %1$s.orgUnitId
                     and %2$s.head = true and %2$s.%3$s and %4$s and %5$s)""",
@@ -72,7 +73,8 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // the whole realm.
     // Each step takes the hierarchy and the realm from the row of the parent, for the reason in TreeQuery.treeClause.
     // The other rows are found by the manager, a unit, or an assignment of the realm, so they are of the realm too.
-    private static QueryText reportsQuery(@CompileTimeConstant final String beforeRows, @CompileTimeConstant final String afterRows) {
+    private static QueryText reportsQuery(@CompileTimeConstant final String beforeRows,
+            @CompileTimeConstant final String afterRows) {
         return QueryText.ofTemplate("""
                 with Down as (
                     select a.orgUnitId as id, 0 as depth, 1 as open, cast(:hierarchyId as String) as hierarchyId,

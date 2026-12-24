@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito.jpa;
 import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.persistence.EntityManager;

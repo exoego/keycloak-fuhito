@@ -128,7 +128,8 @@ public class JpaWriteScopes implements WriteScopes {
                         .followedBy(condition), id));
         all.put("assignments", idsByQuery(ofPeople(condition), id));
         all.put("unit-roles", idsByQuery(QueryText.ofTemplate(
-                "select r.realmId, r.id from UnitRoleEntity r where r.periodOfServiceId in (%s)", periodsOfService), id));
+                "select r.realmId, r.id from UnitRoleEntity r where r.periodOfServiceId in (%s)", periodsOfService),
+                id));
         all.put("reporting-lines", idsByQuery(QueryText.ofTemplate(
                 "select l.realmId, l.id from ReportingLineEntity l where l.assignmentId in (%s)", assignments), id));
         return all;

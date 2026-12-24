@@ -44,19 +44,16 @@ final class TreeQuery {
      * @return the part of the query
      */
     static QueryText treeCarrying(boolean places, boolean legalEntities) {
-        QueryText rootColumns = QueryText.EMPTY;
-        QueryText childColumns = QueryText.EMPTY;
-        if (places) {
-            rootColumns = rootColumns.followedBy(", (select max(u.workLocationId) from Places u) as workLocationId,"
-                    + " (select max(u.costCenterId) from Places u) as costCenterId");
-            childColumns = childColumns.followedBy(", coalesce(v.workLocationId, p.workLocationId) as workLocationId,"
-                    + " coalesce(v.costCenterId, p.costCenterId) as costCenterId");
-        }
-        if (legalEntities) {
-            rootColumns = rootColumns.followedBy(", (select max(e.entityId) from LegalEntities e) as entityId");
-            childColumns = childColumns.followedBy(QueryText.ofTemplate(
-                    ", case when %s then v.orgUnitId else p.entityId end as entityId", legalEntity("v")));
-        }
+        QueryText rootColumns = QueryText
+                .ofConstant(places ? ", (select max(u.workLocationId) from Places u) as workLocationId,"
+                        + " (select max(u.costCenterId) from Places u) as costCenterId" : "")
+                .followedBy(legalEntities ? ", (select max(e.entityId) from LegalEntities e) as entityId" : "");
+        QueryText childColumns = QueryText
+                .ofConstant(places ? ", coalesce(v.workLocationId, p.workLocationId) as workLocationId,"
+                        + " coalesce(v.costCenterId, p.costCenterId) as costCenterId" : "")
+                .followedBy(legalEntities ? QueryText.ofTemplate(
+                        ", case when %s then v.orgUnitId else p.entityId end as entityId", legalEntity("v"))
+                        : QueryText.EMPTY);
         return treeClause(rootColumns, childColumns);
     }
 
@@ -132,7 +129,8 @@ final class TreeQuery {
             @CompileTimeConstant final String hierarchy, QueryText more) {
         return QueryText.ofTemplate("""
                 (select l.parentId from OrgUnitLinkEntity l where l.childId = %s and l.realmId = :realmId
-                    and l.hierarchyId = :%s and l.%s%s)""", QueryText.ofConstant(unit), QueryText.ofConstant(hierarchy), onDate("l"), more);
+                    and l.hierarchyId = :%s and l.%s%s)""", QueryText.ofConstant(unit),
+                QueryText.ofConstant(hierarchy), onDate("l"), more);
     }
 
     /**

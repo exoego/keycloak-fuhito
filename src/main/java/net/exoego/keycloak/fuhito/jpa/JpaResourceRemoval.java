@@ -18,12 +18,17 @@ public class JpaResourceRemoval implements ResourceRemoval {
     // by the ID alone, for the reason in Rows.inRealm.
     private static final Map<RemovableResource, Map<String, QueryText>> DEPENDENTS = Map.of(
             RemovableResource.ORG_UNIT, Map.of(
-                    "children", QueryText.ofConstant("select distinct x.realmId from OrgUnitLinkEntity x where x.parentId = :id"),
-                    "assignments", QueryText.ofConstant("select distinct x.realmId from AssignmentEntity x where x.orgUnitId = :id"),
+                    "children",
+                    QueryText.ofConstant("select distinct x.realmId from OrgUnitLinkEntity x where x.parentId = :id"),
+                    "assignments",
+                    QueryText.ofConstant("select distinct x.realmId from AssignmentEntity x where x.orgUnitId = :id"),
                     "periods-of-service",
-                    QueryText.ofConstant("select distinct x.realmId from PeriodOfServiceEntity x where x.employerId = :id"),
-                    "unitRoles", QueryText.ofConstant("select distinct x.realmId from UnitRoleEntity x where x.orgUnitId = :id"),
-                    "changeOrders", QueryText.ofConstant("select distinct x.realmId from ChangeOrderEntity x where x.orgUnitId = :id"),
+                    QueryText.ofConstant(
+                            "select distinct x.realmId from PeriodOfServiceEntity x where x.employerId = :id"),
+                    "unitRoles",
+                    QueryText.ofConstant("select distinct x.realmId from UnitRoleEntity x where x.orgUnitId = :id"),
+                    "changeOrders",
+                    QueryText.ofConstant("select distinct x.realmId from ChangeOrderEntity x where x.orgUnitId = :id"),
                     "successions", QueryText.ofConstant("""
                             select distinct x.realmId from OrgUnitSuccessionEntity x
                             where x.predecessorId = :id or x.successorId = :id"""),
@@ -31,8 +36,12 @@ public class JpaResourceRemoval implements ResourceRemoval {
                             select distinct x.realmId from OrgUnitEntity x where x.id = :id
                             and x.keycloakOrganizationId is not null""")),
             RemovableResource.PERIOD_OF_SERVICE, Map.of(
-                    "assignments", QueryText.ofConstant("select distinct x.realmId from AssignmentEntity x where x.periodOfServiceId = :id"),
-                    "unitRoles", QueryText.ofConstant("select distinct x.realmId from UnitRoleEntity x where x.periodOfServiceId = :id"),
+                    "assignments",
+                    QueryText.ofConstant(
+                            "select distinct x.realmId from AssignmentEntity x where x.periodOfServiceId = :id"),
+                    "unitRoles",
+                    QueryText.ofConstant(
+                            "select distinct x.realmId from UnitRoleEntity x where x.periodOfServiceId = :id"),
                     CONTINUATION, QueryText.ofConstant("""
                             select distinct x.realmId from PeriodOfServiceEntity x where x.continuesPeriodOfServiceId =
                             :id""")),
@@ -40,38 +49,47 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     "reportingLines", QueryText.ofConstant("""
                             select distinct x.realmId from ReportingLineEntity x where x.assignmentId = :id""")));
 
-    private static final QueryText OF_PERIOD_OF_SERVICE = Rows.ofRecord("x.realmId", "PeriodOfServiceEntity", "id", "id");
+    private static final QueryText OF_PERIOD_OF_SERVICE =
+            Rows.ofRecord("x.realmId", "PeriodOfServiceEntity", "id", "id");
 
     // For each kind, the rows that go with the resource, in an order that the foreign keys allow.
     private static final Map<RemovableResource, List<QueryText>> REMOVALS = Map.of(
             RemovableResource.ORG_UNIT, List.of(
-                    QueryText.ofConstant("delete from OrgUnitLinkEntity x where x.realmId = :realmId and x.childId = :id"),
+                    QueryText.ofConstant(
+                            "delete from OrgUnitLinkEntity x where x.realmId = :realmId and x.childId = :id"),
                     QueryText.ofTemplate("""
                     delete from OrgUnitVersionNameEntity x where x.realmId = :realmId and x.versionId in
                     (select v.id from OrgUnitVersionEntity v where v.orgUnitId = :id and %s)""",
                             Rows.ofUnit("v.realmId", "id")),
-                    QueryText.ofConstant("delete from OrgUnitVersionEntity x where x.orgUnitId = :id and ").followedBy(Rows.ofUnit("x.realmId", "id")),
+                    QueryText.ofConstant("delete from OrgUnitVersionEntity x where x.orgUnitId = :id and ")
+                            .followedBy(Rows.ofUnit("x.realmId", "id")),
                     QueryText.ofConstant("""
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ORG_UNIT'
                     and x.resourceId = :id"""),
-                    QueryText.ofConstant("delete from OrgUnitEntity x where x.id = :id and ").followedBy(Rows.ofUnit("x.realmId", "id"))),
+                    QueryText.ofConstant("delete from OrgUnitEntity x where x.id = :id and ")
+                            .followedBy(Rows.ofUnit("x.realmId", "id"))),
             RemovableResource.PERIOD_OF_SERVICE, List.of(
-                    QueryText.ofConstant("delete from EmploymentTermsEntity x where x.periodOfServiceId = :id and ").followedBy(OF_PERIOD_OF_SERVICE),
+                    QueryText.ofConstant("delete from EmploymentTermsEntity x where x.periodOfServiceId = :id and ")
+                            .followedBy(OF_PERIOD_OF_SERVICE),
                     QueryText.ofConstant("""
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERIOD_OF_SERVICE'
                     and x.resourceId = :id"""),
-                    QueryText.ofConstant("delete from PeriodOfServiceEntity x where x.id = :id and ").followedBy(OF_PERIOD_OF_SERVICE)),
+                    QueryText.ofConstant("delete from PeriodOfServiceEntity x where x.id = :id and ")
+                            .followedBy(OF_PERIOD_OF_SERVICE)),
             RemovableResource.ASSIGNMENT, List.of(
                     QueryText.ofConstant("""
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'ASSIGNMENT'
                     and x.resourceId = :id"""),
-                    QueryText.ofConstant("delete from AssignmentEntity x where x.assignmentId = :id and ").followedBy(Rows.ofRecord("x.realmId", "AssignmentEntity", "assignmentId", "id")),
-                    QueryText.ofConstant("delete from AssignmentVersionEntity x where x.id = :id and ").followedBy(Rows.ofRecord("x.realmId", "AssignmentVersionEntity", "id", "id"))));
+                    QueryText.ofConstant("delete from AssignmentEntity x where x.assignmentId = :id and ")
+                            .followedBy(Rows.ofRecord("x.realmId", "AssignmentEntity", "assignmentId", "id")),
+                    QueryText.ofConstant("delete from AssignmentVersionEntity x where x.id = :id and ")
+                            .followedBy(Rows.ofRecord("x.realmId", "AssignmentVersionEntity", "id", "id"))));
 
     // The realms of the resource, found by the ID alone.
     private static final Map<RemovableResource, QueryText> EXISTS = Map.of(
             RemovableResource.ORG_UNIT, QueryText.ofConstant("select x.realmId from OrgUnitEntity x where x.id = :id"),
-            RemovableResource.PERIOD_OF_SERVICE, QueryText.ofConstant("select x.realmId from PeriodOfServiceEntity x where x.id = :id"),
+            RemovableResource.PERIOD_OF_SERVICE,
+            QueryText.ofConstant("select x.realmId from PeriodOfServiceEntity x where x.id = :id"),
             RemovableResource.ASSIGNMENT,
             QueryText.ofConstant("select distinct x.realmId from AssignmentEntity x where x.assignmentId = :id"));
 

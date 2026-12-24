@@ -60,8 +60,10 @@ public class JpaPlaceStore implements PlaceStore {
                                 and (least(s.spanTo, l.validTo) is null or v.validFrom < least(s.spanTo, l.validTo))
                         )
                         select s.unitId, s.spanFrom, s.spanTo, s.workLocationId, s.costCenterId from Spans s""",
-                                QueryText.ofConstant(ends ? "least(v.validTo, :to)" : "v.validTo"), Rows.ofUnit("v.realmId", "id"),
-                                QueryText.ofConstant(ends ? " and v.validFrom < :to" : "")).toQueryString(), Object[].class)
+                                QueryText.ofConstant(ends ? "least(v.validTo, :to)" : "v.validTo"),
+                                Rows.ofUnit("v.realmId", "id"),
+                                QueryText.ofConstant(ends ? " and v.validFrom < :to" : "")).toQueryString(),
+                        Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("id", orgUnitId.value())
@@ -88,7 +90,8 @@ public class JpaPlaceStore implements PlaceStore {
                         where %s and a.%s is null and (a.validTo is null or a.validTo > :from)%s""",
                                 ManyIds.isOneOf("a.orgUnitId", "ids"),
                                 QueryText.ofConstant(workLocation ? "workLocationId" : "costCenterId"),
-                                QueryText.ofConstant(period.to() == null ? "" : " and a.validFrom < :to")).toQueryString(), Object[].class)
+                                QueryText.ofConstant(period.to() == null ? "" : " and a.validFrom < :to"))
+                                .toQueryString(), Object[].class)
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .setParameter("from", period.from());
         if (period.to() != null) {
