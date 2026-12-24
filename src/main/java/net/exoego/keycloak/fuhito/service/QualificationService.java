@@ -43,48 +43,41 @@ public class QualificationService {
     private final AttributeRules attributeRules;
     private final ExternalIdStore externalIdStore;
     private final Guards guards;
+    private final QualificationStores stores;
 
     /**
      * Creates the service.
      *
-     * @param store the storage of qualifications of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param people the storage of people of the realm
+     * @param stores the storage of the realm
      * @param users the users of the realm
      * @param clock the clock that decides what "today" is
      */
-    public QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
-            PersonStore people, UserDirectory users, Clock clock) {
-        this(store, externalIds, refItems, people, users, clock, AttributeRules.NONE);
+    public QualificationService(QualificationStores stores, UserDirectory users, Clock clock) {
+        this(stores, users, clock, AttributeRules.NONE);
     }
 
     /**
      * Creates the service with a check of free attributes.
      *
-     * @param store the storage of qualifications of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param people the storage of people of the realm
+     * @param stores the storage of the realm
      * @param users the users of the realm
      * @param clock the clock that decides what "today" is
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
-    public QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
-            PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules) {
-        this(store, externalIds, refItems, people, users, clock, attributeRules, Guards.NONE);
+    public QualificationService(QualificationStores stores, UserDirectory users, Clock clock, AttributeRules attributeRules) {
+        this(stores, users, clock, attributeRules, Guards.NONE);
     }
 
-    private QualificationService(QualificationStore store, ExternalIdStore externalIds, RefItemStore refItems,
-            PersonStore people, UserDirectory users, Clock clock, AttributeRules attributeRules,
+    private QualificationService(QualificationStores stores, UserDirectory users, Clock clock, AttributeRules attributeRules,
             Guards guards) {
         this.guards = guards;
         this.attributeRules = attributeRules;
-        this.people = people;
-        this.store = store;
-        this.externalIdStore = externalIds;
-        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.QUALIFICATION, guards);
-        this.refItems = refItems;
+        this.stores = stores;
+        this.people = stores.people();
+        this.store = stores.qualifications();
+        this.externalIdStore = stores.externalIds();
+        this.externalIds = new ExternalIdWrites<>(externalIdStore, IdKind.QUALIFICATION, guards);
+        this.refItems = stores.refItems();
         this.users = users;
         this.clock = clock;
     }
@@ -96,8 +89,7 @@ public class QualificationService {
      * @return the operations
      */
     public QualificationService withGuards(Guards checks) {
-        return new QualificationService(store, externalIdStore, refItems, people, users, clock, attributeRules,
-                checks);
+        return new QualificationService(stores, users, clock, attributeRules, checks);
     }
 
     /**

@@ -41,27 +41,21 @@ public class UserRetirement {
     /**
      * Creates the service.
      *
-     * @param periodsOfService the storage of periods of service of the realm
+     * @param stores the storage of the realm
      * @param employmentService the operations on periods of service of the realm
-     * @param assignments the storage of assignments of the realm
      * @param assignmentService the operations on assignments of the realm
-     * @param lines the storage of reporting lines of the realm
-     * @param people the storage of people of the realm
-     * @param unitRoles the storage of roles over org units of the realm
-     * @param externalIds the storage of the IDs of other systems of the realm
      * @param clock the clock that decides what "today" is
      */
-    public UserRetirement(PeriodOfServiceStore periodsOfService, EmploymentService employmentService,
-            AssignmentStore assignments, AssignmentService assignmentService, ReportingLineStore lines,
-            PersonStore people, UnitRoleStore unitRoles, ExternalIdStore externalIds, Clock clock) {
-        this.people = people;
-        this.unitRoles = unitRoles;
-        this.externalIds = externalIds;
-        this.periodsOfService = periodsOfService;
+    public UserRetirement(RetirementStores stores, EmploymentService employmentService, AssignmentService assignmentService,
+            Clock clock) {
+        this.people = stores.people();
+        this.unitRoles = stores.unitRoles();
+        this.externalIds = stores.externalIds();
+        this.periodsOfService = stores.periodsOfService();
         this.employmentService = employmentService;
-        this.assignments = assignments;
+        this.assignments = stores.assignments();
         this.assignmentService = assignmentService;
-        this.lines = lines;
+        this.lines = stores.reportingLines();
         this.clock = clock;
     }
 

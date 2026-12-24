@@ -46,9 +46,11 @@ class UserMaskingServiceTest {
         }
     };
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
-    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
-            new MemoryAssignmentStore(),
-            new MemoryRefItemStore(), MemoryPersonStore.anyUser(), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
+    private final EmploymentService periodsOfService = new EmploymentService(
+            new EmploymentStores(periodOfServiceStore, externalIds, new MemoryAssignmentStore(),
+                    new MemoryRefItemStore(), MemoryPersonStore.anyUser(), new MemoryReportingLineStore(),
+                    new MemoryUnitRoleStore()),
+            new AnyEmployer());
     private UserMaskingService newService() {
         return new UserMaskingService(masker, periodOfServiceStore, clock, clock);
     }

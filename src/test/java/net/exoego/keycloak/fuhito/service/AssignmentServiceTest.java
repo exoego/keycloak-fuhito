@@ -56,12 +56,14 @@ class AssignmentServiceTest {
     private final MemoryOrgUnitStore orgUnits = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryReportingLineStore lines = new MemoryReportingLineStore();
-    private final AssignmentService service = new AssignmentService(store, externalIds, periodsOfService, orgUnits,
-            refItems, lines);
-    private final EmploymentService employmentService = new EmploymentService(periodsOfService, externalIds, store,
-            refItems, MemoryPersonStore.anyUser(),
-            new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
-    private final OrgUnitService orgUnitService = new OrgUnitService(orgUnits, externalIds, store, refItems, Clock.systemUTC());
+    private final AssignmentService service = new AssignmentService(
+            new AssignmentStores(store, externalIds, periodsOfService, orgUnits, refItems, lines));
+    private final EmploymentService employmentService = new EmploymentService(
+            new EmploymentStores(periodsOfService, externalIds, store, refItems, MemoryPersonStore.anyUser(),
+                    new MemoryReportingLineStore(), new MemoryUnitRoleStore()),
+            new AnyEmployer());
+    private final OrgUnitService orgUnitService = new OrgUnitService(
+            new OrgUnitStores(orgUnits, externalIds, store, refItems), Clock.systemUTC());
 
     private PeriodOfServiceId periodOfService;
     private OrgUnitId xHospital;
@@ -871,8 +873,9 @@ class AssignmentServiceTest {
     @Test
     void eachPeriodOfAnAssignmentTakesTheValuesOnItsDateNearestToToday() {
         placeItems();
-        AssignmentService inJune = new AssignmentService(store, externalIds, periodsOfService, orgUnits, refItems,
-                lines, Today.ofClock(JUNE_2027), AttributeRules.NONE);
+        AssignmentService inJune = new AssignmentService(
+                new AssignmentStores(store, externalIds, periodsOfService, orgUnits, refItems, lines),
+                Today.ofClock(JUNE_2027), AttributeRules.NONE);
         giveUnit(xHospital, "X Hospital", LocalDate.parse("2026-04-01"), "tokyo", null);
         giveUnit(xHospital, "X Hospital", LocalDate.parse("2027-04-01"), "osaka", null);
         giveUnit(xHospital, "X Hospital", LocalDate.parse("2028-04-01"), "nagoya", null);

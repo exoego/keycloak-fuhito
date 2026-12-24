@@ -28,10 +28,11 @@ class LeaveServiceTest {
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
-            new MemoryAssignmentStore(),
-            refItems, MemoryPersonStore.linkedTo(Set.of("nurse")), new MemoryReportingLineStore(),
-            new MemoryUnitRoleStore(), new AnyEmployer());
+    private final EmploymentService periodsOfService = new EmploymentService(
+            new EmploymentStores(periodOfServiceStore, externalIds, new MemoryAssignmentStore(), refItems,
+                    MemoryPersonStore.linkedTo(Set.of("nurse")), new MemoryReportingLineStore(),
+                    new MemoryUnitRoleStore()),
+            new AnyEmployer());
     private final LeaveService service = new LeaveService(periodsOfService);
 
     private PeriodOfServiceId periodOfService;
