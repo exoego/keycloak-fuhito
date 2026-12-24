@@ -103,16 +103,17 @@ class RealmKindServiceTest {
         // An attribute can point to the kind of the realm.
         AttributeDefinitionService definitions = new AttributeDefinitionService(definitionStore,
                 new MemoryAttributeValueStore(), items, kinds::isKnown, OrgUnitAccess.ANY);
-        AttributeDefinition workLocation = definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT,
-                "workLocation", AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("work-location"), null, null,
-                null).definition();
+        AttributeDefinition workLocation = definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "workLocation", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("work-location"))).definition();
         assertEquals(Map.of("workLocation", "tokyo"), definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "tokyo")));
         assertEquals("attribute.bad_value", errorCodeOf(() -> definitions.checkAttributes(Target.ASSIGNMENT,
                 Map.of("workLocation", "osaka"))));
         assertEquals("invalid.choice",
-                errorCodeOf(() -> definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "cost",
-                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("cost-center"), null, null, null)));
+                errorCodeOf(() -> definitions.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "cost", AttributeDefinition.Type.REF_ITEM)
+                        .withRefKind(TestIds.refKindCode("cost-center")))));
 
         assertEquals("ref_kind.in_use", errorCodeOf(() -> kinds.deleteKind(TestIds.refKindCode("work-location"))));
         refItems.deleteItem(refItems.listItems(TestIds.refKindCode("work-location"), true, null,

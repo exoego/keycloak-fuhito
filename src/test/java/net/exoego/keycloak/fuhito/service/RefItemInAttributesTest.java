@@ -28,8 +28,9 @@ class RefItemInAttributesTest {
     @Test
     void anItemWhoseCodeAnAttributeOfItsKindHasStays() {
         RefItem site = createItem("site", "tokyo");
-        definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("site"), true, null, null);
+        definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("site")).withMultiple(true));
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.deleteItem(site.id()));
@@ -44,12 +45,14 @@ class RefItemInAttributesTest {
     void onlyAnAttributeOfTheTypeRefItemForTheKindCounts() {
         createItem("site", "tokyo");
         RefItem region = createItem("region", "tokyo");
-        definitions.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING, null,
-                null, null, null);
-        definitions.createDefinition(AttributeDefinition.Target.PERSON, "region", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("region"), null, null, null);
-        definitions.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("site"), true, null, null);
+        definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING));
+        definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "region", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("region")));
+        definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("site")).withMultiple(true));
         store.attributeValues.add(List.of("PERSON", "note", "tokyo"));
         store.attributeValues.add(List.of("ASSIGNMENT", "sites", "tokyo"));
 
@@ -62,8 +65,9 @@ class RefItemInAttributesTest {
     @Test
     void anItemThatNoValueHasGoes() {
         RefItem site = createItem("site", "osaka");
-        definitions.createDefinition(AttributeDefinition.Target.PERSON, "site", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("site"), null, null, null);
+        definitions.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "site", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("site")));
         store.attributeValues.add(List.of("PERSON", "site", "tokyo"));
 
         service.deleteItem(site.id());

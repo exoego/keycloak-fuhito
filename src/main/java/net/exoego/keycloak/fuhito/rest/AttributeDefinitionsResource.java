@@ -28,6 +28,7 @@ import net.exoego.keycloak.fuhito.service.AttributeDefinitionWrite;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
+import net.exoego.keycloak.fuhito.service.NewAttributeDefinition;
 import net.exoego.keycloak.fuhito.service.RemovalWrite;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -130,10 +131,13 @@ public class AttributeDefinitionsResource {
             Written written = externalIds.createWithId(IdKind.ATTRIBUTE_DEFINITION,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.createDefinition(AttributeDefinition.targetOf(body.target()), body.name(),
-                            AttributeDefinition.typeOf(body.type()),
-                            RefKindCode.ofOptionalField("refKind", body.refKind()), body.multiple(),
-                            body.required(), body.fillValue()),
+                    () -> service.createDefinition(NewAttributeDefinition
+                            .ofTarget(AttributeDefinition.targetOf(body.target()), body.name(),
+                                    AttributeDefinition.typeOf(body.type()))
+                            .withRefKind(RefKindCode.ofOptionalField("refKind", body.refKind()))
+                            .withMultiple(body.multiple())
+                            .withRequired(body.required())
+                            .withFillValue(body.fillValue())),
                     each -> each.definition().id());
             List<Write> writes = new ArrayList<>(List.of(new AttributeDefinitionWrite(true, written.definition())));
             writes.addAll(written.values());
