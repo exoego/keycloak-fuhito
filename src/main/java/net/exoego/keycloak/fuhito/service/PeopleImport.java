@@ -32,15 +32,14 @@ final class PeopleImport {
     final ImportReport report;
     final Runnable rowDone;
 
-    PeopleImport(ImportService.People people, ExternalIdService externalIds, OrgUnitStore orgUnits,
-            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    PeopleImport(ImportService.People people, OrgUnitStore orgUnits, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.people = people;
-        this.externalIds = externalIds;
+        this.externalIds = run.externalIds();
         this.orgUnits = orgUnits;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
     }
 
     void applyPeople(List<ImportPersonRow> rows) {

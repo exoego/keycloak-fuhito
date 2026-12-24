@@ -30,13 +30,12 @@ final class ExternalIdImport {
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
-    ExternalIdImport(ExternalIdService externalIds, RealmKindService refKinds, SourceSystem defaultSource,
-            ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
-        this.externalIds = externalIds;
+    ExternalIdImport(RealmKindService refKinds, ImportRun run) {
+        this.rowDone = run.rowDone();
+        this.externalIds = run.externalIds();
         this.refKinds = refKinds;
-        this.defaultSource = defaultSource;
-        this.report = report;
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
     }
 
     void applyRows(List<ImportExternalIdRow> rows) {

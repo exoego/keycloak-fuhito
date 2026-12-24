@@ -41,17 +41,15 @@ final class QualificationImport {
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
-    QualificationImport(QualificationService qualifications, ImportService.People people,
-            ExternalIdService externalIds, LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report,
-            Runnable rowDone) {
-        this.rowDone = rowDone;
+    QualificationImport(QualificationService qualifications, ImportService.People people, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.qualifications = qualifications;
         this.rules = qualifications.attributeRules().rememberingReads();
         this.people = people;
-        this.externalIds = externalIds;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
+        this.externalIds = run.externalIds();
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
     }
 
     void applyRows(List<ImportQualificationRow> rows) {

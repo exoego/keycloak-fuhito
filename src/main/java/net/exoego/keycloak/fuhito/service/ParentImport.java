@@ -33,15 +33,14 @@ final class ParentImport {
     private final Set<String> seen = new HashSet<>();
     private final Runnable rowDone;
 
-    ParentImport(OrgUnitService orgUnitService, OrgUnitStore orgUnits, ExternalIdService externalIds,
-            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    ParentImport(OrgUnitService orgUnitService, OrgUnitStore orgUnits, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.orgUnitService = orgUnitService;
         this.orgUnits = orgUnits;
-        this.externalIds = externalIds;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
+        this.externalIds = run.externalIds();
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
     }
 
     void applyRows(List<ImportOrgUnitParentRow> rows) {
