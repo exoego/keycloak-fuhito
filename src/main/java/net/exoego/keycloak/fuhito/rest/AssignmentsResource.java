@@ -1,9 +1,9 @@
 package net.exoego.keycloak.fuhito.rest;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -16,11 +16,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.JobTitleCode;
-import net.exoego.keycloak.fuhito.domain.OccupationCode;
-import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
@@ -102,26 +98,17 @@ public class AssignmentsResource {
     @BadRequest
     @ApiErrors
     public Response listAssignments(
-            @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
-            @QueryParam("orgUnitId") OrgUnitId orgUnitId,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
-            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
-            @Parameter(description = "The code of an assignment kind to keep.")
-            @QueryParam("kind") AssignmentKindCode kind,
-            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
+            @BeanParam AssignmentFilterParams filters,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            MembershipService.AssignmentQuery search = new MembershipService.AssignmentQuery(
-                    orgUnitId, jobTitle,
-                    occupation,
-                    kind, asOf);
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(members.searchAssignments(search, Page.ofRequest(first, max), after),
+                    MemberRepresentation.ofMembers(
+                            members.searchAssignments(filters.toQuery(), Page.ofRequest(first, max), after),
                             language, members),
                     Page.ofRequest(first, max).max(),
                     member -> Cursor.encodeValues(Cursor.ASSIGNMENTS, member.assignmentId()));
@@ -136,20 +123,10 @@ public class AssignmentsResource {
     @APIResponse(responseCode = "200", description = "The number of assignments on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation countAssignments(
-            @Parameter(description = "The ID of an org unit to keep. The units below do not count.")
-            @QueryParam("orgUnitId") OrgUnitId orgUnitId,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
-            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
-            @Parameter(description = "The code of an assignment kind to keep.")
-            @QueryParam("kind") AssignmentKindCode kind,
-            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
+    public CountRepresentation countAssignments(@BeanParam AssignmentFilterParams filters) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(members.countAssignments(
-                new MembershipService.AssignmentQuery(orgUnitId,
-                        jobTitle,
-                        occupation,
-                        kind, asOf))));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(members.countAssignments(filters.toQuery())));
     }
 
     @POST

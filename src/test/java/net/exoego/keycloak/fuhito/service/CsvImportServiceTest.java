@@ -66,16 +66,19 @@ class CsvImportServiceTest {
             return username.equals("nobody") ? Optional.empty() : Optional.of(new UserId("user-" + username));
         }
     };
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
-            Clock.systemUTC());
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIdStore, assignmentStore, refItems), Clock.systemUTC());
     private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final MemoryPersonStore personStore = new MemoryPersonStore();
     private final EmploymentService periodsOfService =
-            new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
-            new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
+            new EmploymentService(
+                    new EmploymentStores(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
+                            new MemoryReportingLineStore(), new MemoryUnitRoleStore()),
+                    new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
-            new MemoryReportingLineStore());
+            new AssignmentService(
+                    new AssignmentStores(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
+                            new MemoryReportingLineStore()));
     private final ImportService.People people =
             new ImportService.People(periodsOfService, periodOfServiceStore, assignments, assignmentStore, users,
                     new PersonService(personStore, externalIdStore, users, id -> false));

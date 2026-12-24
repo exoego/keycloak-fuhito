@@ -90,7 +90,8 @@ class ImportServiceTest {
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
     private final MemoryPlaceStore places = new MemoryPlaceStore(orgUnitStore, assignmentStore);
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIdStore, assignmentStore, refItems,
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIdStore, assignmentStore, refItems),
             Today.ofClock(Clock.systemUTC()), AttributeRules.NONE, places);
     private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
@@ -111,8 +112,9 @@ class ImportServiceTest {
     private final MemoryUnitRoleStore roleStore = new MemoryUnitRoleStore();
     private final MemoryQualificationStore qualificationStore = new MemoryQualificationStore();
     private final MemoryChangeOrderStore orderStore = new MemoryChangeOrderStore();
-    private final QualificationService qualifications = new QualificationService(qualificationStore, externalIdStore, refItems,
-            personStore, users, Clock.systemUTC());
+    private final QualificationService qualifications = new QualificationService(
+            new QualificationStores(qualificationStore, externalIdStore, refItems, personStore),
+            users, Clock.systemUTC());
     private final UnitRoleService roles = new UnitRoleService(roleStore,
             new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems),
             Today.ofClock(Clock.systemUTC()), OrgUnitAccess.ANY);
@@ -120,11 +122,14 @@ class ImportServiceTest {
             assignmentStore, periodOfServiceStore, orgUnitStore, refItems, users, personStore), Clock.systemUTC(),
             OrgUnitAccess.ANY);
     private final EmploymentService periodsOfService =
-            new EmploymentService(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
-            new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer(refItems));
+            new EmploymentService(
+                    new EmploymentStores(periodOfServiceStore, externalIdStore, assignmentStore, refItems, personStore,
+                            new MemoryReportingLineStore(), new MemoryUnitRoleStore()),
+                    new AnyEmployer(refItems));
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
-            new MemoryReportingLineStore());
+            new AssignmentService(
+                    new AssignmentStores(assignmentStore, externalIdStore, periodOfServiceStore, orgUnitStore, refItems,
+                            new MemoryReportingLineStore()));
     private final MemoryAttributeDefinitionStore definitionStore = new MemoryAttributeDefinitionStore();
     private final RealmKindService kinds = new RealmKindService(new MemoryRealmKindStore(), refItems, definitionStore,
             OrgUnitAccess.ANY);

@@ -41,6 +41,7 @@ import net.exoego.keycloak.fuhito.jpa.JpaWriteScopes;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.service.AllowedOrgUnits;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
+import net.exoego.keycloak.fuhito.service.AssignmentStores;
 import net.exoego.keycloak.fuhito.service.AttributeDefinitionService;
 import net.exoego.keycloak.fuhito.service.ChangeLogService;
 import net.exoego.keycloak.fuhito.service.ChangeOrderService;
@@ -48,6 +49,7 @@ import net.exoego.keycloak.fuhito.service.CsvExportService;
 import net.exoego.keycloak.fuhito.service.CsvImportService;
 import net.exoego.keycloak.fuhito.service.EffectiveChangeService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
+import net.exoego.keycloak.fuhito.service.EmploymentStores;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.Guards;
 import net.exoego.keycloak.fuhito.service.HierarchyService;
@@ -57,10 +59,12 @@ import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.OrgUnitRange;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
+import net.exoego.keycloak.fuhito.service.OrgUnitStores;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.PromotionService;
 import net.exoego.keycloak.fuhito.service.QualificationService;
+import net.exoego.keycloak.fuhito.service.QualificationStores;
 import net.exoego.keycloak.fuhito.service.RealmExportPages;
 import net.exoego.keycloak.fuhito.service.RealmExportService;
 import net.exoego.keycloak.fuhito.service.RealmKindService;
@@ -323,11 +327,11 @@ final class RealmServices {
     }
 
     AssignmentService assignmentService(Guards checks) {
-        return new AssignmentService(new JpaAssignmentStore(entityManager, realmId),
+        var stores = new AssignmentStores(new JpaAssignmentStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaPeriodOfServiceStore(entityManager, realmId),
-                new JpaOrgUnitStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                newToday(), attributeRules()).withGuards(checks);
+                new JpaOrgUnitStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
+                new JpaReportingLineStore(entityManager, realmId));
+        return new AssignmentService(stores, newToday(), attributeRules()).withGuards(checks);
     }
 
     EmploymentService employmentService() {
@@ -335,12 +339,13 @@ final class RealmServices {
     }
 
     EmploymentService employmentService(Guards checks) {
-        return new EmploymentService(new JpaPeriodOfServiceStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
-                new JpaPersonStore(entityManager, realmId), new JpaReportingLineStore(entityManager, realmId),
-                new JpaUnitRoleStore(entityManager, realmId),
-                new LegalEntityEmployers(new JpaOrgUnitStore(entityManager, realmId),
-                        new JpaRefItemStore(entityManager, realmId)), attributeRules()).withGuards(checks);
+        var stores = new EmploymentStores(new JpaPeriodOfServiceStore(entityManager, realmId),
+                new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId),
+                new JpaRefItemStore(entityManager, realmId), new JpaPersonStore(entityManager, realmId),
+                new JpaReportingLineStore(entityManager, realmId), new JpaUnitRoleStore(entityManager, realmId));
+        var employers = new LegalEntityEmployers(new JpaOrgUnitStore(entityManager, realmId),
+                new JpaRefItemStore(entityManager, realmId));
+        return new EmploymentService(stores, employers, attributeRules()).withGuards(checks);
     }
 
     UnitRoleService unitRoleService() {
@@ -363,10 +368,11 @@ final class RealmServices {
     }
 
     OrgUnitService orgUnitService() {
-        return new OrgUnitService(new JpaOrgUnitStore(entityManager, realmId),
+        var stores = new OrgUnitStores(new JpaOrgUnitStore(entityManager, realmId),
                 new JpaExternalIdStore(entityManager, realmId), new JpaAssignmentStore(entityManager, realmId),
-                new JpaRefItemStore(entityManager, realmId), newToday(), attributeRules(),
-                new JpaPlaceStore(entityManager, realmId)).withGuards(guards);
+                new JpaRefItemStore(entityManager, realmId));
+        return new OrgUnitService(stores, newToday(), attributeRules(), new JpaPlaceStore(entityManager, realmId))
+                .withGuards(guards);
     }
 
     // A new one for each service, so that none of them sees the tree as another one loaded it.
@@ -388,9 +394,10 @@ final class RealmServices {
     }
 
     QualificationService qualificationService() {
-        return new QualificationService(new JpaQualificationStore(entityManager, realmId),
-                new JpaExternalIdStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId), new JpaPersonStore(entityManager, realmId), users,
-                clock, attributeRules()).withGuards(guards);
+        var stores = new QualificationStores(new JpaQualificationStore(entityManager, realmId),
+                new JpaExternalIdStore(entityManager, realmId), new JpaRefItemStore(entityManager, realmId),
+                new JpaPersonStore(entityManager, realmId));
+        return new QualificationService(stores, users, clock, attributeRules()).withGuards(guards);
     }
 
     MembershipService membershipService() {
