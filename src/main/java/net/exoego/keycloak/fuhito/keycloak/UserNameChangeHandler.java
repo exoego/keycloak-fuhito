@@ -10,6 +10,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
+import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.jpa.JpaChangeLogStore;
@@ -51,8 +52,8 @@ final class UserNameChangeHandler {
             Versions.countUpPerson(em, realmId, person.get());
             new JpaChangeLogStore(em, realmId).appendEntry(ChangeLogEntry.ofPropagatedChange(
                     UUID.randomUUID().toString(), Instant.now().truncatedTo(ChronoUnit.MILLIS),
-                    DerivedValue.PERSON_NAME, person.get(), ChangeLogEntry.Cause.KEYCLOAK_USER_NAME_CHANGED, null,
-                    null));
+                    new PropagatedChange(DerivedValue.PERSON_NAME, person.get()),
+                    ChangeLogEntry.Cause.KEYCLOAK_USER_NAME_CHANGED, null, null));
         }
     }
 
