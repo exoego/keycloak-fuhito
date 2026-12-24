@@ -48,8 +48,8 @@ class CodeKindTest {
             assertEquals("\"c-1\"", new ObjectMapper().writeValueAsString(code));
             assertEquals(code, new ObjectMapper().readValue("\"c-1\"", code.getClass()));
             assertEquals(code,
-                    kind.codeOf(new RefItem(new RefItemId(ID), kind.refKind(), new AnyRefItemCode("c-1"), null, 1,
-                    Map.of(), true)));
+                    kind.codeOf(RefItem.ofKind(new RefItemId(ID), kind.refKind(), new AnyRefItemCode("c-1"), null)
+                            .withDisplayOrder(1)));
         }
         assertEquals(Set.of(RefKind.values()), kinds);
         assertEquals(new HashSet<>(Arrays.asList(RefItemCode.class.getPermittedSubclasses())), types);
@@ -57,8 +57,8 @@ class CodeKindTest {
 
     @Test
     void aStoredItemOfAnotherKindGivesNoCode() {
-        RefItem grade = new RefItem(new RefItemId(ID), RefKind.GRADE, new AnyRefItemCode("g1"), null, 1, Map.of(),
-                true);
+        RefItem grade = RefItem.ofKind(new RefItemId(ID), RefKind.GRADE, new AnyRefItemCode("g1"), null)
+                .withDisplayOrder(1);
         assertEquals(new GradeCode("g1"), CodeKind.GRADE.codeOf(grade));
         assertThrows(IllegalArgumentException.class, () -> CodeKind.LEAVE_REASON.codeOf(grade));
         assertNull(CodeKind.GRADE.codeOf(null));

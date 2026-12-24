@@ -42,76 +42,82 @@ public record NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDa
         OrgUnitId employerId, ExternalEmployerCode externalEmployer) {
 
     /**
-     * Makes a request that names no external employer.
+     * Makes a request that gives no optional value.
      *
      * @param personId the ID of the person
      * @param validFrom the first date of the period of service
-     * @param validTo the first date after the period of service, or null for no end
-     * @param staffNumber the number that the legal entity gives to the person, or null
-     * @param employmentType the code of the employment type, or null
-     * @param grade the code of the grade, or null
-     * @param status the status, or null for {@code ACTIVE}
-     * @param leaveReason the code of the leave reason, or null
-     * @param workPercent the share of full-time work in percent, or null
-     * @param contractEndDate the last day of the first fixed-term contract, or null for an indefinite contract
-     * @param attributes free values, or null
-     * @param externalId the ID of the period of service in the system that the source names, or null
-     * @param source the name of the system that makes the period of service, or null
-     * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
+     * @return the request
      */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
-            BigDecimal workPercent,
-            LocalDate contractEndDate, Map<String, Object> attributes, ExternalId externalId, SourceSystem source,
-            OrgUnitId employerId) {
-        this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
-                contractEndDate, attributes, externalId, source, employerId, null);
+    public static NewPeriodOfService startingOn(PersonId personId, LocalDate validFrom) {
+        return new NewPeriodOfService(personId, validFrom, null, null, null, null, null, null, null, null, null, null,
+                null, null, null);
     }
 
-    /**
-     * Makes a request for an indefinite contract.
-     *
-     * @param personId the ID of the person
-     * @param validFrom the first date of the period of service
-     * @param validTo the first date after the period of service, or null for no end
-     * @param staffNumber the number that the legal entity gives to the person, or null
-     * @param employmentType the code of the employment type, or null
-     * @param grade the code of the grade, or null
-     * @param status the status, or null for {@code ACTIVE}
-     * @param leaveReason the code of the leave reason, or null
-     * @param workPercent the share of full-time work in percent, or null
-     * @param attributes free values, or null
-     * @param externalId the ID of the period of service in the system that the source names, or null
-     * @param source the name of the system that makes the period of service, or null
-     * @param employerId the ID of the org unit that employs the person, or null when the realm has one legal entity
-     */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, LeaveReasonCode leaveReason,
-            BigDecimal workPercent,
-            Map<String, Object> attributes, ExternalId externalId, SourceSystem source, OrgUnitId employerId) {
-        this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, leaveReason, workPercent,
-                null, attributes, externalId, source, employerId);
+    public NewPeriodOfService withValidTo(LocalDate value) {
+        return new NewPeriodOfService(personId, validFrom, value, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, source, employerId,
+                externalEmployer);
     }
 
-    /**
-     * Makes a request for an indefinite contract that names no employer. It works in a realm with one legal entity.
-     *
-     * @param personId the ID of the person
-     * @param validFrom the first date of the period of service
-     * @param validTo the first date after the period of service, or null for no end
-     * @param staffNumber the number that the legal entity gives to the person, or null
-     * @param employmentType the code of the employment type, or null
-     * @param grade the code of the grade, or null
-     * @param status the status, or null for {@code ACTIVE}
-     * @param workPercent the share of full-time work in percent, or null
-     * @param attributes free values, or null
-     * @param externalId the ID of the period of service in the system that the source names, or null
-     * @param source the name of the system that makes the period of service, or null
-     */
-    public NewPeriodOfService(PersonId personId, LocalDate validFrom, LocalDate validTo, StaffNumber staffNumber,
-            EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status, BigDecimal workPercent,
-            Map<String, Object> attributes, ExternalId externalId, SourceSystem source) {
-        this(personId, validFrom, validTo, staffNumber, employmentType, grade, status, null, workPercent,
-                null, attributes, externalId, source, null);
+    public NewPeriodOfService withStaffNumber(StaffNumber value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, value, employmentType, grade, status, leaveReason,
+                workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withEmploymentType(EmploymentTypeCode value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, value, grade, status, leaveReason,
+                workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withGrade(GradeCode value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, value, status,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, source, employerId,
+                externalEmployer);
+    }
+
+    public NewPeriodOfService withStatus(EmploymentStatus value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, value,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, source, employerId,
+                externalEmployer);
+    }
+
+    public NewPeriodOfService withLeaveReason(LeaveReasonCode value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status, value,
+                workPercent, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withWorkPercent(BigDecimal value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, value, contractEndDate, attributes, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withContractEndDate(LocalDate value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, value, attributes, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withAttributes(Map<String, Object> value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, value, externalId, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withExternalId(ExternalId value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, attributes, value, source, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withSource(SourceSystem value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, value, employerId, externalEmployer);
+    }
+
+    public NewPeriodOfService withEmployerId(OrgUnitId value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, source, value, externalEmployer);
+    }
+
+    public NewPeriodOfService withExternalEmployer(ExternalEmployerCode value) {
+        return new NewPeriodOfService(personId, validFrom, validTo, staffNumber, employmentType, grade, status,
+                leaveReason, workPercent, contractEndDate, attributes, externalId, source, employerId, value);
     }
 }

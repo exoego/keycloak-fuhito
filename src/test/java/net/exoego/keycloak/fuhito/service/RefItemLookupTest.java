@@ -1,6 +1,5 @@
 package net.exoego.keycloak.fuhito.service;
 
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -26,10 +25,12 @@ class RefItemLookupTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
 
     RefItemLookupTest() {
-        refItems.insertItem(new RefItem(TOKYO, RefKind.WORK_LOCATION, TestIds.anyRefItemCode("TYO"),
-                ItemNames.localizedEnglish("Tokyo"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(SALES, RefKind.COST_CENTER, TestIds.anyRefItemCode("C100"),
-                ItemNames.localizedEnglish("Sales"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(TOKYO, RefKind.WORK_LOCATION, TestIds.anyRefItemCode("TYO"),
+                        ItemNames.localizedEnglish("Tokyo")));
+        refItems.insertItem(RefItem
+                .ofKind(SALES, RefKind.COST_CENTER, TestIds.anyRefItemCode("C100"),
+                        ItemNames.localizedEnglish("Sales")));
     }
 
     @Test

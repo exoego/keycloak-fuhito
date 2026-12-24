@@ -133,8 +133,9 @@ class CsvImportServiceTest {
     }
 
     private void createItem(RefKind kind, String code) {
-        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
-                ItemNames.localizedEnglish(code), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
+                        ItemNames.localizedEnglish(code)));
     }
 
     @Test
@@ -440,15 +441,15 @@ class CsvImportServiceTest {
 
     @Test
     void aBlankParentKeepsAParentThatHasNoExternalIdOfTheSource() {
-        OrgUnitId hospital = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Hospital"),
-                null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId hospital = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Hospital"))).unit().id();
         // A parent with an ID of another system, which a unit of the source has too.
-        OrgUnitId clinic = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Clinic"),
-                null, null, LocalDate.parse("2026-04-01"), null, null, externalId("X"),
-                sourceSystem("hr"))).unit().id();
-        orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Not the parent"), null, null,
-                LocalDate.parse("2026-04-01"),
-                null, null, externalId("X"), sourceSystem("sheet")));
+        OrgUnitId clinic = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Clinic"))
+                .withExternalId(externalId("X")).withSource(sourceSystem("hr"))).unit().id();
+        orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Not the parent"))
+                .withExternalId(externalId("X")).withSource(sourceSystem("sheet")));
         loadCsv("orgUnits", LocalDate.parse("2026-04-01"), "外部ID,主言語,名称,ソース\nW1,ja,1病棟,sheet\nW2,ja,2病棟,sheet\n");
         OrgUnitId first = storedUnitId("sheet", "W1");
         OrgUnitId second = storedUnitId("sheet", "W2");
@@ -580,8 +581,10 @@ class CsvImportServiceTest {
         FixedKindDefinitions.newService(definitions, values,
                 refItems).createDefinition(NewAttributeDefinition
                         .ofTarget(AttributeDefinition.Target.ORG_UNIT, "open", AttributeDefinition.Type.BOOLEAN));
-        orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("1病棟"), null, null,
-                LocalDate.parse("2026-04-01"), null, Map.of("note", "kept"), externalId("W"), sourceSystem("import")));
+        orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("1病棟"))
+                .withAttributes(Map.of("note", "kept")).withExternalId(externalId("W"))
+                .withSource(sourceSystem("import")));
 
         assertEquals(List.of(), errorsOf(loadCsv("orgUnits", LocalDate.parse("2026-05-01"), """
                 外部ID,attributes.beds,attributes.open

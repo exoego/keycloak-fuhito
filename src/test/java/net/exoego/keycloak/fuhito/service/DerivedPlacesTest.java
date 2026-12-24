@@ -49,8 +49,9 @@ class DerivedPlacesTest {
 
     DerivedPlacesTest() {
         for (String code : List.of("tokyo", "osaka", "kyoto")) {
-            refItems.insertItem(new RefItem(itemId("WORK_LOCATION-" + code), RefKind.WORK_LOCATION,
-                    TestIds.anyRefItemCode(code), ItemNames.localizedEnglish(code), 0, Map.of(), true));
+            refItems.insertItem(RefItem
+                    .ofKind(itemId("WORK_LOCATION-" + code), RefKind.WORK_LOCATION, TestIds.anyRefItemCode(code),
+                            ItemNames.localizedEnglish(code)));
         }
         hospital = createUnit("Hospital", null, "tokyo");
         ward = createUnit("Ward", hospital, null);
@@ -94,8 +95,9 @@ class DerivedPlacesTest {
 
     @Test
     void aUnitWithBothValuesOfItsOwnReadsNothingAboveIt() {
-        refItems.insertItem(new RefItem(itemId("COST_CENTER-cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
-                ItemNames.localizedEnglish("cc"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("COST_CENTER-cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
+                        ItemNames.localizedEnglish("cc")));
         OrgUnitId full = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Full"), null,
                 TestCodes.workLocationCode("tokyo"), TestCodes.costCenterCode("cc"), hospital,
                 LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();

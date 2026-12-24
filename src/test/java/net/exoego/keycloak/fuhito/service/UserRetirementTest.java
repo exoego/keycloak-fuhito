@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
@@ -73,9 +72,9 @@ class UserRetirementTest {
     void createAUnit() {
         unit = new OrgUnitService(
                 new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK)
-                .createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Unit"), null, null,
-                LocalDate.parse("2010-04-01"), null, null,
-                        null, null)).unit().id();
+                .createOrgUnit(NewOrgUnit
+                        .startingOn(LocalDate.parse("2010-04-01"), TestIds.languageOf("ja"),
+                                jaNames("Unit"))).unit().id();
     }
 
     private PeriodOfServiceId employUser(String userId, LocalDate from, LocalDate to) {
@@ -83,13 +82,13 @@ class UserRetirementTest {
     }
 
     private PeriodOfServiceId employUser(String userId, LocalDate from, LocalDate to, OrgUnitId employerId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId), from, to, null, null,
-                null, null, null, null, null, null, null, employerId)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(NewPeriodOfService.startingOn(personId(userId), from)
+                .withValidTo(to).withEmployerId(employerId)).periodOfService().id();
     }
 
     private AssignmentId assignFrom(PeriodOfServiceId periodOfServiceId, LocalDate from) {
-        return assignments.addAssignment(new AssignmentValues(periodOfServiceId, unit, from, null, null, null, null,
-                null, null, null, null, null, null, null, null)).view().assignmentId();
+        return assignments.addAssignment(AssignmentValues.startingOn(from).withPeriodOfServiceId(periodOfServiceId)
+                .withOrgUnitId(unit)).view().assignmentId();
     }
 
     private static List<String> describeWrites(List<Write> written) {
@@ -121,7 +120,7 @@ class UserRetirementTest {
         PeriodOfServiceId open = employUser("alice", LocalDate.parse("2022-04-01"), null);
         AssignmentId openAssignment = assignFrom(open, LocalDate.parse("2022-04-01"));
         periodsOfService.changeTerms(open,
-                new TermsChange(LocalDate.parse("2024-04-01"), null, null, EmploymentStatus.ON_LEAVE, null, null));
+                TermsChange.startingOn(LocalDate.parse("2024-04-01")).withStatus(EmploymentStatus.ON_LEAVE));
         ReportingLineId openLine = lineService.addReportingLine(openAssignment, BOSS, LineKind.SOLID,
                 LocalDate.parse("2022-04-01"), null).id();
         lineService.addReportingLine(pastAssignment, BOSS, LineKind.SOLID, LocalDate.parse("2015-04-01"), null);
@@ -233,8 +232,9 @@ class UserRetirementTest {
 
     @Test
     void aReasonThatWasStoredWithALaterEndStays() {
-        refItems.insertItem(new RefItem(itemId("resignation"), RefKind.END_REASON,
-                TestIds.anyRefItemCode("resignation"), ItemNames.localizedEnglish("Resignation"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("resignation"), RefKind.END_REASON, TestIds.anyRefItemCode("resignation"),
+                        ItemNames.localizedEnglish("Resignation")));
         PeriodOfServiceId periodOfService = employUser("alice", LocalDate.parse("2020-04-01"), null);
         periodsOfService.endPeriodOfService(periodOfService, LocalDate.parse("2026-12-01"),
                 TestCodes.endReasonCode("resignation"));

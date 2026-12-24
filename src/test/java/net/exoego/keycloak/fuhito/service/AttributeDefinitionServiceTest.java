@@ -36,8 +36,9 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void definesChecksAndChangesAttributes() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
-                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
+                        ItemNames.localizedEnglish("Nurse")));
         AttributeDefinition shift = service.createDefinition(NewAttributeDefinition
                 .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "shift", AttributeDefinition.Type.STRING)
                 .withRequired(true))
@@ -94,10 +95,13 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void checksEachElementOfAList() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
-                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("site-2"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
-                ItemNames.localizedEnglish("Clerk"), 1, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
+                        ItemNames.localizedEnglish("Nurse")));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-2"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
+                        ItemNames.localizedEnglish("Clerk"))
+                .withDisplayOrder(1));
         AttributeDefinition sites = service.createDefinition(NewAttributeDefinition
                 .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM)
                 .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true).withRequired(true))
@@ -260,8 +264,9 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void aChangeToRequiredFillsOnlyTheRowsWithNoValue() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
-                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
+                        ItemNames.localizedEnglish("Nurse")));
         AttributeDefinition sites = service.createDefinition(NewAttributeDefinition
                 .ofTarget(AttributeDefinition.Target.PERSON, "sites", AttributeDefinition.Type.REF_ITEM)
                 .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true))
@@ -309,8 +314,9 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void theValueToFillMustFitTheDefinition() {
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
-                ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
+                        ItemNames.localizedEnglish("Nurse")));
         values.addRow(Target.PERSON, "p-1", Map.of());
 
         FuhitoException notRequired = assertThrows(FuhitoException.class,
@@ -430,8 +436,9 @@ class AttributeDefinitionServiceTest {
     void rulesOfGivenDefinitionsAndItemsReadNothingOfTheRealm() {
         service.createDefinition(NewAttributeDefinition
                 .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.NUMBER));
-        refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
-                ItemNames.localizedEnglish("Clerk"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
+                        ItemNames.localizedEnglish("Clerk")));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(List.of(
                 new AttributeDefinition(idNamed("d-1", AttributeDefinitionId::new), Target.PERSON, "note",
                         AttributeDefinition.Type.STRING, null, false, false, 1),

@@ -7,7 +7,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -66,8 +65,9 @@ class UnitRoleServiceTest {
         store.refItems = refItems;
         orgUnitStore.unitRoles = store;
         for (String code : List.of("hr-contact", "approver")) {
-            refItems.insertItem(new RefItem(itemId(code), RefKind.UNIT_ROLE, TestIds.anyRefItemCode(code),
-                    ItemNames.localizedEnglish(code), 0, Map.of(), true));
+            refItems.insertItem(RefItem
+                    .ofKind(itemId(code), RefKind.UNIT_ROLE, TestIds.anyRefItemCode(code),
+                            ItemNames.localizedEnglish(code)));
         }
         division = createUnit("Division", null);
         ward = createUnit("Ward", division);
@@ -76,15 +76,14 @@ class UnitRoleServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames(name))
+                .withParentId(parentId)).unit().id();
     }
 
     private PeriodOfServiceId employUser(String userId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
-                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
-                null)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(NewPeriodOfService
+                .startingOn(personId(userId), LocalDate.parse("2026-04-01"))).periodOfService().id();
     }
 
     private static List<String> summaryOf(List<UnitRoleService.View> views) {
@@ -137,8 +136,9 @@ class UnitRoleServiceTest {
 
     @Test
     void listsTheRolesOfADateAcrossTheRealmByIdWithTheirNames() {
-        refItems.insertItem(new RefItem(itemId("safety"), RefKind.UNIT_ROLE, TestIds.anyRefItemCode("safety-officer"),
-                ItemNames.localizedEnglish("Safety officer"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("safety"), RefKind.UNIT_ROLE, TestIds.anyRefItemCode("safety-officer"),
+                        ItemNames.localizedEnglish("Safety officer")));
         UnitRoleId contact = service.addUnitRole(alice, division, TestCodes.unitRoleCode("hr-contact"), true,
                 LocalDate.parse("2026-04-01"), null).role().id();
         UnitRoleId officer = service.addUnitRole(bob, ward, TestCodes.unitRoleCode("safety-officer"), null,
@@ -244,8 +244,8 @@ class UnitRoleServiceTest {
                 LocalDate.parse("2026-09-01"), null)));
         service.addUnitRole(alice, division, TestCodes.unitRoleCode("approver"), null, LocalDate.parse("2026-10-01"),
                 null);
-        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Later"), null,
-                null, LocalDate.parse("2026-07-01"), null, null, null, null)).unit().id();
+        OrgUnitId later = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-07-01"), TestIds.languageOf("ja"), jaNames("Later"))).unit().id();
         assertEquals("unit_role.org_unit_not_valid",
                 errorCodeOf(() -> service.addUnitRole(alice, later, TestCodes.unitRoleCode("approver"), null,
                 LocalDate.parse("2026-04-01"), null)));

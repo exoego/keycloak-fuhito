@@ -88,21 +88,20 @@ class ReportingLineServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames(name))
+                .withParentId(parentId)).unit().id();
     }
 
     private PeriodOfServiceId employUser(String userId) {
-        return periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId),
-                LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null,
-                null)).periodOfService().id();
+        return periodsOfService.startPeriodOfService(NewPeriodOfService
+                .startingOn(personId(userId), LocalDate.parse("2026-04-01"))).periodOfService().id();
     }
 
     private AssignmentId assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, boolean head) {
-        return assignments.addAssignment(new AssignmentValues(periodOfServiceId, orgUnitId,
-                LocalDate.parse("2026-04-01"), null, null,
-                null, null, head, null, null, null, null, null, null, null)).view().assignmentId();
+        return assignments.addAssignment(AssignmentValues.startingOn(LocalDate.parse("2026-04-01"))
+                .withPeriodOfServiceId(periodOfServiceId).withOrgUnitId(orgUnitId)
+                .withHead(head)).view().assignmentId();
     }
 
     private static List<String> summaryOf(List<Reporting> list) {
@@ -213,10 +212,9 @@ class ReportingLineServiceTest {
     void anActingHeadLeadsWhileItHoldsAndAHeadOnLeaveIsNoManager() {
         refItems.insertItem(MarkedItems.actingHeadKind(itemId("acting"), "acting", "Acting"));
         PeriodOfServiceId headNurse = periodOfServiceStore.findByPerson(personId("head-nurse")).getFirst().id();
-        AssignmentId acting = assignments.addAssignment(new AssignmentValues(employUser("idle"), nursing,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, TestCodes.assignmentKindCode("acting"), true, null, null, null, null, null, null,
-                null)).view().assignmentId();
+        AssignmentId acting = assignments.addAssignment(AssignmentValues.startingOn(LocalDate.parse("2026-04-01"))
+                .withPeriodOfServiceId(employUser("idle")).withOrgUnitId(nursing)
+                .withKind(TestCodes.assignmentKindCode("acting")).withHead(true)).view().assignmentId();
 
         // The acting head leads also while the head nurse is active, for example on a sick leave that is not a
         // status of the period of service.
@@ -225,7 +223,7 @@ class ReportingLineServiceTest {
         assertEquals(List.of(), summaryOf(service.reportsOf(userId("head-nurse"), null, Page.ofRequest(null, null))));
 
         periodsOfService.changeTerms(headNurse,
-                new TermsChange(LocalDate.parse("2026-06-01"), null, null, EmploymentStatus.ON_LEAVE, null, null));
+                TermsChange.startingOn(LocalDate.parse("2026-06-01")).withStatus(EmploymentStatus.ON_LEAVE));
         assertEquals(List.of("idle SOLID derived"), summaryOf(service.managersOf(userId("nurse-a"), null)));
         assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf(userId("idle"), null)));
         assertEquals(List.of("director SOLID derived"), summaryOf(service.managersOf(userId("head-nurse"), null)));
@@ -246,9 +244,9 @@ class ReportingLineServiceTest {
     void aLateralUnitGivesNoManager() {
         refItems.insertItem(MarkedItems.lateralType(itemId("committee"), "committee", "Committee"));
         orgUnitStore.refItems = refItems;
-        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Safety"),
-                TestCodes.unitTypeCode("committee"), hospital, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId committee = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Safety"))
+                .withUnitType(TestCodes.unitTypeCode("committee")).withParentId(hospital)).unit().id();
         assignToUnit(employUser("idle"), committee, true);
         assignToUnit(nurseAPeriodOfService, committee, false);
 
@@ -264,9 +262,9 @@ class ReportingLineServiceTest {
         refItems.insertItem(MarkedItems.rollupType(itemId("region"), "region", "Region"));
         orgUnitStore.refItems = refItems;
         orgUnitStore.hierarchyCodes.put(hierarchyId("region-id"), TestIds.hierarchyCode("region"));
-        OrgUnitId kanto = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Kanto"),
-                TestCodes.unitTypeCode("region"), null, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId kanto = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Kanto"))
+                .withUnitType(TestCodes.unitTypeCode("region"))).unit().id();
         // Managers come from the default hierarchy, so the hospital below it in another hierarchy changes nothing.
         orgUnits.moveOrgUnit(hospital, kanto, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("region"));
         assignToUnit(employUser("idle"), kanto, true);

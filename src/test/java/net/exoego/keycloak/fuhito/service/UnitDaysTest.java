@@ -42,9 +42,9 @@ class UnitDaysTest {
             Today.ofClock(BASE));
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
-                LocalDate.parse("2020-04-01"), null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2020-04-01"), TestIds.languageOf("ja"), jaNames(name))
+                .withParentId(parentId)).unit().id();
     }
 
     private UnitDays newDays() {
@@ -194,9 +194,9 @@ class UnitDaysTest {
     void aReadWithNoDateUsesTheDateOfTheUnit() {
         OrgUnitId america = createUnit("America", null);
         orgUnits.setTime(america, BusinessDay.unitZoneOf("America/New_York"), null);
-        OrgUnitId opensInApril = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
-                jaNames("New Office"), null, america, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId opensInApril = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("New Office"))
+                .withParentId(america)).unit().id();
         OrgUnitReadService reads = new OrgUnitService(
                 new OrgUnitStores(store, externalIds, new MemoryAssignmentStore(), new MemoryRefItemStore()), newDays())
                 .readService();
