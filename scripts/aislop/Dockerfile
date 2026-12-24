@@ -3,7 +3,7 @@
 
 FROM node:26-slim@sha256:a4efc90226635fd02bc899aef20884ba9ecf4c7cd4934c4f574b354bb23cd2cd
 # renovate: datasource=npm depName=aislop
-ARG AISLOP_VERSION=0.24.2
+ARG AISLOP_VERSION=0.24.3
 RUN npm install --prefix /opt/aislop --ignore-scripts --no-audit --no-fund --loglevel=error \
         "aislop@${AISLOP_VERSION}" \
     && npm cache clean --force
