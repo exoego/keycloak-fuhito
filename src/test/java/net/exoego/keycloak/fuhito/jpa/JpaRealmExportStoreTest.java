@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import java.util.List;
 import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class JpaRealmExportStoreTest {
 
@@ -24,6 +26,17 @@ class JpaRealmExportStoreTest {
         assertEquals(36, store.fieldLengths("assignments").get("assignmentId"));
         assertEquals(36, store.fieldLengths("ref-item-names").get("id"));
         assertEquals(32, store.fieldLengths("external-ids").get("resourceType"));
+    }
+
+    @Test
+    void aFieldThatTheEntityDoesNotHaveIsRefused() {
+        assertThrows(IllegalArgumentException.class,
+                () -> store.anyTaken("people", "id from PersonEntity x where 1 = 1 or x.id", List.of("a")));
+    }
+
+    @Test
+    void aListThatHasNoTableHasNoTakenId() {
+        assertFalse(store.anyTaken("no-such-list", "id", List.of("a")));
     }
 
     @Test

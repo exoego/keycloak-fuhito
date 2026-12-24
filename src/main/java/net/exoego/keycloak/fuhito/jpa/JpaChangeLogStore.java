@@ -26,12 +26,15 @@ import net.exoego.keycloak.fuhito.store.ChangeLogStore;
 public class JpaChangeLogStore implements ChangeLogStore {
 
     // The read pages in the database, so the realm of the change order comes from a sub-select.
-    private static final String OF_CHANGE_ORDER = " from ChangeLogEntity l where l.changeOrderId = :changeOrderId and "
-            + Rows.ofRecord("l.realmId", "ChangeOrderEntity", "id", "changeOrderId");
+    private static final QueryText OF_CHANGE_ORDER = QueryText
+            .ofConstant(" from ChangeLogEntity l where l.changeOrderId = :changeOrderId and ")
+            .followedBy(Rows.ofRecord("l.realmId", "ChangeOrderEntity", "id", "changeOrderId"));
 
-    private static final String LIST_OF_CHANGE_ORDER = "select l" + OF_CHANGE_ORDER + " order by l.sequence";
+    private static final QueryText LIST_OF_CHANGE_ORDER = QueryText.ofConstant("select l")
+            .followedBy(OF_CHANGE_ORDER).followedBy(" order by l.sequence");
 
-    private static final String COUNT_OF_CHANGE_ORDER = "select count(l)" + OF_CHANGE_ORDER;
+    private static final QueryText COUNT_OF_CHANGE_ORDER = QueryText.ofConstant("select count(l)")
+            .followedBy(OF_CHANGE_ORDER);
 
     // The kind is a literal, so that PostgreSQL takes the index of the propagated changes, which has this condition.
     private static final String OLD_PROPAGATED = """
@@ -39,9 +42,10 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     // With "+ 0", PostgreSQL cannot read the key of the numbers backwards for the largest one, which would pass every
     // newer entry of the realm.
-    private static final String LAST_OLD_PROPAGATED = "select max(l.sequence + 0) " + OLD_PROPAGATED;
+    private static final QueryText LAST_OLD_PROPAGATED = QueryText.ofConstant(
+            "select max(l.sequence + 0) " + OLD_PROPAGATED);
 
-    private static final String DELETE_OLD_PROPAGATED = "delete " + OLD_PROPAGATED;
+    private static final QueryText DELETE_OLD_PROPAGATED = QueryText.ofConstant("delete " + OLD_PROPAGATED);
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -93,16 +97,16 @@ public class JpaChangeLogStore implements ChangeLogStore {
      * @param parameters the other parameters of the select
      * @return the sequence number before the first new entry
      */
-    long appendPropagated(Instant recordedAt, DerivedValue value, ChangeLogEntry.Cause cause, String resourceIds,
+    long appendPropagated(Instant recordedAt, DerivedValue value, ChangeLogEntry.Cause cause, QueryText resourceIds,
             Map<String, Object> parameters) {
         long last = lastSequence(0);
-        Query insert = em.createQuery("""
+        Query insert = em.createQuery(QueryText.ofTemplate("""
                         insert into ChangeLogEntity (id, realmId, sequence, recordedAt, kind, resourceType, resourceId,
                           operation, resourcePath, cause)
                         select cast(sql('gen_random_uuid()') as String), :realmId,
                           :last + row_number() over (order by r.id), :recordedAt, 'PROPAGATED', :resourceType, r.id,
                           'UPDATE', :path || r.id, :cause
-                        from (%s) r""".formatted(resourceIds))
+                        from (%s) r""", resourceIds).toQueryString())
                 .setParameter("realmId", realmId.value())
                 .setParameter("last", last)
                 .setParameter("recordedAt", recordedAt)
@@ -149,6 +153,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<ChangeLogEntity> query = builder.createQuery(ChangeLogEntity.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         return em.createQuery(query.select(entry)
                         .where(filterPredicates(builder, entry, after, resourceType, resourceId, kind))
                         .orderBy(builder.asc(entry.get("sequence"))))
@@ -164,6 +169,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
         CriteriaBuilder builder = em.getCriteriaBuilder();
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<ChangeLogEntity> entry = query.from(ChangeLogEntity.class);
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         return em.createQuery(query.select(builder.count(entry))
                         .where(filterPredicates(builder, entry, 0, resourceType, resourceId, kind)))
                 .getSingleResult();
@@ -207,14 +213,14 @@ public class JpaChangeLogStore implements ChangeLogStore {
     // for it.
     @Override
     public long removePropagated(Instant before) {
-        Long expired = em.createQuery(LAST_OLD_PROPAGATED, Long.class)
+        Long expired = em.createQuery(LAST_OLD_PROPAGATED.toQueryString(), Long.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("before", before)
                 .getSingleResult();
         if (expired == null) {
             return 0;
         }
-        int removed = em.createQuery(DELETE_OLD_PROPAGATED)
+        int removed = em.createQuery(DELETE_OLD_PROPAGATED.toQueryString())
                 .setParameter("realmId", realmId.value())
                 .setParameter("before", before)
                 .executeUpdate();
@@ -229,7 +235,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     @Override
     public List<ChangeLogEntry> listByChangeOrder(ChangeOrderId changeOrderId, int first, int max) {
-        return em.createQuery(LIST_OF_CHANGE_ORDER, ChangeLogEntity.class)
+        return em.createQuery(LIST_OF_CHANGE_ORDER.toQueryString(), ChangeLogEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("changeOrderId", changeOrderId.value())
                 .setFirstResult(first)
@@ -241,7 +247,7 @@ public class JpaChangeLogStore implements ChangeLogStore {
 
     @Override
     public long countByChangeOrder(ChangeOrderId changeOrderId) {
-        return em.createQuery(COUNT_OF_CHANGE_ORDER, Long.class)
+        return em.createQuery(COUNT_OF_CHANGE_ORDER.toQueryString(), Long.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("changeOrderId", changeOrderId.value())
                 .getSingleResult();

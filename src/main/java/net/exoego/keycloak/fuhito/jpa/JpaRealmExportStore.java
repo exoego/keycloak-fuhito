@@ -2,6 +2,7 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -74,12 +75,14 @@ public class JpaRealmExportStore implements RealmExportStore {
     private <E, R> List<R> pageRows(Class<E> entity, Class<R> result,
             BiFunction<CriteriaBuilder, Root<E>, Selection<R>> select, String afterId, int max) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         CriteriaQuery<R> query = builder.createQuery(result);
         Root<E> row = query.from(entity);
         query.select(select.apply(builder, row));
         query.where(builder.equal(builder.concat(row.get("realmId"), builder.literal("")), realmId.value()),
                 builder.greaterThan(row.get("id"), afterId == null ? "" : afterId));
         query.orderBy(builder.asc(row.get("id")));
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         return em.createQuery(query).setMaxResults(max).getResultList();
     }
 
@@ -132,9 +135,10 @@ public class JpaRealmExportStore implements RealmExportStore {
     // The versions are found by their units alone, for the reason in Rows.inRealm.
     @Override
     public List<OrgUnitVersion> versionsOf(Collection<OrgUnitId> orgUnitIds) {
-        return JpaOrgUnitStore.withNames(em, realmId, em.createQuery("""
+        return JpaOrgUnitStore.withNames(em, realmId, em.createQuery(QueryText.ofTemplate("""
                         select v from OrgUnitVersionEntity v where %s
-                        order by v.orgUnitId, v.validFrom""".formatted(ManyIds.isOneOf("v.orgUnitId", "ids")),
+                        order by v.orgUnitId, v.validFrom""",
+                                ManyIds.isOneOf("v.orgUnitId", "ids")).toQueryString(),
                         OrgUnitVersionEntity.class)
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
@@ -144,10 +148,10 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public List<OrgUnitLink> parentLinksOf(Collection<OrgUnitId> orgUnitIds) {
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select l from OrgUnitLinkEntity l where l.realmId = :realmId and %s
-                        order by l.childId, l.hierarchyId, l.validFrom"""
-                        .formatted(ManyIds.isOneOf("l.childId", "ids")), OrgUnitLinkEntity.class)
+                        order by l.childId, l.hierarchyId, l.validFrom""",
+                                ManyIds.isOneOf("l.childId", "ids")).toQueryString(), OrgUnitLinkEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .getResultList().stream()
@@ -157,9 +161,10 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public List<OrgUnitSuccession> successionsOf(Collection<OrgUnitId> orgUnitIds) {
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select s from OrgUnitSuccessionEntity s where s.realmId = :realmId and %s
-                        order by s.predecessorId, s.successorId""".formatted(ManyIds.isOneOf("s.predecessorId", "ids")),
+                        order by s.predecessorId, s.successorId""",
+                                ManyIds.isOneOf("s.predecessorId", "ids")).toQueryString(),
                         OrgUnitSuccessionEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
@@ -177,9 +182,9 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public Map<PersonId, Instant> maskedAt(Collection<PersonId> personIds) {
         Map<PersonId, Instant> result = new HashMap<>();
-        em.createQuery("""
-                        select m from UserMaskEntity m where m.realmId = :realmId and %s"""
-                        .formatted(ManyIds.isOneOf("m.personId", "ids")), UserMaskEntity.class)
+        em.createQuery(QueryText.ofTemplate("""
+                        select m from UserMaskEntity m where m.realmId = :realmId and %s""",
+                                ManyIds.isOneOf("m.personId", "ids")).toQueryString(), UserMaskEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList().stream()
@@ -213,9 +218,10 @@ public class JpaRealmExportStore implements RealmExportStore {
     // The rows are found by their assignments alone, for the reason in Rows.inRealm.
     @Override
     public List<Assignment> rowsOf(Collection<AssignmentId> assignmentIds) {
-        return AssignmentReads.ofRows(em, em.createQuery("""
+        return AssignmentReads.ofRows(em, em.createQuery(QueryText.ofTemplate("""
                         select a from AssignmentEntity a where %s
-                        order by a.assignmentId, a.validFrom""".formatted(ManyIds.isOneOf("a.assignmentId", "ids")),
+                        order by a.assignmentId, a.validFrom""",
+                                ManyIds.isOneOf("a.assignmentId", "ids")).toQueryString(),
                         AssignmentEntity.class)
                 .setParameter("ids", ManyIds.textsOf(assignmentIds))
                 .getResultList().stream()
@@ -323,12 +329,21 @@ public class JpaRealmExportStore implements RealmExportStore {
         if (table == null || ids.isEmpty()) {
             return false;
         }
-        String id = "x." + RENAMED.getOrDefault(list, Map.of()).getOrDefault(field, field);
-        return !em.createQuery("select %s from %s x where %s".formatted(id, table.getSimpleName(),
-                        ManyIds.isOneOf(id, "ids")), String.class)
+        QueryText id = QueryText.ofConstant("x.").followedBy(QueryText.fieldName(
+                declaredField(table, RENAMED.getOrDefault(list, Map.of()).getOrDefault(field, field))));
+        return !em.createQuery(QueryText.ofTemplate("select %s from %s x where %s",
+                id, QueryText.entityName(table), ManyIds.isOneOf(id, "ids")).toQueryString(), String.class)
                 .setParameter("ids", ManyIds.arrayOf(ids))
                 .setMaxResults(1)
                 .getResultList().isEmpty();
+    }
+
+    private static Field declaredField(Class<?> entity, String name) {
+        return Arrays.stream(entity.getDeclaredFields())
+                .filter(field -> field.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No field " + name + " in " + entity.getSimpleName()));
     }
 
     @Override
@@ -351,6 +366,7 @@ public class JpaRealmExportStore implements RealmExportStore {
         CriteriaQuery<Long> query = builder.createQuery(Long.class);
         Root<E> row = query.from(entity);
         query.select(builder.count(row)).where(builder.equal(row.get("realmId"), realmId.value()));
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         return em.createQuery(query).getSingleResult();
     }
 

@@ -10,9 +10,9 @@ import jakarta.persistence.FlushModeType;
 public final class StatementTimeout {
 
     // pg_settings gives the limit in milliseconds, and 0 for no limit.
-    private static final String LIMIT = """
+    private static final QueryText LIMIT = QueryText.ofConstant("""
             select set_config('statement_timeout', cast(?1 as text), true) from pg_settings
-            where name = 'statement_timeout' and (cast(setting as bigint) = 0 or cast(setting as bigint) > ?1)""";
+            where name = 'statement_timeout' and (cast(setting as bigint) = 0 or cast(setting as bigint) > ?1)""");
 
     private StatementTimeout() {
     }
@@ -25,7 +25,7 @@ public final class StatementTimeout {
      * @param seconds the limit in seconds
      */
     public static void limitTransaction(EntityManager em, int seconds) {
-        em.createNativeQuery(LIMIT)
+        em.createNativeQuery(LIMIT.toQueryString())
                 .setParameter(1, seconds * 1000L)
                 .setFlushMode(FlushModeType.COMMIT)
                 .getResultList();

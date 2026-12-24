@@ -2,9 +2,9 @@ package net.exoego.keycloak.fuhito.jpa;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.EffectiveChange;
@@ -19,43 +19,51 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
     // Only this read compares REALM_ID || '' with a start, so only it takes the indexes of the starts in the change set
     // 0.1.0-effective-change-indexes.
-    private static final String REALM_OF_START = "(x.realmId || '')";
+    private static final QueryText REALM_OF_START = QueryText.ofConstant("(x.realmId || '')");
 
-    private record Source(String entity, String idField, DatedResource kind, String realmOfStart) {
+    private static final QueryText REALM = QueryText.ofConstant("x.realmId");
 
-        Source(String entity, String idField, DatedResource kind) {
-            this(entity, idField, kind, "x.realmId");
+    private record Source(QueryText entity, QueryText idField, DatedResource kind, QueryText realmOfStart) {
+
+        static Source ofEntity(@CompileTimeConstant final String entity, @CompileTimeConstant final String idField,
+                DatedResource kind) {
+            return new Source(QueryText.ofConstant(entity), QueryText.ofConstant(idField), kind, REALM);
+        }
+
+        Source withIndexedStart() {
+            return new Source(entity, idField, kind, REALM_OF_START);
         }
 
         // A change on a date ends one row and starts the next. The union keeps one entry for both.
-        Stream<String> dateSelects() {
-            return Stream.of(selectByDate("validFrom", realmOfStart), selectByDate("validTo", "x.realmId"));
+        Stream<QueryText> dateSelects() {
+            return Stream.of(selectByDate("validFrom", realmOfStart), selectByDate("validTo", REALM));
         }
 
-        private String selectByDate(String dateField, String realm) {
-            return """
+        private QueryText selectByDate(@CompileTimeConstant final String dateField, QueryText realm) {
+            return QueryText.ofTemplate("""
                     select x.%1$s as date, '%2$s' as kind, x.%3$s as resourceId from %4$s x
                     where %5$s = :realmId and x.%1$s >= :from and x.%1$s < :to
-                    """.formatted(dateField, kind.name(), idField, entity, realm);
+                    """, QueryText.ofConstant(dateField), QueryText.enumName(kind), idField, entity, realm);
         }
     }
 
-    private static final String CHANGES = Stream.of(
-                    new Source("OrgUnitVersionEntity", "orgUnitId", DatedResource.ORG_UNIT),
-                    new Source("OrgUnitLinkEntity", "childId", DatedResource.ORG_UNIT, REALM_OF_START),
-                    new Source("PeriodOfServiceEntity", "id", DatedResource.PERIOD_OF_SERVICE),
-                    new Source("EmploymentTermsEntity", "periodOfServiceId", DatedResource.PERIOD_OF_SERVICE),
-                    new Source("AssignmentEntity", "assignmentId", DatedResource.ASSIGNMENT),
-                    new Source("ReportingLineEntity", "id", DatedResource.REPORTING_LINE),
-                    new Source("QualificationEntity", "id", DatedResource.QUALIFICATION),
-                    new Source("UnitRoleEntity", "id", DatedResource.UNIT_ROLE, REALM_OF_START))
+    private static final QueryText CHANGES = QueryText.joinedBy("union\n", Stream.of(
+                    Source.ofEntity("OrgUnitVersionEntity", "orgUnitId", DatedResource.ORG_UNIT),
+                    Source.ofEntity("OrgUnitLinkEntity", "childId", DatedResource.ORG_UNIT).withIndexedStart(),
+                    Source.ofEntity("PeriodOfServiceEntity", "id", DatedResource.PERIOD_OF_SERVICE),
+                    Source.ofEntity("EmploymentTermsEntity", "periodOfServiceId", DatedResource.PERIOD_OF_SERVICE),
+                    Source.ofEntity("AssignmentEntity", "assignmentId", DatedResource.ASSIGNMENT),
+                    Source.ofEntity("ReportingLineEntity", "id", DatedResource.REPORTING_LINE),
+                    Source.ofEntity("QualificationEntity", "id", DatedResource.QUALIFICATION),
+                    Source.ofEntity("UnitRoleEntity", "id", DatedResource.UNIT_ROLE).withIndexedStart())
             .flatMap(Source::dateSelects)
-            .collect(Collectors.joining("union\n"));
+            .toList());
 
-    private static final String QUERY = CHANGES + "order by date, kind, resourceId";
+    private static final QueryText QUERY = CHANGES.followedBy("order by date, kind, resourceId");
 
     // The count needs the rows of the union, so the union goes into a with clause.
-    private static final String COUNT = "with Changes as (\n" + CHANGES + ")\nselect count(*) from Changes c";
+    private static final QueryText COUNT = QueryText.ofConstant("with Changes as (\n").followedBy(CHANGES)
+            .followedBy(")\nselect count(*) from Changes c");
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -87,8 +95,8 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
         return ReadLimit.readHiddenToo(em, () -> inRange(COUNT, from, to, Long.class).getSingleResult());
     }
 
-    private <T> TypedQuery<T> inRange(String text, LocalDate from, LocalDate to, Class<T> type) {
-        return em.createQuery(text, type)
+    private <T> TypedQuery<T> inRange(QueryText text, LocalDate from, LocalDate to, Class<T> type) {
+        return em.createQuery(text.toQueryString(), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("from", from)
                 .setParameter("to", to);

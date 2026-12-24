@@ -105,7 +105,7 @@ public final class ReadLimit {
     // The walk down follows the default hierarchy, as the writes do. The walk up follows each hierarchy, so that the
     // path of a unit is whole in each of them. A walk carries the dates that all of its links share. These dates only
     // get fewer, so a walk through a cycle of parents ends.
-    private static final String SETTINGS = """
+    private static final QueryText SETTINGS = QueryText.ofConstant("""
             with recursive allowed (id, valid_from, valid_to) as (
                 select u.id, cast(?1 as date), cast(null as date) from fuhito_org_unit u
                 where u.realm_id = ?2 and u.id = any(string_to_array(cast(?3 as text), ','))
@@ -131,7 +131,7 @@ public final class ReadLimit {
                 set_config('fuhito.shown_units',
                     coalesce((select cast(json_object_agg(id, 1) as text)
                         from (select distinct id from shown) ids), '{}'), true),
-                set_config('fuhito.read_date', cast(?1 as text), true)""";
+                set_config('fuhito.read_date', cast(?1 as text), true)""");
 
     private ReadLimit() {
     }
@@ -148,7 +148,7 @@ public final class ReadLimit {
      */
     public static boolean limitTransaction(EntityManager em, RealmId realmId, Collection<OrgUnitId> orgUnitIds,
             LocalDate today) {
-        Object[] settings = (Object[]) em.createNativeQuery(SETTINGS)
+        Object[] settings = (Object[]) em.createNativeQuery(SETTINGS.toQueryString())
                 .setParameter(1, today.toString())
                 .setParameter(2, realmId.value())
                 .setParameter(3, orgUnitIds.stream().map(OrgUnitId::value).collect(Collectors.joining(",")))

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -24,35 +25,41 @@ import net.exoego.keycloak.fuhito.service.MaskedPeople;
  */
 public class JpaMaskedPeople implements MaskedPeople {
 
-    private static final String MASKED = "(select m.personId from UserMaskEntity m where m.realmId = :realmId)";
+    private static final String MASKED = "select m.personId from UserMaskEntity m where m.realmId = :realmId";
 
     // The person of each record of a kind, as a realm and an ID. A reporting line has two.
-    private static final Map<ExternalIdRow.ResourceKind, List<String>> OWNERS = Map.of(
-            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.of("""
-                    select e.realmId, e.id, e.personId from PeriodOfServiceEntity e where %s"""),
-            ExternalIdRow.ResourceKind.ASSIGNMENT, List.of("""
+    private static final Map<ExternalIdRow.ResourceKind, List<QueryText>> OWNERS = Map.of(
+            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.of(QueryText.ofConstant("""
+                    select e.realmId, e.id, e.personId from PeriodOfServiceEntity e where %s""")),
+            ExternalIdRow.ResourceKind.ASSIGNMENT, List.of(QueryText.ofConstant("""
                     select distinct e.realmId, a.assignmentId, e.personId from AssignmentEntity a, PeriodOfServiceEntity
                     e
-                    where e.id = a.periodOfServiceId and %s"""),
-            ExternalIdRow.ResourceKind.QUALIFICATION, List.of("""
-                    select q.realmId, q.id, q.personId from QualificationEntity q where %s"""),
-            ExternalIdRow.ResourceKind.UNIT_ROLE, List.of("""
+                    where e.id = a.periodOfServiceId and %s""")),
+            ExternalIdRow.ResourceKind.QUALIFICATION, List.of(QueryText.ofConstant("""
+                    select q.realmId, q.id, q.personId from QualificationEntity q where %s""")),
+            ExternalIdRow.ResourceKind.UNIT_ROLE, List.of(QueryText.ofConstant("""
                     select e.realmId, r.id, e.personId from UnitRoleEntity r, PeriodOfServiceEntity e
-                    where e.id = r.periodOfServiceId and %s"""),
-            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of("""
-                    select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s""", """
+                    where e.id = r.periodOfServiceId and %s""")),
+            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of(QueryText.ofConstant("""
+                    select l.realmId, l.id, l.managerPersonId from ReportingLineEntity l where %s"""),
+                    QueryText.ofConstant("""
                     select distinct e.realmId, l.id, e.personId
                     from ReportingLineEntity l, AssignmentEntity a, PeriodOfServiceEntity e
-                    where a.assignmentId = l.assignmentId and e.id = a.periodOfServiceId and %s"""));
+                    where a.assignmentId = l.assignmentId and e.id = a.periodOfServiceId and %s""")));
 
     // What names the record and what names its person, in the queries above, in their order.
-    private static final Map<ExternalIdRow.ResourceKind, List<String[]>> PATHS = Map.of(
-            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.<String[]>of(new String[] {"e.id", "e.personId"}),
-            ExternalIdRow.ResourceKind.ASSIGNMENT, List.<String[]>of(new String[] {"a.assignmentId", "e.personId"}),
-            ExternalIdRow.ResourceKind.QUALIFICATION, List.<String[]>of(new String[] {"q.id", "q.personId"}),
-            ExternalIdRow.ResourceKind.UNIT_ROLE, List.<String[]>of(new String[] {"r.id", "e.personId"}),
-            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of(new String[] {"l.id", "l.managerPersonId"},
-                    new String[] {"l.id", "e.personId"}));
+    private static final Map<ExternalIdRow.ResourceKind, List<QueryText[]>> PATHS = Map.of(
+            ExternalIdRow.ResourceKind.PERIOD_OF_SERVICE, List.<QueryText[]>of(pathsOf("e.id", "e.personId")),
+            ExternalIdRow.ResourceKind.ASSIGNMENT, List.<QueryText[]>of(pathsOf("a.assignmentId", "e.personId")),
+            ExternalIdRow.ResourceKind.QUALIFICATION, List.<QueryText[]>of(pathsOf("q.id", "q.personId")),
+            ExternalIdRow.ResourceKind.UNIT_ROLE, List.<QueryText[]>of(pathsOf("r.id", "e.personId")),
+            ExternalIdRow.ResourceKind.REPORTING_LINE, List.of(pathsOf("l.id", "l.managerPersonId"),
+                    pathsOf("l.id", "e.personId")));
+
+    private static QueryText[] pathsOf(@CompileTimeConstant final String ofRecord,
+            @CompileTimeConstant final String ofPerson) {
+        return new QueryText[] {QueryText.ofConstant(ofRecord), QueryText.ofConstant(ofPerson)};
+    }
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -86,7 +93,7 @@ public class JpaMaskedPeople implements MaskedPeople {
                     .setParameter("personId", id.value())
                     .getResultList().isEmpty());
         }
-        everyPerson = new HashSet<>(em.createQuery(MASKED.substring(1, MASKED.length() - 1), String.class)
+        everyPerson = new HashSet<>(em.createQuery(QueryText.ofConstant(MASKED).toQueryString(), String.class)
                 .setParameter("realmId", realmId.value())
                 .getResultList().stream()
                 .map(PersonId::new)
@@ -114,18 +121,19 @@ public class JpaMaskedPeople implements MaskedPeople {
 
     private Map<String, PersonId> ofMasked(ExternalIdRow.ResourceKind kind) {
         Map<String, PersonId> owners = new HashMap<>();
-        rowsOfRecords(kind, 1, "in " + MASKED, "realmId", realmId.value())
+        rowsOfRecords(kind, 1, "in (" + MASKED + ")", "realmId", realmId.value())
                 .forEach(row -> owners.put((String) row[1], new PersonId((String) row[2])));
         return owners;
     }
 
     // The rows of the records that one of the two paths names, by the ID of a record or by the masked people.
-    private List<Object[]> rowsOfRecords(ExternalIdRow.ResourceKind kind, int path, String condition, String parameter,
-            String value) {
-        List<String> queries = OWNERS.get(kind);
+    private List<Object[]> rowsOfRecords(ExternalIdRow.ResourceKind kind, int path,
+            @CompileTimeConstant final String condition, String parameter, String value) {
+        List<QueryText> queries = OWNERS.get(kind);
         List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < queries.size(); i++) {
-            em.createQuery(queries.get(i).formatted(PATHS.get(kind).get(i)[path] + " " + condition), Object[].class)
+            QueryText named = PATHS.get(kind).get(i)[path].followedBy(" ").followedBy(condition);
+            em.createQuery(queries.get(i).filledWith(named).toQueryString(), Object[].class)
                     .setParameter(parameter, value)
                     .getResultList().stream()
                     .filter(Rows.inRealm(realmId, row -> (String) row[0]))

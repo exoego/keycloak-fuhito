@@ -18,9 +18,9 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     private static final String ALL = " from HierarchyEntity h where h.realmId = :realmId";
 
-    private static final String LIST = "select h" + ALL + " order by h.code";
+    private static final QueryText LIST = QueryText.ofConstant("select h" + ALL + " order by h.code");
 
-    private static final String COUNT = "select count(h)" + ALL;
+    private static final QueryText COUNT = QueryText.ofConstant("select count(h)" + ALL);
 
     private final EntityManager em;
     private final RealmId realmId;
@@ -48,7 +48,7 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public List<Hierarchy> listPage(int first, int max) {
-        return em.createQuery(LIST, HierarchyEntity.class)
+        return em.createQuery(LIST.toQueryString(), HierarchyEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
@@ -59,7 +59,7 @@ public class JpaHierarchyStore implements HierarchyStore {
 
     @Override
     public long countAll() {
-        return em.createQuery(COUNT, Long.class)
+        return em.createQuery(COUNT.toQueryString(), Long.class)
                 .setParameter("realmId", realmId.value())
                 .getSingleResult();
     }

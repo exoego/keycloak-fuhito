@@ -38,7 +38,7 @@ public class JpaPlaceStore implements PlaceStore {
     @Override
     public List<PlaceSpan> placesBelow(OrgUnitId orgUnitId, ValidPeriod period) {
         boolean ends = period.to() != null;
-        TypedQuery<Object[]> query = em.createQuery("""
+        TypedQuery<Object[]> query = em.createQuery(QueryText.ofTemplate("""
                         with Spans as (
                             select v.orgUnitId as unitId, greatest(v.validFrom, :from) as spanFrom, %1$s as spanTo,
                                 v.workLocationId as workLocationId, v.costCenterId as costCenterId,
@@ -59,9 +59,11 @@ public class JpaPlaceStore implements PlaceStore {
                                 and (v.validTo is null or v.validTo > greatest(s.spanFrom, l.validFrom))
                                 and (least(s.spanTo, l.validTo) is null or v.validFrom < least(s.spanTo, l.validTo))
                         )
-                        select s.unitId, s.spanFrom, s.spanTo, s.workLocationId, s.costCenterId from Spans s"""
-                        .formatted(ends ? "least(v.validTo, :to)" : "v.validTo", Rows.ofUnit("v.realmId", "id"),
-                                ends ? " and v.validFrom < :to" : ""), Object[].class)
+                        select s.unitId, s.spanFrom, s.spanTo, s.workLocationId, s.costCenterId from Spans s""",
+                                QueryText.ofConstant(ends ? "least(v.validTo, :to)" : "v.validTo"),
+                                Rows.ofUnit("v.realmId", "id"),
+                                QueryText.ofConstant(ends ? " and v.validFrom < :to" : "")).toQueryString(),
+                        Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("hierarchyId", new JpaHierarchyStore(em, realmId).defaultId().value())
                 .setParameter("id", orgUnitId.value())
@@ -83,12 +85,13 @@ public class JpaPlaceStore implements PlaceStore {
         if (orgUnitIds.isEmpty()) {
             return List.of();
         }
-        TypedQuery<Object[]> query = em.createQuery("""
+        TypedQuery<Object[]> query = em.createQuery(QueryText.ofTemplate("""
                         select a.realmId, a.assignmentId, a.orgUnitId, a.validFrom, a.validTo from AssignmentEntity a
-                        where %s and a.%s is null and (a.validTo is null or a.validTo > :from)%s"""
-                        .formatted(ManyIds.isOneOf("a.orgUnitId", "ids"),
-                                workLocation ? "workLocationId" : "costCenterId",
-                                period.to() == null ? "" : " and a.validFrom < :to"), Object[].class)
+                        where %s and a.%s is null and (a.validTo is null or a.validTo > :from)%s""",
+                                ManyIds.isOneOf("a.orgUnitId", "ids"),
+                                QueryText.ofConstant(workLocation ? "workLocationId" : "costCenterId"),
+                                QueryText.ofConstant(period.to() == null ? "" : " and a.validFrom < :to"))
+                                .toQueryString(), Object[].class)
                 .setParameter("ids", ManyIds.textsOf(orgUnitIds))
                 .setParameter("from", period.from());
         if (period.to() != null) {

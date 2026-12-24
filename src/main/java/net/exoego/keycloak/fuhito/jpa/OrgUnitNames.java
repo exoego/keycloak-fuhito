@@ -98,9 +98,9 @@ final class OrgUnitNames {
 
     private static List<OrgUnitVersionNameEntity> rowsOfNames(EntityManager em, RealmId realmId,
             Collection<String> versionIds) {
-        return em.createQuery("""
-                        select n from OrgUnitVersionNameEntity n where n.realmId = :realmId and %s"""
-                        .formatted(ManyIds.isOneOf("n.versionId", "ids")), OrgUnitVersionNameEntity.class)
+        return em.createQuery(QueryText.ofTemplate("""
+                        select n from OrgUnitVersionNameEntity n where n.realmId = :realmId and %s""",
+                                ManyIds.isOneOf("n.versionId", "ids")).toQueryString(), OrgUnitVersionNameEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(versionIds))
                 .getResultList();

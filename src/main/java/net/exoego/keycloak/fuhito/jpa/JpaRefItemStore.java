@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
@@ -35,23 +36,37 @@ public class JpaRefItemStore implements RefItemStore {
 
     // One count for every column that holds the ID of a reference item. The column of external employers has an index
     // of its own, so the realm of that count comes from the item, for the reason in Rows.ofUnit.
-    private static final List<String> REFERENCES = List.of(
-            "select count(e) from OrgUnitVersionEntity e where e.unitTypeId = :id and e.realmId = :realmId",
-            "select count(e) from PeriodOfServiceEntity e where e.endReasonId = :id and e.realmId = :realmId",
-            "select count(e) from PeriodOfServiceEntity e where e.externalEmployerId = :id and "
-                    + Rows.ofRecord("e.realmId", "RefItemEntity", "id", "id"),
-            "select count(e) from EmploymentTermsEntity e where e.employmentTypeId = :id and e.realmId = :realmId",
-            "select count(e) from EmploymentTermsEntity e where e.gradeId = :id and e.realmId = :realmId",
-            "select count(e) from EmploymentTermsEntity e where e.leaveReasonId = :id and e.realmId = :realmId",
-            "select count(e) from AssignmentEntity e where e.jobTitleId = :id and e.realmId = :realmId",
-            "select count(e) from AssignmentEntity e where e.occupationId = :id and e.realmId = :realmId",
-            "select count(e) from AssignmentEntity e where e.kindId = :id and e.realmId = :realmId",
-            "select count(e) from AssignmentEntity e where e.workLocationId = :id and e.realmId = :realmId",
-            "select count(e) from AssignmentEntity e where e.costCenterId = :id and e.realmId = :realmId",
-            "select count(e) from OrgUnitVersionEntity e where e.workLocationId = :id and e.realmId = :realmId",
-            "select count(e) from OrgUnitVersionEntity e where e.costCenterId = :id and e.realmId = :realmId",
-            "select count(e) from QualificationEntity e where e.kindId = :id and e.realmId = :realmId",
-            "select count(e) from UnitRoleEntity e where e.roleId = :id and e.realmId = :realmId");
+    private static final List<QueryText> REFERENCES = List.of(
+            QueryText.ofConstant(
+                    "select count(e) from OrgUnitVersionEntity e where e.unitTypeId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from PeriodOfServiceEntity e where e.endReasonId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant("select count(e) from PeriodOfServiceEntity e where e.externalEmployerId = :id and ")
+                    .followedBy(Rows.ofRecord("e.realmId", "RefItemEntity", "id", "id")),
+            QueryText.ofConstant("select count(e) from EmploymentTermsEntity e where e.employmentTypeId = :id"
+                    + " and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from EmploymentTermsEntity e where e.gradeId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant("select count(e) from EmploymentTermsEntity e where e.leaveReasonId = :id"
+                    + " and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from AssignmentEntity e where e.jobTitleId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from AssignmentEntity e where e.occupationId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from AssignmentEntity e where e.kindId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from AssignmentEntity e where e.workLocationId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from AssignmentEntity e where e.costCenterId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant("select count(e) from OrgUnitVersionEntity e where e.workLocationId = :id"
+                    + " and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from OrgUnitVersionEntity e where e.costCenterId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from QualificationEntity e where e.kindId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant(
+                    "select count(e) from UnitRoleEntity e where e.roleId = :id and e.realmId = :realmId"));
 
     // Each item with the rows of the names of one period, one row for each language.
     private static final String ITEMS = "select r, n from RefItemEntity r join RefItemNameEntity n"
@@ -100,8 +115,9 @@ public class JpaRefItemStore implements RefItemStore {
                 .getResultList(), date);
     }
 
-    private <T> TypedQuery<T> ofKind(String query, Class<T> type, RefKindCode kind, boolean includeInactive) {
-        return em.createQuery(query, type)
+    private <T> TypedQuery<T> ofKind(@CompileTimeConstant final String query, Class<T> type, RefKindCode kind,
+            boolean includeInactive) {
+        return em.createQuery(QueryText.ofConstant(query).toQueryString(), type)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.value())
                 .setParameter("includeInactive", includeInactive);
@@ -109,7 +125,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public long countByKind(RefKindCode kind, boolean includeInactive) {
-        return em.createQuery(COUNT, Long.class)
+        return em.createQuery(QueryText.ofConstant(COUNT).toQueryString(), Long.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("kind", kind.value())
                 .setParameter("includeInactive", includeInactive)
@@ -126,7 +142,7 @@ public class JpaRefItemStore implements RefItemStore {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return toItems(onDate(ITEMS + " and " + ManyIds.isOneOf("r.id", "ids"), null)
+        return toItems(onDate(QueryText.ofConstant(ITEMS + " and ").followedBy(ManyIds.isOneOf("r.id", "ids")), null)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList());
     }
@@ -137,9 +153,10 @@ public class JpaRefItemStore implements RefItemStore {
         if (ids.isEmpty()) {
             return codes;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select r.id, r.kind, r.code from RefItemEntity r
-                        where r.realmId = :realmId and %s""".formatted(ManyIds.isOneOf("r.id", "ids")), Object[].class)
+                        where r.realmId = :realmId and %s""", ManyIds.isOneOf("r.id", "ids")).toQueryString(),
+                        Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList()
@@ -151,7 +168,8 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public Optional<RefItem> findById(RefItemId id, LocalDate date) {
-        return firstItem(onDate(ITEMS + " and r.id = :id", date).setParameter("id", id.value()));
+        return firstItem(onDate(QueryText.ofConstant(ITEMS + " and r.id = :id"), date)
+                .setParameter("id", id.value()));
     }
 
     @Override
@@ -161,15 +179,15 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public Optional<RefItem> findByCode(RefKindCode kind, AnyRefItemCode code, LocalDate date) {
-        return firstItem(onDate(ITEMS + " and r.kind = :kind and r.code = :code", date)
+        return firstItem(onDate(QueryText.ofConstant(ITEMS + " and r.kind = :kind and r.code = :code"), date)
                 .setParameter("kind", kind.value())
                 .setParameter("code", code.value()));
     }
 
     // With no date, the names of the last period.
-    private TypedQuery<Object[]> onDate(String query, LocalDate date) {
-        String names = date == null ? LAST_NAMES : NAMES_ON_DATE;
-        TypedQuery<Object[]> typed = em.createQuery(query + names, Object[].class)
+    private TypedQuery<Object[]> onDate(QueryText query, LocalDate date) {
+        QueryText text = query.followedBy(date == null ? LAST_NAMES : NAMES_ON_DATE);
+        TypedQuery<Object[]> typed = em.createQuery(text.toQueryString(), Object[].class)
                 .setParameter("realmId", realmId.value());
         return date == null ? typed : typed.setParameter("date", date);
     }
@@ -198,7 +216,7 @@ public class JpaRefItemStore implements RefItemStore {
 
     @Override
     public boolean isInUse(RefItemId id) {
-        return REFERENCES.stream().anyMatch(reference -> em.createQuery(reference, Long.class)
+        return REFERENCES.stream().anyMatch(reference -> em.createQuery(reference.toQueryString(), Long.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("id", id.value())
                 .getSingleResult() > 0);
@@ -210,11 +228,12 @@ public class JpaRefItemStore implements RefItemStore {
     @Override
     public boolean isInAttribute(RefItem item, AttributeDefinition definition) {
         boolean ofItems = definition.target() == AttributeDefinition.Target.REF_ITEM;
-        TypedQuery<String> query = em.createQuery("""
+        TypedQuery<String> query = em.createQuery(QueryText.ofTemplate("""
                         select e.id from %s e where e.realmId = :realmId%s and cast(sql('case when ? like ? \
                         then (cast(? as jsonb) -> cast(? as text)) @> to_jsonb(cast(? as text)) else false end', \
-                        e.attributes, :pattern, e.attributes, :name, :code) as boolean)"""
-                        .formatted(holderOf(definition.target()), ofItems ? " and e.id <> :id" : ""), String.class)
+                        e.attributes, :pattern, e.attributes, :name, :code) as boolean)""",
+                                holderOf(definition.target()),
+                                QueryText.ofConstant(ofItems ? " and e.id <> :id" : "")).toQueryString(), String.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("pattern", "%\"" + item.code().value() + "\"%")
                 .setParameter("name", definition.name())
@@ -225,15 +244,15 @@ public class JpaRefItemStore implements RefItemStore {
         return !query.setMaxResults(1).getResultList().isEmpty();
     }
 
-    private static String holderOf(AttributeDefinition.Target target) {
-        return switch (target) {
-            case ORG_UNIT -> "OrgUnitVersionEntity";
-            case PERSON -> "PersonEntity";
-            case EMPLOYMENT_TERMS -> "EmploymentTermsEntity";
-            case ASSIGNMENT -> "AssignmentEntity";
-            case QUALIFICATION -> "QualificationEntity";
-            case REF_ITEM -> "RefItemEntity";
-        };
+    private static QueryText holderOf(AttributeDefinition.Target target) {
+        return QueryText.entityName(switch (target) {
+            case ORG_UNIT -> OrgUnitVersionEntity.class;
+            case PERSON -> PersonEntity.class;
+            case EMPLOYMENT_TERMS -> EmploymentTermsEntity.class;
+            case ASSIGNMENT -> AssignmentEntity.class;
+            case QUALIFICATION -> QualificationEntity.class;
+            case REF_ITEM -> RefItemEntity.class;
+        });
     }
 
     @Override
@@ -383,10 +402,11 @@ public class JpaRefItemStore implements RefItemStore {
     }
 
     private static TypedQuery<RefItemNameEntity> nameRowsQuery(EntityManager em, RealmId realmId,
-            Collection<String> refItemIds, String filter) {
-        return em.createQuery("""
-                        select n from RefItemNameEntity n where n.realmId = :realmId and %s%s"""
-                        .formatted(ManyIds.isOneOf("n.refItemId", "ids"), filter), RefItemNameEntity.class)
+            Collection<String> refItemIds, @CompileTimeConstant final String filter) {
+        QueryText text = QueryText.ofTemplate("""
+                select n from RefItemNameEntity n where n.realmId = :realmId and %s%s""",
+                ManyIds.isOneOf("n.refItemId", "ids"), QueryText.ofConstant(filter));
+        return em.createQuery(text.toQueryString(), RefItemNameEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.arrayOf(refItemIds));
     }

@@ -256,3 +256,25 @@ query = '''
 ((line_comment) @match
   (#match? @match "(?i)^//\\s*(increment|decrement|return|create|loop|iterate|check|add|set|get|initialize|init|call|declare|define|assign|update|remove|delete|print|log|save|load|open|close|convert|parse|build|make|send|fetch|read|write)s?( over| through| if| whether)? (the|a|an|each|all|every|new) [a-z0-9 ]{1,40}$"))
 '''
+
+# A QueryText is made only from constants of the code, so no value of a request gets into the text of a query.
+[[custom_rules]]
+id = "custom/query-text-source"
+language = "java"
+severity = "minor"
+message = "the text of the query is neither a literal nor a QueryText"
+why = "a text that is joined from parts can take a value of a request"
+fix = "build the text as a QueryText, pass its `toQueryString()`, and give each value as a parameter"
+include = ["src/main/**"]
+query = '''
+(method_invocation
+  name: (identifier) @n
+  arguments: (argument_list .
+    [(binary_expression) (identifier) (ternary_expression) (field_access) (parenthesized_expression)] @match)
+  (#any-of? @n "createQuery" "createNativeQuery" "prepareStatement" "prepareCall"))
+(method_invocation
+  name: (identifier) @n
+  arguments: (argument_list . (method_invocation name: (identifier) @f) @match)
+  (#any-of? @n "createQuery" "createNativeQuery" "prepareStatement" "prepareCall")
+  (#not-eq? @f "toQueryString"))
+'''

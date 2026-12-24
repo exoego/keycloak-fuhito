@@ -43,6 +43,7 @@ val jacocoContainerAgent: Configuration by configurations.creating
 dependencies {
     jacocoContainerAgent("org.jacoco:org.jacoco.agent:${libs.versions.jacoco.get()}:runtime")
     errorprone(libs.errorprone.core)
+    compileOnly(libs.errorprone.annotations)
     compileOnly(platform(libs.keycloak.parent))
     compileOnly(libs.bundles.keycloak.provided)
     compileOnly(libs.microprofile.openapi)

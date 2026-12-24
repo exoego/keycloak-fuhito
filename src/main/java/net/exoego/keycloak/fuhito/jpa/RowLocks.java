@@ -247,11 +247,13 @@ public final class RowLocks {
     private static <T> void lockEntityRows(EntityManager em, RealmId realmId, Class<T> entity, String key,
             List<String> ids) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         CriteriaQuery<T> query = builder.createQuery(entity);
         Root<T> row = query.from(entity);
         query.select(row)
                 .where(builder.equal(row.get("realmId"), realmId.value()), row.get(key).in(ids))
                 .orderBy(builder.asc(row.get(key)), builder.asc(row.get("id")));
+        // sloplint-allow(custom/query-text-source): a criteria query has no text
         List<T> locked = em.createQuery(query).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
         // After the wait, PostgreSQL reads the locked row again, but not the employment that gives the staff number
         // of a period of service. So these rows leave the session, and a later read gets the number that the other

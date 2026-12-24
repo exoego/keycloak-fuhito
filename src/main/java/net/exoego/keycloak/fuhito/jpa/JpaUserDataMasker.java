@@ -65,16 +65,16 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .forEach(employment -> employment.staffNumber = null);
         List<String> assignmentIds = new ArrayList<>();
         if (!periodOfServiceIds.isEmpty()) {
-            em.createQuery("select t from EmploymentTermsEntity t where %s"
-                            .formatted(ManyIds.isOneOf("t.periodOfServiceId", "ids")), EmploymentTermsEntity.class)
+            em.createQuery(QueryText.ofTemplate("select t from EmploymentTermsEntity t where %s",
+                    ManyIds.isOneOf("t.periodOfServiceId", "ids")).toQueryString(), EmploymentTermsEntity.class)
                     .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, t -> t.realmId))
                     .forEach(terms -> {
                         terms.attributes = new LinkedHashMap<>();
                         terms.leaveReasonId = null;
                     });
-            em.createQuery("select a from AssignmentEntity a where %s"
-                            .formatted(ManyIds.isOneOf("a.periodOfServiceId", "ids")), AssignmentEntity.class)
+            em.createQuery(QueryText.ofTemplate("select a from AssignmentEntity a where %s",
+                    ManyIds.isOneOf("a.periodOfServiceId", "ids")).toQueryString(), AssignmentEntity.class)
                     .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, a -> a.realmId))
                     .forEach(row -> {
@@ -144,8 +144,8 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                 .forEach(row -> ids.add((String) row[1]));
         if (!assignmentIds.isEmpty()) {
-            em.createQuery("select l.realmId, l.id from ReportingLineEntity l where %s"
-                            .formatted(ManyIds.isOneOf("l.assignmentId", "ids")), Object[].class)
+            em.createQuery(QueryText.ofTemplate("select l.realmId, l.id from ReportingLineEntity l where %s",
+                    ManyIds.isOneOf("l.assignmentId", "ids")).toQueryString(), Object[].class)
                     .setParameter("ids", ManyIds.arrayOf(assignmentIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, row -> (String) row[0]))
                     .forEach(row -> ids.add((String) row[1]));
@@ -157,9 +157,9 @@ public class JpaUserDataMasker implements UserDataMasker {
         if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("""
+        return em.createQuery(QueryText.ofTemplate("""
                         select r.id from UnitRoleEntity r where r.realmId = :realmId
-                        and %s""".formatted(ManyIds.isOneOf("r.periodOfServiceId", "ids")), String.class)
+                        and %s""", ManyIds.isOneOf("r.periodOfServiceId", "ids")).toQueryString(), String.class)
                 .setParameter("realmId", realmId.value()).setParameter("ids", ManyIds.arrayOf(periodOfServiceIds))
                 .getResultList();
     }
@@ -170,9 +170,9 @@ public class JpaUserDataMasker implements UserDataMasker {
             return Set.of();
         }
         Set<String> owners = new LinkedHashSet<>();
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select x from ExternalIdEntity x where x.realmId = :realmId and x.kind = :kind
-                        and %s""".formatted(ManyIds.isOneOf("x.resourceId", "ids")), ExternalIdEntity.class)
+                        and %s""", ManyIds.isOneOf("x.resourceId", "ids")).toQueryString(), ExternalIdEntity.class)
                 .setParameter("realmId", realmId.value()).setParameter("kind", kind)
                 .setParameter("ids", ManyIds.arrayOf(resourceIds))
                 .getResultList()

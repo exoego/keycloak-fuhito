@@ -42,10 +42,10 @@ public final class UserRows {
         if (userIds.isEmpty()) {
             return rows;
         }
-        em.createQuery("""
+        em.createQuery(QueryText.ofTemplate("""
                         select u.id, u.username, u.firstName, u.lastName from UserEntity u
-                        where u.realmId = :realmId and %s"""
-                        .formatted(ManyIds.isOneOf("u.id", "ids")), Object[].class)
+                        where u.realmId = :realmId and %s""", ManyIds.isOneOf("u.id", "ids")).toQueryString(),
+                        Object[].class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
                 .getResultList()

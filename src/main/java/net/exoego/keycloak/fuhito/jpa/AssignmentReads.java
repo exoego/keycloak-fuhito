@@ -63,11 +63,11 @@ final class AssignmentReads {
      * The values of a row of an assignment with the version of the assignment, for a query that names the row
      * {@code a}. A query that selects them keeps no entity in the session.
      */
-    static final String VALUES = """
+    static final QueryText VALUES = QueryText.ofConstant("""
             a.id, a.assignmentId, a.periodOfServiceId, a.orgUnitId, a.validFrom, a.validTo, a.jobTitleId,
             a.occupationId, a.kindId, a.workLocationId, a.costCenterId, a.head, a.primary, a.allocationPercent,
             a.displayOrder, a.attributes, a.source,
-            (select v.version from AssignmentVersionEntity v where v.id = a.assignmentId)""";
+            (select v.version from AssignmentVersionEntity v where v.id = a.assignmentId)""");
 
     /**
      * Makes the assignments of rows of {@link #VALUES}.
@@ -99,8 +99,9 @@ final class AssignmentReads {
         if (rows.isEmpty()) {
             return versions;
         }
-        em.createQuery("select i.id, (select v.version from AssignmentVersionEntity v where v.id = i.id) from %s i"
-                        .formatted(ManyIds.derivedTable("ids")), Object[].class)
+        em.createQuery(QueryText.ofTemplate(
+                        "select i.id, (select v.version from AssignmentVersionEntity v where v.id = i.id) from %s i",
+                        ManyIds.derivedTable("ids")).toQueryString(), Object[].class)
                 .setParameter("ids", ManyIds.arrayOf(rows.stream().map(row -> row.assignmentId).distinct().toList()))
                 .getResultList().stream()
                 .forEach(row -> versions.put((String) row[0], (Long) row[1]));
