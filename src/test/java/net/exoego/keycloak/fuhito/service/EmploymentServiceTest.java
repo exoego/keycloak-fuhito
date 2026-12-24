@@ -75,9 +75,10 @@ class EmploymentServiceTest {
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryUnitRoleStore roles = new MemoryUnitRoleStore();
     private final EmploymentService service =
-            new EmploymentService(store, externalIds, assignments, refItems,
-            MemoryPersonStore.linkedTo(Set.of("alice", "bob", "carol")),
-            lines, roles, new AnyEmployer(refItems));
+            new EmploymentService(
+                    new EmploymentStores(store, externalIds, assignments, refItems,
+                            MemoryPersonStore.linkedTo(Set.of("alice", "bob", "carol")), lines, roles),
+                    new AnyEmployer(refItems));
     private final TransferService transferService = service.transferService();
 
     private static NewPeriodOfService minimalRequest(String userId, LocalDate validFrom) {

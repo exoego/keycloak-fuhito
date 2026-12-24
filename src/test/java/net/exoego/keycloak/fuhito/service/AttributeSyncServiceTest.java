@@ -96,7 +96,8 @@ class AttributeSyncServiceTest {
 
     @BeforeEach
     void createUnitsAndTitles() {
-        OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
+        OrgUnitService orgUnits = new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), clock);
         OrgUnitId hospital = orgUnits.createOrgUnit(newUnit("hospital", "Hospital", null)).unit().id();
         medicine = orgUnits.createOrgUnit(newUnit("med", "Internal Medicine", hospital)).unit().id();
         surgery = orgUnits.createOrgUnit(newUnit(null, "Surgery", hospital)).unit().id();
@@ -128,13 +129,16 @@ class AttributeSyncServiceTest {
     }
 
     private EmploymentService periodsOfService() {
-        return new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lineStore,
-                new MemoryUnitRoleStore(), new AnyEmployer()).withGuards(newGuards());
+        return new EmploymentService(
+                new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lineStore,
+                        new MemoryUnitRoleStore()),
+                new AnyEmployer()).withGuards(newGuards());
     }
 
     private AssignmentService assignmentService() {
-        return new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
-                lineStore);
+        return new AssignmentService(
+                new AssignmentStores(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                        lineStore));
     }
 
     private BusinessDay.Rule rule;
@@ -626,7 +630,8 @@ class AttributeSyncServiceTest {
 
     @Test
     void anOrgUnitThatClosesLaterEndsTheAssignmentOnTheSameDate() {
-        OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
+        OrgUnitService orgUnits = new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), clock);
         OrgUnitId clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
         orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-07-01"));
         setAttributes("alice", "clinic", null, "bob", null);
@@ -754,7 +759,8 @@ class AttributeSyncServiceTest {
     // 23:00 on June 14 in New York, where the realm is. Surgery is in Tokyo, where it is already June 15.
     private void putSurgeryOnTheNextDate() {
         rule = BusinessDay.realmRule("America/New_York", null);
-        new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock).setTime(surgery,
+        new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), clock).setTime(surgery,
                 BusinessDay.unitZoneOf("Asia/Tokyo"), null);
     }
 
@@ -778,7 +784,8 @@ class AttributeSyncServiceTest {
     @Test
     void aUnitThatDoesNotExistOnItsOwnDateMatchesNothing() {
         putSurgeryOnTheNextDate();
-        OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
+        OrgUnitService orgUnits = new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), clock);
         orgUnits.endOrgUnit(surgery, LocalDate.parse("2026-06-15"));
         setAttributes("alice", "Surgery", null, null, null);
         setAttributes("carol", "med", null, null, null);
@@ -840,7 +847,8 @@ class AttributeSyncServiceTest {
     @Test
     void aMoveToAUnitThatClosesBeforeThePeriodOfServiceStartsMatchesNothing() {
         putSurgeryOnTheNextDate();
-        OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, clock);
+        OrgUnitService orgUnits = new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), clock);
         OrgUnitId clinic = orgUnits.createOrgUnit(newUnit("clinic", "Clinic", null)).unit().id();
         orgUnits.endOrgUnit(clinic, LocalDate.parse("2026-06-15"));
         setAttributes("alice", "Surgery", null, null, null);

@@ -29,7 +29,8 @@ class LegalEntityEmployersTest {
 
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final OrgUnitService orgUnits = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(), refItems,
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(store, externalIds, new MemoryAssignmentStore(), refItems),
             Clock.fixed(Instant.parse("2026-06-15T00:00:00Z"), ZoneOffset.UTC));
     private final LegalEntityEmployers employers = new LegalEntityEmployers(store, refItems);
 

@@ -53,55 +53,40 @@ public class AssignmentService {
     private final AttributeRules attributeRules;
     private final Guards guards;
     private final AssignmentRules rules;
+    private final AssignmentStores stores;
 
     /**
      * Creates the service where today is the date in UTC.
      *
-     * @param store the storage of assignments of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param periodsOfService the storage of periods of service of the realm
-     * @param orgUnits the storage of org units of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param reportingLines the storage of reporting lines of the realm
+     * @param stores the storage of the realm
      */
-    public AssignmentService(AssignmentStore store, ExternalIdStore externalIds, PeriodOfServiceStore periodsOfService,
-            OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines) {
-        this(store, externalIds, periodsOfService, orgUnits, refItems, reportingLines, Today.ofClock(Clock.systemUTC()),
-                AttributeRules.NONE);
+    public AssignmentService(AssignmentStores stores) {
+        this(stores, Today.ofClock(Clock.systemUTC()), AttributeRules.NONE);
     }
 
     /**
      * Creates the service with a check of free attributes.
      *
-     * @param store the storage of assignments of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param periodsOfService the storage of periods of service of the realm
-     * @param orgUnits the storage of org units of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param reportingLines the storage of reporting lines of the realm
+     * @param stores the storage of the realm
      * @param today what today is for each org unit. The values that apply to an assignment are read on it.
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
-    public AssignmentService(AssignmentStore store, ExternalIdStore externalIds, PeriodOfServiceStore periodsOfService,
-            OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
-            AttributeRules attributeRules) {
-        this(store, externalIds, periodsOfService, orgUnits, refItems, reportingLines, today, attributeRules,
-                Guards.NONE);
+    public AssignmentService(AssignmentStores stores, Today today, AttributeRules attributeRules) {
+        this(stores, today, attributeRules, Guards.NONE);
     }
 
-    private AssignmentService(AssignmentStore store, ExternalIdStore externalIds, PeriodOfServiceStore periodsOfService,
-            OrgUnitStore orgUnits, RefItemStore refItems, ReportingLineStore reportingLines, Today today,
-            AttributeRules attributeRules, Guards guards) {
+    private AssignmentService(AssignmentStores stores, Today today, AttributeRules attributeRules, Guards guards) {
         this.today = today;
         this.attributeRules = attributeRules;
-        this.reportingLines = reportingLines;
-        this.store = store;
-        this.externalIdStore = externalIds;
+        this.stores = stores;
+        this.reportingLines = stores.reportingLines();
+        this.store = stores.assignments();
+        this.externalIdStore = stores.externalIds();
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ASSIGNMENT, guards);
-        this.periodsOfService = periodsOfService;
-        this.orgUnits = orgUnits;
-        this.refItems = refItems;
+        this.externalIds = new ExternalIdWrites<>(externalIdStore, IdKind.ASSIGNMENT, guards);
+        this.periodsOfService = stores.periodsOfService();
+        this.orgUnits = stores.orgUnits();
+        this.refItems = stores.refItems();
         this.rules = new AssignmentRules(store, orgUnits, refItems, attributeRules, guards.units());
     }
 
@@ -112,8 +97,7 @@ public class AssignmentService {
      * @return the operations
      */
     public AssignmentService withGuards(Guards checks) {
-        return new AssignmentService(store, externalIdStore, periodsOfService, orgUnits, refItems, reportingLines,
-                today, attributeRules, checks);
+        return new AssignmentService(stores, today, attributeRules, checks);
     }
 
     /**
@@ -132,8 +116,7 @@ public class AssignmentService {
      * @return the operations
      */
     AssignmentService rememberingReads() {
-        return new AssignmentService(store, externalIdStore, periodsOfService, orgUnits, refItems, reportingLines,
-                today, attributeRules.rememberingReads(), guards);
+        return new AssignmentService(stores, today, attributeRules.rememberingReads(), guards);
     }
 
     /**
@@ -177,7 +160,7 @@ public class AssignmentService {
     }
 
     private AssignmentBatch startBatch(ExternalIdWrites<AssignmentId> ids) {
-        return new AssignmentBatch(this, rules, ids, store, externalIdStore, periodsOfService, orgUnits, guards);
+        return new AssignmentBatch(this, rules, ids, stores, guards);
     }
 
     /**

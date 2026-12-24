@@ -49,11 +49,16 @@ class ReportingLineServiceTest {
     private final Set<String> users = Set.of("director", "head-nurse", "nurse-a", "nurse-b", "project-lead", "idle");
     private final MemoryPersonStore people = MemoryPersonStore.linkedTo(users);
     private final EmploymentService periodsOfService =
-            new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, store,
-            new MemoryUnitRoleStore(), new AnyEmployer());
+            new EmploymentService(
+                    new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems, people, store,
+                            new MemoryUnitRoleStore()),
+                    new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems, store);
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
+            new AssignmentService(
+                    new AssignmentStores(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                            store));
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK);
     private final ReportingLineService service = new ReportingLineService(store, new ReportingLineService.Sources(
             assignmentStore, periodOfServiceStore, orgUnitStore, refItems, id -> users.contains(id.value()), people),
             CLOCK, OrgUnitAccess.ANY);

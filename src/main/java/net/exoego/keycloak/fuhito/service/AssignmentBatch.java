@@ -64,15 +64,14 @@ final class AssignmentBatch {
     private final Map<AssignmentId, AssignmentView> changedViews = new HashMap<>();
 
     AssignmentBatch(AssignmentService service, AssignmentRules rules, ExternalIdWrites<AssignmentId> ids,
-            AssignmentStore store, ExternalIdStore externalIdStore, PeriodOfServiceStore periodsOfService,
-            OrgUnitStore orgUnits, Guards guards) {
+            AssignmentStores stores, Guards guards) {
         this.service = service;
         this.rules = rules;
         this.ids = ids;
-        this.store = store;
-        this.externalIdStore = externalIdStore;
-        this.periodsOfService = periodsOfService;
-        this.orgUnits = orgUnits;
+        this.store = stores.assignments();
+        this.externalIdStore = stores.externalIds();
+        this.periodsOfService = stores.periodsOfService();
+        this.orgUnits = stores.orgUnits();
         this.guards = guards;
         this.units = guards.units().rememberingReads();
         this.endings = new EndedOnStartChanges(store);

@@ -37,8 +37,9 @@ class UnitDaysTest {
     private static final LocalDate MARCH_30 = LocalDate.of(2026, 3, 30);
 
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
-    private final OrgUnitService orgUnits = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(),
-            new MemoryRefItemStore(), Today.ofClock(BASE));
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(store, externalIds, new MemoryAssignmentStore(), new MemoryRefItemStore()),
+            Today.ofClock(BASE));
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
         return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
@@ -196,8 +197,9 @@ class UnitDaysTest {
         OrgUnitId opensInApril = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
                 jaNames("New Office"), null, america, LocalDate.parse("2026-04-01"), null, null, null,
                 null)).unit().id();
-        OrgUnitReadService reads = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(),
-                new MemoryRefItemStore(), newDays()).readService();
+        OrgUnitReadService reads = new OrgUnitService(
+                new OrgUnitStores(store, externalIds, new MemoryAssignmentStore(), new MemoryRefItemStore()), newDays())
+                .readService();
 
         // The new office opens on April 1. America is still on March 31, and the realm is on April 1.
         assertEquals(1, reads.listSubtree(america, null, null, null, Page.ofRequest(null, null)).size());

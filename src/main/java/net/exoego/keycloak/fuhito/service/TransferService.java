@@ -70,19 +70,17 @@ public class TransferService {
     private final Guards guards;
 
     TransferService(EmploymentService periodsOfService, EmploymentRules rules, PeriodOfServiceEnds ends,
-            PeriodOfServiceStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Employers employers, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
-            Guards guards) {
+            EmploymentStores stores, Employers employers, Guards guards) {
         this.periodsOfService = periodsOfService;
         this.rules = rules;
         this.ends = ends;
-        this.store = store;
-        this.externalIds = externalIds;
-        this.assignments = assignments;
-        this.refItems = refItems;
+        this.store = stores.periodsOfService();
+        this.externalIds = stores.externalIds();
+        this.assignments = stores.assignments();
+        this.refItems = stores.refItems();
         this.employers = employers;
-        this.reportingLines = reportingLines;
-        this.unitRoles = unitRoles;
+        this.reportingLines = stores.reportingLines();
+        this.unitRoles = stores.unitRoles();
         this.guards = guards;
     }
 

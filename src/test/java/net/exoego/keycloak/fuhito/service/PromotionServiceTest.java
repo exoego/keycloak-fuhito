@@ -44,13 +44,16 @@ class PromotionServiceTest {
     private final MemoryPeriodOfServiceStore periodOfServiceStore = new MemoryPeriodOfServiceStore();
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
-            assignmentStore, refItems,
-            MemoryPersonStore.linkedTo(Set.of("nurse")), new MemoryReportingLineStore(), new MemoryUnitRoleStore(),
+    private final EmploymentService periodsOfService = new EmploymentService(
+            new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems,
+                    MemoryPersonStore.linkedTo(Set.of("nurse")), new MemoryReportingLineStore(),
+                    new MemoryUnitRoleStore()),
             new AnyEmployer());
-    private final AssignmentService assignments = new AssignmentService(assignmentStore, externalIds,
-            periodOfServiceStore, orgUnitStore, refItems, new MemoryReportingLineStore());
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
+    private final AssignmentService assignments = new AssignmentService(
+            new AssignmentStores(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                    new MemoryReportingLineStore()));
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK);
     private final PromotionService service = new PromotionService(periodsOfService, assignments, assignmentStore);
 
     private PeriodOfServiceId periodOfService;

@@ -37,8 +37,9 @@ class DerivedPlacesTest {
     private final MemoryAssignmentStore assignments = new MemoryAssignmentStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryPlaceStore places = new MemoryPlaceStore(store, assignments);
-    private final OrgUnitService service = new OrgUnitService(store, new MemoryExternalIdStore(), assignments,
-            refItems, Today.ofClock(CLOCK), AttributeRules.NONE, places);
+    private final OrgUnitService service = new OrgUnitService(
+            new OrgUnitStores(store, new MemoryExternalIdStore(), assignments, refItems),
+            Today.ofClock(CLOCK), AttributeRules.NONE, places);
     private final OrgUnitReadService orgUnitReads = service.readService();
 
     // A hospital in Tokyo with a ward and a clinic in Osaka. A nurse is in the ward, and a doctor in the clinic.
@@ -192,8 +193,9 @@ class DerivedPlacesTest {
                 return Set.of(july, july.minusDays(1));
             }
         };
-        OrgUnitService zoned = new OrgUnitService(store, new MemoryExternalIdStore(), assignments, refItems, twoDays,
-                AttributeRules.NONE, places);
+        OrgUnitService zoned = new OrgUnitService(
+                new OrgUnitStores(store, new MemoryExternalIdStore(), assignments, refItems),
+                twoDays, AttributeRules.NONE, places);
 
         List<PropagatedChange> propagated = zoned.changeDetails(hospital, detailsWith("Hospital", "kyoto",
                 LocalDate.parse("2026-07-01"))).propagated();
