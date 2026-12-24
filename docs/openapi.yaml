@@ -7500,8 +7500,8 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/OrgUnitCode"
-      - description: The code of the hierarchy of the parents and of `roots`. The
-          default is the hierarchy `default`.
+      - description: The code of the hierarchy of `roots` and of the parents that
+          a list gives. The default is the hierarchy `default`.
         name: hierarchy
         in: query
         schema:
@@ -7606,8 +7606,8 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/OrgUnitCode"
-      - description: The code of the hierarchy of `roots`. The default is the hierarchy
-          `default`.
+      - description: The code of the hierarchy of `roots` and of the parents that
+          a list gives. The default is the hierarchy `default`.
         name: hierarchy
         in: query
         schema:
@@ -7948,7 +7948,7 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/CostCenterCode"
-      - description: True to also list the members of every unit below.
+      - description: True to also take the members of every unit below.
         schema:
           type: boolean
           default: false
@@ -8026,7 +8026,7 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/CostCenterCode"
-      - description: True to also count the members of every unit below.
+      - description: True to also take the members of every unit below.
         schema:
           type: boolean
           default: false

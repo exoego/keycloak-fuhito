@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.keycloak;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.time.LocalDate;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -247,8 +249,8 @@ public class QueryParameterFilter implements ContainerRequestFilter {
     }
 
     /**
-     * Returns the query parameters that a resource method takes, with their types. A write also takes the change
-     * order, which the request context reads.
+     * Returns the query parameters that a resource method takes, with their types. The fields of a bean parameter
+     * count too. A write also takes the change order, which the request context reads.
      *
      * @param method the resource method
      * @return the types by name
@@ -260,9 +262,23 @@ public class QueryParameterFilter implements ContainerRequestFilter {
             if (name != null) {
                 names.put(name.value(), parameter.getType());
             }
+            if (parameter.isAnnotationPresent(BeanParam.class)) {
+                names.putAll(queryFieldsOf(parameter.getType()));
+            }
         }
         if (!method.isAnnotationPresent(GET.class)) {
             names.put(KeycloakRequestContext.CHANGE_ORDER_PARAMETER, ChangeOrderId.class);
+        }
+        return names;
+    }
+
+    private static Map<String, Class<?>> queryFieldsOf(Class<?> bean) {
+        Map<String, Class<?>> names = new HashMap<>();
+        for (Field field : bean.getDeclaredFields()) {
+            QueryParam name = field.getAnnotation(QueryParam.class);
+            if (name != null) {
+                names.put(name.value(), field.getType());
+            }
         }
         return names;
     }

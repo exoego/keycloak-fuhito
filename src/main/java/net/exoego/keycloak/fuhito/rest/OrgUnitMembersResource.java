@@ -1,8 +1,8 @@
 package net.exoego.keycloak.fuhito.rest;
 
-import java.time.LocalDate;
 import java.util.Locale;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -11,15 +11,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import net.exoego.keycloak.fuhito.domain.CostCenterCode;
-import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.HierarchyCode;
-import net.exoego.keycloak.fuhito.domain.JobTitleCode;
-import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
-import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
 import net.exoego.keycloak.fuhito.service.Cursor;
-import net.exoego.keycloak.fuhito.service.MemberQuery;
 import net.exoego.keycloak.fuhito.service.MembershipService;
 import net.exoego.keycloak.fuhito.service.Page;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -73,35 +66,9 @@ public class OrgUnitMembersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public Response listOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(
-                    description = "True to also list the members of every unit below.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
-            @Parameter(
-                    description = "An employment status to keep.",
-                    schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") EmploymentStatus status,
-            @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
-                    + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
-                    + "to keep everyone else. The default is everyone.")
-            @QueryParam("seconded") Boolean seconded,
-            @Parameter(
-                    description = "The code of a work location to keep. It keeps the members whose work location "
-                            + "that applies on the date is this one. That is the one of the assignment, else the one "
-                            + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") WorkLocationCode workLocation,
-            @Parameter(
-                    description = "The code of a cost center to keep. It keeps the members whose cost center that "
-                            + "applies on the date is this one. That is the one of the assignment, else the one of "
-                            + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") CostCenterCode costCenter,
+            @BeanParam MemberFilterParams filters,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
@@ -109,16 +76,10 @@ public class OrgUnitMembersResource {
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
-            MemberQuery query = new MemberQuery(asOf, includeDescendants,
-                    occupation,
-                    jobTitle,
-                    status, first, max,
-                    hierarchy, after,
-                    seconded, workLocation,
-                    costCenter);
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.listMembers(id, query), language, membership),
+                    MemberRepresentation.ofMembers(membership.listMembers(id, filters.onPage(first, max, after)),
+                            language, membership),
                     Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
@@ -136,43 +97,11 @@ public class OrgUnitMembersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    // sloplint-allow(complexity/boolean-params): query parameters of the API, which JAX-RS fills by name
     public CountRepresentation countOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
-            @Parameter(ref = "orgUnitAsOf") @QueryParam("asOf") LocalDate asOf,
-            @Parameter(ref = "hierarchy") @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(
-                    description = "True to also count the members of every unit below.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("includeDescendants") boolean includeDescendants,
-            @Parameter(ref = "occupation") @QueryParam("occupation") OccupationCode occupation,
-            @Parameter(ref = "jobTitle") @QueryParam("jobTitle") JobTitleCode jobTitle,
-            @Parameter(
-                    description = "An employment status to keep.",
-                    schema = @Schema(ref = "EmploymentStatus"))
-            @QueryParam("status") EmploymentStatus status,
-            @Parameter(description = "True to keep only the people who work outside the legal entity that employs "
-                    + "them. The org unit then belongs to another legal entity, as `seconded` of a member says. False "
-                    + "to keep everyone else. The default is everyone.")
-            @QueryParam("seconded") Boolean seconded,
-            @Parameter(
-                    description = "The code of a work location to keep. It keeps the members whose work location "
-                            + "that applies on the date is this one. That is the one of the assignment, else the one "
-                            + "of its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("workLocation") WorkLocationCode workLocation,
-            @Parameter(
-                    description = "The code of a cost center to keep. It keeps the members whose cost center that "
-                            + "applies on the date is this one. That is the one of the assignment, else the one of "
-                            + "its org unit, else the one of the nearest unit above it in the default hierarchy.")
-            @QueryParam("costCenter") CostCenterCode costCenter) {
+            @BeanParam MemberFilterParams filters) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(membership.countMembers(id,
-                new MemberQuery(asOf, includeDescendants, occupation,
-                jobTitle,
-                status, null, null,
-                hierarchy, null,
-                seconded,
-                workLocation,
-                costCenter))));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(membership.countMembers(id, filters.onPage(null, null, null))));
     }
 }
