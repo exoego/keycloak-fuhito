@@ -121,13 +121,15 @@ class MembershipServiceTest {
                 .withWorkPercent(employmentType == null ? null : new BigDecimal("50"))).periodOfService().id();
     }
 
-    private AssignmentId assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId, LocalDate validFrom,
-            String occupation, String jobTitle, boolean primary, Integer displayOrder) {
-        return assignments.addAssignment(AssignmentValues.startingOn(validFrom).withPeriodOfServiceId(periodOfServiceId)
-                .withOrgUnitId(orgUnitId).withJobTitle(TestCodes.jobTitleCode(jobTitle))
-                .withOccupation(TestCodes.occupationCode(occupation)).withKind(TestCodes.assignmentKindCode("regular"))
-                .withHead(jobTitle != null).withPrimary(primary).withDisplayOrder(displayOrder)).view()
-                        .assignmentId();
+    private AssignmentId assignToUnit(PeriodOfServiceId periodOfServiceId, OrgUnitId orgUnitId,
+            AssignmentValues values) {
+        return assignments.addAssignment(values.withPeriodOfServiceId(periodOfServiceId).withOrgUnitId(orgUnitId))
+                .view().assignmentId();
+    }
+
+    private static AssignmentValues regularMemberFrom(LocalDate validFrom) {
+        return AssignmentValues.startingOn(validFrom).withKind(TestCodes.assignmentKindCode("regular"))
+                .withHead(false);
     }
 
     @Test
@@ -139,9 +141,12 @@ class MembershipServiceTest {
         PeriodOfServiceId guest = periodsOfService.startPeriodOfService(NewPeriodOfService
                 .startingOn(personId("doctor"), LocalDate.parse("2026-04-01"))
                 .withEmployerId(otherHospital)).periodOfService().id();
-        assignToUnit(ownStaff, ward, LocalDate.parse("2026-04-01"), null, null, true, 1);
-        assignToUnit(guest, ward, LocalDate.parse("2026-04-01"), null, null, false, 2);
-        assignToUnit(guest, otherHospital, LocalDate.parse("2026-04-01"), null, null, true, 1);
+        assignToUnit(ownStaff, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
+        assignToUnit(guest, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(2));
+        assignToUnit(guest, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
 
         List<Member> inWard = service.listMembers(ward, queryOn(LocalDate.parse("2026-04-01")));
         assertEquals(List.of("nurse", "doctor"), userIds(inWard));
@@ -196,14 +201,22 @@ class MembershipServiceTest {
         PeriodOfServiceId guest = periodsOfService.startPeriodOfService(NewPeriodOfService
                 .startingOn(personId("doctor"), LocalDate.parse("2026-04-01"))
                 .withEmployerId(otherHospital)).periodOfService().id();
-        AssignmentId inGroup = assignToUnit(ofA, group, LocalDate.parse("2026-04-01"), null, null, true, 0);
-        AssignmentId inBranchB = assignToUnit(ofA, branchB, LocalDate.parse("2026-04-01"), null, null, false, 0);
-        AssignmentId inBranchA = assignToUnit(ofA, branchA, LocalDate.parse("2026-04-01"), null, null, false, 1);
-        AssignmentId holdingInBranchA = assignToUnit(ofH, branchA, LocalDate.parse("2026-04-01"), null, null, true, 2);
-        assignToUnit(ofA, union, LocalDate.parse("2026-04-01"), null, null, false, 0);
-        assignToUnit(ofA, kanto, LocalDate.parse("2026-04-01"), null, null, false, 0);
-        assignToUnit(ofHospital, committee, LocalDate.parse("2026-04-01"), null, null, true, 1);
-        assignToUnit(guest, committee, LocalDate.parse("2026-04-01"), null, null, true, 2);
+        AssignmentId inGroup = assignToUnit(ofA, group,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(0));
+        AssignmentId inBranchB = assignToUnit(ofA, branchB,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(0));
+        AssignmentId inBranchA = assignToUnit(ofA, branchA,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(1));
+        AssignmentId holdingInBranchA = assignToUnit(ofH, branchA,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(2));
+        assignToUnit(ofA, union,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(0));
+        assignToUnit(ofA, kanto,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(0));
+        assignToUnit(ofHospital, committee,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
+        assignToUnit(guest, committee,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(2));
 
         // A rollup unit, a lateral root, and a unit above every legal entity belong to none.
         assertEquals(Map.of(group, false, branchB, true, branchA, false, union, false, kanto, false),
@@ -261,9 +274,12 @@ class MembershipServiceTest {
 
     @Test
     void aCursorGoesOnAfterTheRowThatItNames() {
-        assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2026-04-01"), null, null, true, 1);
-        assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 2);
-        assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 1);
+        assignToUnit(doctorPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
+        assignToUnit(nursePeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(2));
+        assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
         List<Member> all = service.listMembers(hospital, queryBelow(LocalDate.parse("2026-04-01")));
         assertEquals(List.of("doctor", "clerk", "nurse"), userIds(all));
 
@@ -337,9 +353,15 @@ class MembershipServiceTest {
 
     @Test
     void listsTheMembersOfAUnitOnADate() {
-        assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), "nurse", null, true, 2);
-        assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), "physician", "director", false, 1);
-        assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-10-01"), null, null, true, 0);
+        assignToUnit(nursePeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(true).withDisplayOrder(2));
+        assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(false)
+                        .withDisplayOrder(1));
+        assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-10-01")).withPrimary(true).withDisplayOrder(0));
 
         List<Member> spring = service.listMembers(ward, queryOn(LocalDate.parse("2026-04-01")));
         assertEquals(List.of("doctor", "nurse"), userIds(spring));
@@ -365,10 +387,18 @@ class MembershipServiceTest {
 
     @Test
     void listsDescendantsInTreeOrder() {
-        assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 0);
-        assignToUnit(nursePeriodOfService, nursing, LocalDate.parse("2026-04-01"), "nurse", null, true, 5);
-        assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2026-04-01"), "physician", "director", true, 9);
-        assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"), "physician", null, false, 0);
+        assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(0));
+        assignToUnit(nursePeriodOfService, nursing,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(true).withDisplayOrder(5));
+        assignToUnit(doctorPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true)
+                        .withDisplayOrder(9));
+        assignToUnit(doctorPeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(false).withDisplayOrder(0));
 
         assertEquals(List.of("doctor", "nurse", "clerk"),
                 userIds(service.listMembers(hospital, queryBelow(LocalDate.parse("2026-04-01")))));
@@ -381,9 +411,15 @@ class MembershipServiceTest {
 
     @Test
     void filtersByOccupationJobTitleAndStatus() {
-        assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), "nurse", null, true, 2);
-        assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), "physician", "director", true, 1);
-        assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 3);
+        assignToUnit(nursePeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(true).withDisplayOrder(2));
+        assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true)
+                        .withDisplayOrder(1));
+        assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(3));
         periodsOfService.changeTerms(nursePeriodOfService,
                 TermsChange.startingOn(LocalDate.parse("2026-10-01"))
                         .withEmploymentType(TestCodes.employmentTypeCode("part-time"))
@@ -408,11 +444,14 @@ class MembershipServiceTest {
 
     @Test
     void listsTheAssignmentsOfADateAcrossTheRealm() {
-        AssignmentId director = assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2026-04-01"),
-                "physician", "director", true, null);
-        AssignmentId nurse = assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), "nurse", null,
-                true, null);
-        assignToUnit(clerkPeriodOfService, otherHospital, LocalDate.parse("2026-05-01"), null, null, true, null);
+        AssignmentId director = assignToUnit(doctorPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true));
+        AssignmentId nurse = assignToUnit(nursePeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(true));
+        assignToUnit(clerkPeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-05-01")).withPrimary(true));
 
         assertEquals(List.of(director), service.searchAssignments(new MembershipService.AssignmentQuery(null,
                 TestCodes.jobTitleCode("director"), null, null, LocalDate.parse("2026-04-15")),
@@ -441,9 +480,12 @@ class MembershipServiceTest {
 
     @Test
     void pagesTheMembers() {
-        assignToUnit(nursePeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 2);
-        assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 1);
-        assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true, 3);
+        assignToUnit(nursePeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(2));
+        assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
+        assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(3));
 
         assertEquals(List.of("doctor", "nurse"), userIds(service.listMembers(ward,
                 MemberQuery.onDate(LocalDate.parse("2026-04-01")).withMax(2))));
@@ -486,11 +528,15 @@ class MembershipServiceTest {
         PeriodOfServiceId second = periodsOfService.startPeriodOfService(NewPeriodOfService
                 .startingOn(personId("doctor"), LocalDate.parse("2026-05-01"))
                 .withEmployerId(otherHospital)).periodOfService().id();
-        assignToUnit(second, otherHospital, LocalDate.parse("2026-05-01"), null, null, true, 0);
-        assignToUnit(second, hospital, LocalDate.parse("2026-05-01"), null, null, false, 0);
+        assignToUnit(second, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-05-01")).withPrimary(true).withDisplayOrder(0));
+        assignToUnit(second, hospital,
+                regularMemberFrom(LocalDate.parse("2026-05-01")).withPrimary(false).withDisplayOrder(0));
         // The primary assignment of the first period of service starts later than the one of the second.
-        assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-06-01"), null, null, true, 0);
-        assignToUnit(doctorPeriodOfService, nursing, LocalDate.parse("2026-06-01"), null, null, false, 0);
+        assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-06-01")).withPrimary(true).withDisplayOrder(0));
+        assignToUnit(doctorPeriodOfService, nursing,
+                regularMemberFrom(LocalDate.parse("2026-06-01")).withPrimary(false).withDisplayOrder(0));
 
         List<Member> july = service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-07-01"), false);
 
@@ -501,10 +547,15 @@ class MembershipServiceTest {
 
     @Test
     void listsTheAssignmentsOfAUserWithThePrimaryFirst() {
-        assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"), "physician", null, false, 0);
-        AssignmentId primary = assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-05-01"), "physician",
-                "director", true, 0);
-        assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2027-04-01"), null, null, false, 0);
+        assignToUnit(doctorPeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(false).withDisplayOrder(0));
+        AssignmentId primary = assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-05-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true)
+                        .withDisplayOrder(0));
+        assignToUnit(doctorPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2027-04-01")).withPrimary(false).withDisplayOrder(0));
 
         List<Member> today = service.assignmentsOf(userId("doctor"), null, true);
 
@@ -527,16 +578,17 @@ class MembershipServiceTest {
 
     @Test
     void readsTheHistoryOfAUserAcrossARehire() {
-        AssignmentId first = assignToUnit(clerkPeriodOfService, ward, LocalDate.parse("2026-04-01"), null, null, true,
-                0);
+        AssignmentId first = assignToUnit(clerkPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(0));
         assignments.changeDetails(first, AssignmentValues.startingOn(LocalDate.parse("2026-10-01"))
                 .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true));
-        AssignmentId second = assignToUnit(clerkPeriodOfService, hospital, LocalDate.parse("2026-07-01"), null, null,
-                false, 0);
+        AssignmentId second = assignToUnit(clerkPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2026-07-01")).withPrimary(false).withDisplayOrder(0));
         periodsOfService.endPeriodOfService(clerkPeriodOfService, LocalDate.parse("2027-04-01"), null);
         PeriodOfServiceId rehire = periodsOfService.startPeriodOfService(NewPeriodOfService
                 .startingOn(CLERK, LocalDate.parse("2028-04-01"))).periodOfService().id();
-        AssignmentId third = assignToUnit(rehire, ward, LocalDate.parse("2028-04-01"), null, null, true, 0);
+        AssignmentId third = assignToUnit(rehire, ward,
+                regularMemberFrom(LocalDate.parse("2028-04-01")).withPrimary(true).withDisplayOrder(0));
 
         UserHistory history = service.historyOf(userId("clerk"), periodsOfService, assignments);
 
@@ -686,7 +738,9 @@ class MembershipServiceTest {
 
     @Test
     void readsAMemberWhoseReferenceItemWasRemoved() {
-        assignToUnit(doctorPeriodOfService, ward, LocalDate.parse("2026-04-01"), "physician", null, true, 0);
+        assignToUnit(doctorPeriodOfService, ward,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(true).withDisplayOrder(0));
         refItems.deleteById(itemId("OCCUPATION-physician"));
 
         assertNull(service.listMembers(ward, queryOn(LocalDate.parse("2026-04-01"))).getFirst().occupation());
@@ -697,13 +751,16 @@ class MembershipServiceTest {
         // 01:00 on July 1 in Tokyo. It is still June 30 in New York.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T16:00:00Z"), ZoneId.of("UTC"));
         orgUnits.setTime(otherHospital, BusinessDay.unitZoneOf("America/New_York"), null);
-        AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"),
-                "physician", null, false,
-                0);
+        AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(false).withDisplayOrder(0));
         assignments.endAssignment(endsInJune, LocalDate.parse("2026-07-01"));
-        AssignmentId startsInJuly = assignToUnit(doctorPeriodOfService, hospital, LocalDate.parse("2026-07-01"),
-                "physician", null, true, 0);
-        assignToUnit(nursePeriodOfService, otherHospital, LocalDate.parse("2026-07-01"), "nurse", null, false, 0);
+        AssignmentId startsInJuly = assignToUnit(doctorPeriodOfService, hospital,
+                regularMemberFrom(LocalDate.parse("2026-07-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(true).withDisplayOrder(0));
+        assignToUnit(nursePeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-07-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(false).withDisplayOrder(0));
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
                 id -> knownUsers.contains(id.value()),
                 new UnitDays(orgUnitStore, BusinessDay.realmRule("Asia/Tokyo", null), base));
@@ -728,12 +785,13 @@ class MembershipServiceTest {
         // 00:30 on July 1 in the realm. It is still June 28 in the other hospital.
         Clock base = Clock.fixed(Instant.parse("2026-06-30T06:30:00Z"), ZoneId.of("UTC"));
         orgUnits.setTime(otherHospital, BusinessDay.unitZoneOf("-18:00"), "23:59");
-        AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital, LocalDate.parse("2026-04-01"),
-                "physician", null, false,
-                0);
+        AssignmentId endsInJune = assignToUnit(doctorPeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("physician"))
+                        .withPrimary(false).withDisplayOrder(0));
         assignments.endAssignment(endsInJune, LocalDate.parse("2026-06-29"));
-        AssignmentId ended = assignToUnit(nursePeriodOfService, otherHospital, LocalDate.parse("2026-04-01"), "nurse",
-                null, false, 0);
+        AssignmentId ended = assignToUnit(nursePeriodOfService, otherHospital,
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
+                        .withPrimary(false).withDisplayOrder(0));
         assignments.endAssignment(ended, LocalDate.parse("2026-06-28"));
         MembershipService zoned = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore, refItems,
                 id -> knownUsers.contains(id.value()),
