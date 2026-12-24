@@ -1,6 +1,5 @@
 package net.exoego.keycloak.fuhito.rest;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -9,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -23,13 +23,11 @@ import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
-import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.CutRecords;
@@ -133,27 +131,14 @@ public class PeriodsOfServiceResource {
     @BadRequest
     @ApiErrors
     public Response listPeriodsOfService(
-            @Parameter(description = "A staff number to keep.")
-            @QueryParam("staffNumber") StaffNumber staffNumber,
-            @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
-            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") ExternalEmployerCode externalEmployer,
-            @Parameter(
-                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
-            @QueryParam("asOf") LocalDate asOf,
-            @Parameter(
-                    description = "The earliest contract end to keep. It is the `contractEndDate` of the terms on "
-                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.")
-            @QueryParam("contractEndFrom") LocalDate contractEndFrom,
-            @Parameter(description = "The first date after the latest contract end to keep.")
-            @QueryParam("contractEndTo") LocalDate contractEndTo,
+            @BeanParam PeriodOfServiceFilterParams filters,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            PeriodOfServiceQuery search = new PeriodOfServiceQuery(staffNumber, employerId, externalEmployer, asOf,
-                    contractEndFrom, contractEndTo, today.ofRealm());
+            PeriodOfServiceQuery search = filters.toQuery(today.ofRealm());
             return Pages.ofEntries(context,
                     toRepresentations(service.listPeriodsOfService(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -169,26 +154,10 @@ public class PeriodsOfServiceResource {
     @APIResponse(responseCode = "200", description = "The number of periods of service on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation countPeriodsOfService(
-            @Parameter(description = "A staff number to keep.")
-            @QueryParam("staffNumber") StaffNumber staffNumber,
-            @Parameter(ref = "employerId") @QueryParam("employerId") OrgUnitId employerId,
-            @Parameter(ref = "externalEmployer") @QueryParam("externalEmployer") ExternalEmployerCode externalEmployer,
-            @Parameter(
-                    description = "A date to keep the periods of service that hold on it. Leave it out for every date.")
-            @QueryParam("asOf") LocalDate asOf,
-            @Parameter(
-                    description = "The earliest contract end to keep. It is the `contractEndDate` of the terms on "
-                            + "`asOf`, or on today in the time zone of the realm when `asOf` is left out.")
-            @QueryParam("contractEndFrom") LocalDate contractEndFrom,
-            @Parameter(description = "The first date after the latest contract end to keep.")
-            @QueryParam("contractEndTo") LocalDate contractEndTo) {
+    public CountRepresentation countPeriodsOfService(@BeanParam PeriodOfServiceFilterParams filters) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(service.countPeriodsOfService(new PeriodOfServiceQuery(
-                        staffNumber, employerId,
-                        externalEmployer, asOf,
-                        contractEndFrom, contractEndTo, today.ofRealm()))));
+                () -> new CountRepresentation(service.countPeriodsOfService(filters.toQuery(today.ofRealm()))));
     }
 
     @POST

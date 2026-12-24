@@ -29,7 +29,6 @@ import net.exoego.keycloak.fuhito.domain.ValidPeriod;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.ExternalIdStore;
-import net.exoego.keycloak.fuhito.store.PersonStore;
 import net.exoego.keycloak.fuhito.store.RefItemStore;
 import net.exoego.keycloak.fuhito.store.ReportingLineStore;
 import net.exoego.keycloak.fuhito.store.UnitRoleStore;
@@ -49,65 +48,45 @@ public class EmploymentService {
     private final ExternalIdStore externalIds;
     private final AssignmentStore assignments;
     private final RefItemStore refItems;
-    private final PersonStore people;
     private final Employers employers;
     private final ReportingLineStore reportingLines;
     private final UnitRoleStore unitRoles;
     private final EmploymentRules rules;
     private final PeriodOfServiceEnds ends;
+    private final EmploymentStores stores;
 
     /**
      * Creates the service.
      *
-     * @param store the storage of periods of service of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param people the storage of people of the realm
-     * @param reportingLines the storage of reporting lines of the realm
-     * @param unitRoles the storage of roles over org units of the realm
+     * @param stores the storage of the realm
      * @param employers the rule that decides who employs a person
      */
-    public EmploymentService(PeriodOfServiceStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
-            Employers employers) {
-        this(store, externalIds, assignments, refItems, people, reportingLines, unitRoles, employers,
-                AttributeRules.NONE);
+    public EmploymentService(EmploymentStores stores, Employers employers) {
+        this(stores, employers, AttributeRules.NONE);
     }
 
     /**
      * Creates the service with a check of free attributes.
      *
-     * @param store the storage of periods of service of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
-     * @param people the storage of people of the realm
-     * @param reportingLines the storage of reporting lines of the realm
-     * @param unitRoles the storage of roles over org units of the realm
+     * @param stores the storage of the realm
      * @param employers the rule that decides who employs a person
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
-    public EmploymentService(PeriodOfServiceStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
-            Employers employers, AttributeRules attributeRules) {
-        this(store, externalIds, assignments, refItems, people, reportingLines, unitRoles, employers, attributeRules,
-                Guards.NONE);
+    public EmploymentService(EmploymentStores stores, Employers employers, AttributeRules attributeRules) {
+        this(stores, employers, attributeRules, Guards.NONE);
     }
 
-    private EmploymentService(PeriodOfServiceStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, PersonStore people, ReportingLineStore reportingLines, UnitRoleStore unitRoles,
-            Employers employers, AttributeRules attributeRules, Guards guards) {
+    private EmploymentService(EmploymentStores stores, Employers employers, AttributeRules attributeRules, Guards guards) {
         this.guards = guards;
         this.attributeRules = attributeRules;
         this.employers = employers;
-        this.reportingLines = reportingLines;
-        this.unitRoles = unitRoles;
-        this.store = store;
-        this.externalIds = externalIds;
-        this.assignments = assignments;
-        this.refItems = refItems;
-        this.people = people;
+        this.stores = stores;
+        this.reportingLines = stores.reportingLines();
+        this.unitRoles = stores.unitRoles();
+        this.store = stores.periodsOfService();
+        this.externalIds = stores.externalIds();
+        this.assignments = stores.assignments();
+        this.refItems = stores.refItems();
         this.rules = new EmploymentRules(refItems, attributeRules, guards);
         this.ends = new PeriodOfServiceEnds(store, assignments, refItems, employers, reportingLines, unitRoles);
     }
@@ -119,8 +98,7 @@ public class EmploymentService {
      * @return the operations
      */
     public EmploymentService withGuards(Guards checks) {
-        return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                employers, attributeRules, checks);
+        return new EmploymentService(stores, employers, attributeRules, checks);
     }
 
     /**
@@ -140,8 +118,8 @@ public class EmploymentService {
      * @return the operations
      */
     EmploymentService rememberingReads() {
-        return new EmploymentService(store, externalIds, assignments, refItems, people, reportingLines, unitRoles,
-                new RememberedEmployers(employers), attributeRules.rememberingReads(), guards);
+        return new EmploymentService(stores, new RememberedEmployers(employers), attributeRules.rememberingReads(),
+                guards);
     }
 
     /**
@@ -192,7 +170,7 @@ public class EmploymentService {
     }
 
     private NewPeriodsOfService newPeriodsOfService(ExternalIdWrites<PeriodOfServiceId> ids) {
-        return new NewPeriodsOfService(this, rules, ids, store, externalIds, people, employers, guards);
+        return new NewPeriodsOfService(this, rules, ids, stores, employers, guards);
     }
 
     /**
@@ -201,8 +179,7 @@ public class EmploymentService {
      * @return the operations that move periods of service to another employer
      */
     public TransferService transferService() {
-        return new TransferService(this, rules, ends, store, externalIds, assignments, refItems, employers,
-                reportingLines, unitRoles, guards);
+        return new TransferService(this, rules, ends, stores, employers, guards);
     }
 
     /**

@@ -38,8 +38,9 @@ class QualificationServiceTest {
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryQualificationStore store = new MemoryQualificationStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final QualificationService service = new QualificationService(store, externalIds, refItems,
-            MemoryPersonStore.linkedTo(Set.of("doctor", "nurse")),
+    private final QualificationService service = new QualificationService(
+            new QualificationStores(store, externalIds, refItems,
+                    MemoryPersonStore.linkedTo(Set.of("doctor", "nurse"))),
             Set.of(userId("doctor"), userId("nurse"))::contains,
             Clock.fixed(Instant.parse("2026-06-15T03:00:00Z"), ZoneId.of("Asia/Tokyo")));
 

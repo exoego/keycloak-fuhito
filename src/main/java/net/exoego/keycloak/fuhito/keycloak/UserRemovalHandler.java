@@ -25,10 +25,13 @@ import net.exoego.keycloak.fuhito.jpa.RealmData;
 import net.exoego.keycloak.fuhito.jpa.RowLocks;
 import net.exoego.keycloak.fuhito.jpa.Versions;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
+import net.exoego.keycloak.fuhito.service.AssignmentStores;
 import net.exoego.keycloak.fuhito.service.AttributeRules;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
+import net.exoego.keycloak.fuhito.service.EmploymentStores;
 import net.exoego.keycloak.fuhito.service.ImportReport.Write;
 import net.exoego.keycloak.fuhito.service.LegalEntityEmployers;
+import net.exoego.keycloak.fuhito.service.RetirementStores;
 import net.exoego.keycloak.fuhito.service.Today;
 import net.exoego.keycloak.fuhito.service.UserRetirement;
 import org.keycloak.models.RealmModel;
@@ -54,17 +57,20 @@ final class UserRemovalHandler {
         var assignments = new JpaAssignmentStore(em, realmId);
         var lines = new JpaReportingLineStore(em, realmId);
         var externalIds = new JpaExternalIdStore(em, realmId);
-        var employmentService = new EmploymentService(periodsOfService, externalIds, assignments,
-                new JpaRefItemStore(em, realmId), new JpaPersonStore(em, realmId), lines,
-                new JpaUnitRoleStore(em, realmId),
+        var employmentService = new EmploymentService(
+                new EmploymentStores(periodsOfService, externalIds, assignments,
+                        new JpaRefItemStore(em, realmId), new JpaPersonStore(em, realmId), lines,
+                        new JpaUnitRoleStore(em, realmId)),
                 new LegalEntityEmployers(new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId)));
         Clock clock = RealmTime.clockOrUtc(realm);
-        var assignmentService = new AssignmentService(assignments, externalIds, periodsOfService,
-                new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId), lines, Today.ofClock(clock),
-                AttributeRules.NONE);
+        var assignmentService = new AssignmentService(
+                new AssignmentStores(assignments, externalIds, periodsOfService,
+                        new JpaOrgUnitStore(em, realmId), new JpaRefItemStore(em, realmId), lines),
+                Today.ofClock(clock), AttributeRules.NONE);
         var changeLog = new JpaChangeLogStore(em, realmId);
-        for (Write write : new UserRetirement(periodsOfService, employmentService, assignments, assignmentService,
-                lines, new JpaPersonStore(em, realmId), new JpaUnitRoleStore(em, realmId), externalIds, clock)
+        var stores = new RetirementStores(periodsOfService, assignments, lines, new JpaPersonStore(em, realmId),
+                new JpaUnitRoleStore(em, realmId), externalIds);
+        for (Write write : new UserRetirement(stores, employmentService, assignmentService, clock)
                 .retireUser(userId)) {
             // No administrator did this write. The removal of the user did.
             changeLog.appendEntry(ChangeLogEntry.ofWrite(UUID.randomUUID().toString(),

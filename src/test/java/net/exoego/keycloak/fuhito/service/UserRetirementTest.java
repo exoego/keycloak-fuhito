@@ -50,25 +50,30 @@ class UserRetirementTest {
     private final MemoryUnitRoleStore unitRoles = new MemoryUnitRoleStore();
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final EmploymentService periodsOfService =
-            new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lines,
-            unitRoles, new AnyEmployer());
+            new EmploymentService(
+                    new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems, people, lines,
+                            unitRoles),
+                    new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems, lines);
+            new AssignmentService(
+                    new AssignmentStores(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                            lines));
     private final ReportingLineService lineService = new ReportingLineService(lines,
             new ReportingLineService.Sources(assignmentStore, periodOfServiceStore, orgUnitStore, refItems, id -> true,
                     people),
             CLOCK, OrgUnitAccess.ANY);
     private final UserRetirement retirement =
-            new UserRetirement(periodOfServiceStore, periodsOfService, assignmentStore, assignments, lines, people,
-            unitRoles,
-                    externalIds, CLOCK);
+            new UserRetirement(
+                    new RetirementStores(periodOfServiceStore, assignmentStore, lines, people, unitRoles, externalIds),
+                    periodsOfService, assignments, CLOCK);
 
     private OrgUnitId unit;
 
     @BeforeEach
     void createAUnit() {
-        unit = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems,
-                CLOCK).createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Unit"), null, null,
+        unit = new OrgUnitService(
+                new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK)
+                .createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Unit"), null, null,
                 LocalDate.parse("2010-04-01"), null, null,
                         null, null)).unit().id();
     }

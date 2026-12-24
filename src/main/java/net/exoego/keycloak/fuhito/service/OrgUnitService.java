@@ -61,80 +61,65 @@ public class OrgUnitService {
     private final DerivedPlaces places;
     private final OrgUnitRules rules;
     private final OrgUnitReadService reads;
+    private final OrgUnitStores stores;
 
     /**
      * Creates the service.
      *
-     * @param store the storage of org units of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
+     * @param stores the storage of the realm
      * @param clock the clock that decides what "today" is
      */
-    public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Clock clock) {
-        this(store, externalIds, assignments, refItems, Today.ofClock(clock));
+    public OrgUnitService(OrgUnitStores stores, Clock clock) {
+        this(stores, Today.ofClock(clock));
     }
 
     /**
      * Creates the service for a realm where an org unit can have its own time settings.
      *
-     * @param store the storage of org units of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
+     * @param stores the storage of the realm
      * @param today what today is for the realm and for each org unit
      */
-    public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Today today) {
-        this(store, externalIds, assignments, refItems, today, AttributeRules.NONE);
+    public OrgUnitService(OrgUnitStores stores, Today today) {
+        this(stores, today, AttributeRules.NONE);
     }
 
     /**
      * Creates the service with a check of free attributes. A write of it finds no read of another resource that it
      * changed.
      *
-     * @param store the storage of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
+     * @param stores the storage of the realm
      * @param today the rule that decides what "today" is for each org unit
      * @param attributeRules the check of free attributes against the definitions of the realm
      */
-    public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Today today, AttributeRules attributeRules) {
-        this(store, externalIds, assignments, refItems, today, attributeRules, PlaceStore.NONE);
+    public OrgUnitService(OrgUnitStores stores, Today today, AttributeRules attributeRules) {
+        this(stores, today, attributeRules, PlaceStore.NONE);
     }
 
     /**
      * Creates the service that also finds the units and the assignments whose work location or cost center that
      * applies a write changed, and counts up their versions. The service of a request needs it.
      *
-     * @param store the storage of the realm
-     * @param externalIds the storage of the IDs that systems have for the resources of the realm
-     * @param assignments the storage of assignments of the realm
-     * @param refItems the storage of reference items of the realm
+     * @param stores the storage of the realm
      * @param today the rule that decides what "today" is for each org unit
      * @param attributeRules the check of free attributes against the definitions of the realm
      * @param places the reads of what applies below a unit
      */
-    public OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Today today, AttributeRules attributeRules, PlaceStore places) {
-        this(store, externalIds, assignments, refItems, today, attributeRules, OrgUnitRules.Items.ofStore(refItems),
-                new DerivedPlaces(store, places, today, Set.of()), Guards.NONE);
+    public OrgUnitService(OrgUnitStores stores, Today today, AttributeRules attributeRules, PlaceStore places) {
+        this(stores, today, attributeRules, OrgUnitRules.Items.ofStore(stores.refItems()),
+                new DerivedPlaces(stores.orgUnits(), places, today, Set.of()), Guards.NONE);
     }
 
-    private OrgUnitService(OrgUnitStore store, ExternalIdStore externalIds, AssignmentStore assignments,
-            RefItemStore refItems, Today today, AttributeRules attributeRules, OrgUnitRules.Items items,
+    private OrgUnitService(OrgUnitStores stores, Today today, AttributeRules attributeRules, OrgUnitRules.Items items,
             DerivedPlaces places, Guards guards) {
         this.places = places;
         this.attributeRules = attributeRules;
-        this.store = store;
-        this.externalIdStore = externalIds;
+        this.stores = stores;
+        this.store = stores.orgUnits();
+        this.externalIdStore = stores.externalIds();
         this.guards = guards;
-        this.externalIds = new ExternalIdWrites<>(externalIds, IdKind.ORG_UNIT, guards);
-        this.assignments = assignments;
-        this.refItems = refItems;
+        this.externalIds = new ExternalIdWrites<>(externalIdStore, IdKind.ORG_UNIT, guards);
+        this.assignments = stores.assignments();
+        this.refItems = stores.refItems();
         this.items = items;
         this.today = today;
         this.rules = new OrgUnitRules(store, items, attributeRules);
@@ -148,8 +133,7 @@ public class OrgUnitService {
      * @return the operations
      */
     public OrgUnitService withGuards(Guards checks) {
-        return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items, places,
-                checks);
+        return new OrgUnitService(stores, today, attributeRules, items, places, checks);
     }
 
     /**
@@ -168,8 +152,8 @@ public class OrgUnitService {
      * @return the operations
      */
     OrgUnitService rememberingReads() {
-        return new OrgUnitService(store, externalIdStore, assignments, refItems, today,
-                attributeRules.rememberingReads(), items.rememberingReads(), places, guards);
+        return new OrgUnitService(stores, today, attributeRules.rememberingReads(), items.rememberingReads(), places,
+                guards);
     }
 
     /**
@@ -180,8 +164,7 @@ public class OrgUnitService {
      * @return the operations
      */
     OrgUnitService alsoWriting(Collection<OrgUnitId> unitIds) {
-        return new OrgUnitService(store, externalIdStore, assignments, refItems, today, attributeRules, items,
-                places.alsoWriting(unitIds), guards);
+        return new OrgUnitService(stores, today, attributeRules, items, places.alsoWriting(unitIds), guards);
     }
 
     /**
@@ -221,7 +204,7 @@ public class OrgUnitService {
     }
 
     private NewOrgUnits newOrgUnits(ExternalIdWrites<OrgUnitId> ids) {
-        return new NewOrgUnits(rules, ids, store, externalIdStore, refItems, items, guards.units());
+        return new NewOrgUnits(rules, ids, stores, items, guards.units());
     }
 
     /**

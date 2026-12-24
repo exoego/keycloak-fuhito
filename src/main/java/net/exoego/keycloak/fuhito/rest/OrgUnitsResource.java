@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -20,14 +21,11 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
-import net.exoego.keycloak.fuhito.domain.OrgUnitCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
-import net.exoego.keycloak.fuhito.domain.UnitCategories;
-import net.exoego.keycloak.fuhito.domain.UnitTypeCode;
 import net.exoego.keycloak.fuhito.service.Cursor;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
@@ -284,35 +282,14 @@ public class OrgUnitsResource {
     @BadRequest
     @ApiErrors
     public Response listOrgUnits(
-            @Parameter(
-                    description = "A part of the name, of the short name, or of the phonetic name, in any language, "
-                            + "with no regard to case.")
-            @QueryParam("q") String q,
-            @Parameter(description = "The code of the unit on the date.")
-            @QueryParam("code") OrgUnitCode code,
-            @Parameter(description = "The code of the unit type.")
-            @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
-            @Parameter(
-                    description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
-                            + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "
-                            + "default one, a root also has a child in it.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("roots") boolean roots,
-            @Parameter(
-                    description = "The code of the hierarchy of the parents and of `roots`. The default is the "
-                            + "hierarchy `default`.")
-            @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
+            @BeanParam OrgUnitFilterParams filters,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
         context.requireReadStructure();
         return Calls.runOperation(context, () -> {
             Cursor.requireAlone(after, first);
-            OrgUnitQuery search = new OrgUnitQuery(q, code,
-                    unitType, categories, roots,
-                    hierarchy, limit.checkedDate(asOf));
+            OrgUnitQuery search = filters.toQuery(limit.checkedDate(filters.asOf));
             return Pages.ofEntries(context,
                     toRepresentations(reads.listOrgUnits(search, Page.ofRequest(first, max), after)),
                     Page.ofRequest(first, max).max(),
@@ -328,32 +305,10 @@ public class OrgUnitsResource {
     @APIResponse(responseCode = "200", description = "The number of units on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation countOrgUnits(
-            @Parameter(
-                    description = "A part of the name, of the short name, or of the phonetic name, in any language, "
-                            + "with no regard to case.")
-            @QueryParam("q") String q,
-            @Parameter(description = "The code of the unit on the date.")
-            @QueryParam("code") OrgUnitCode code,
-            @Parameter(description = "The code of the unit type.")
-            @QueryParam("unitType") UnitTypeCode unitType,
-            @Parameter(ref = "unitCategory") @QueryParam("unitCategory") UnitCategories categories,
-            @Parameter(
-                    description = "True for the units with no parent in `hierarchy` only, the roots. A rollup unit is "
-                            + "not in the default hierarchy, so it is no root there. In a hierarchy other than the "
-                            + "default one, a root also has a child in it.",
-                    schema = @Schema(defaultValue = "false"))
-            @QueryParam("roots") boolean roots,
-            @Parameter(
-                    description = "The code of the hierarchy of `roots`. The default is the hierarchy `default`.")
-            @QueryParam("hierarchy") HierarchyCode hierarchy,
-            @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf) {
+    public CountRepresentation countOrgUnits(@BeanParam OrgUnitFilterParams filters) {
         context.requireReadStructure();
-        return Calls.runOperation(context,
-                () -> new CountRepresentation(reads.countOrgUnits(new OrgUnitQuery(q,
-                code,
-                unitType, categories, roots,
-                hierarchy, limit.checkedDate(asOf)))));
+        return Calls.runOperation(context, () -> new CountRepresentation(
+                reads.countOrgUnits(filters.toQuery(limit.checkedDate(filters.asOf)))));
     }
 
     @GET
