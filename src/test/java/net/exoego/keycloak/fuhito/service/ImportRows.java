@@ -81,6 +81,19 @@ final class ImportRows {
         }
     }
 
+    static ImportAssignmentRowBuilder assignmentRow() {
+        return new ImportAssignmentRowBuilder(null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null);
+    }
+
+    static ImportAttributeDefinitionRowBuilder attributeDefinitionRow() {
+        return new ImportAttributeDefinitionRowBuilder(null, null, null, null, null, null, null);
+    }
+
+    static ImportDocumentBuilder documentOn(LocalDate effectiveDate) {
+        return new ImportDocumentBuilder(effectiveDate, false, null, null, null, null, null, null);
+    }
+
     static ImportChangeOrderRow changeOrderRow(ChangeOrderId id, String source, String externalId, String number,
             String kind, String title, String note, LocalDate orderDate, LocalDate effectiveDate, String approverUserId,
             String approverUsername, String requesterUserId, String requesterUsername, String externalReference) {

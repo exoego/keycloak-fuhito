@@ -57,43 +57,6 @@ public record ImportDocument(
         List<ImportChangeOrderRow> changeOrders) {
 
     /**
-     * Makes a document with no list of kinds.
-     *
-     * @param effectiveDate the date of the state
-     * @param dryRun true to do all checks and write nothing
-     * @param source the name of the system that the rows come from, or null
-     * @param refItems the reference items, or null
-     * @param orgUnits the org units, or null
-     * @param periodsOfService the periods of service, or null
-     * @param assignments the assignments, or null
-     * @param people the people, or null
-     */
-    public ImportDocument(LocalDate effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
-            List<ImportOrgUnitRow> orgUnits, List<ImportPeriodOfServiceRow> periodsOfService,
-            List<ImportAssignmentRow> assignments, List<ImportPersonRow> people) {
-        this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, people, null, null, null,
-                null, null, null, null, null, null);
-    }
-
-    /**
-     * Makes a document with no list of people.
-     *
-     * @param effectiveDate the date of the state
-     * @param dryRun true to do all checks and write nothing
-     * @param source the name of the system that the rows come from, or null
-     * @param refItems the reference items, or null
-     * @param orgUnits the org units, or null
-     * @param periodsOfService the periods of service, or null
-     * @param assignments the assignments, or null
-     */
-    public ImportDocument(LocalDate effectiveDate, boolean dryRun, String source, List<ImportRefItemRow> refItems,
-            List<ImportOrgUnitRow> orgUnits, List<ImportPeriodOfServiceRow> periodsOfService,
-            List<ImportAssignmentRow> assignments) {
-        this(effectiveDate, dryRun, source, refItems, orgUnits, periodsOfService, assignments, null, null, null, null,
-                null, null, null, null, null, null);
-    }
-
-    /**
      * Makes a document with one list.
      *
      * @param effectiveDate the date of the state
