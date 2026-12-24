@@ -70,7 +70,7 @@ Run the same check before you open a pull request.
 scripts/redocly.sh
 ```
 
-The script needs Docker. Redocly CLI is a third-party tool from npm, so the script runs it the same way as [aislop](#quality-scan), in a container with no network and a read-only copy of the tracked files.
+The script needs Docker. Redocly CLI is a third-party tool from npm, so the script runs it the same way as [sloplint](#sloplint), in a container with no network and a read-only copy of the tracked files.
 
 Describe an endpoint, a parameter, or a field of a request or a response in its annotation.
 Do not repeat it in Javadoc.
@@ -95,26 +95,6 @@ After a change to `src/main/resources/META-INF/fuhito/changelog.xml`, run this a
 The task starts Keycloak and PostgreSQL in containers, so it needs Docker.
 The integration tests fail when the file is out of date.
 
-## Quality scan
-
-CI also runs [aislop](https://github.com/scanaislop/aislop), a scanner for common code problems. Run the same gate before you open a pull request.
-
-```sh
-scripts/aislop.sh
-```
-
-The script needs Docker. aislop is a third-party tool from npm, so the script never runs it on your machine.
-
-- The tool runs in a container with no network and no privileges.
-- The container gets a read-only copy of the tracked files. It cannot change the repository.
-- Only the build of the image has the network, and that build sees no project file. The image is built once and then reused.
-- Telemetry is off.
-
-The script scans tracked files with their changes that are not committed yet. Run `git add` on a new file first.
-
-The rules are in `.aislop/config.yml`. The gate fails on any finding of the level error, and on a score below 90.
-When a finding is wrong, add `aislop-ignore-next-line <rule> -- <reason>` in a comment on the line above it.
-
 ## sloplint
 
 CI also runs [sloplint](https://github.com/gosuda/sloplint), a linter for code that is hard to read, to search, or to change. Run the same gate before you open a pull request.
@@ -123,7 +103,13 @@ CI also runs [sloplint](https://github.com/gosuda/sloplint), a linter for code t
 scripts/sloplint.sh
 ```
 
-The script needs Docker. sloplint is a third-party tool, so the script runs it the same way as [aislop](#quality-scan), in a container with no network and a read-only copy of the tracked files.
+The script needs Docker. sloplint is a third-party tool, so the script never runs it on your machine.
+
+- The tool runs in a container with no network and no privileges.
+- The container gets a read-only copy of the tracked files. It cannot change the repository.
+- Only the build of the image has the network, and that build sees no project file. The image is built once and then reused.
+
+The script checks tracked files with their changes that are not committed yet. Run `git add` on a new file first.
 
 The rules are in `sloplint.toml`. The gate fails on any finding.
 When a finding is wrong, add `sloplint-allow(<rule>): <reason>` in a comment on the line above it.
