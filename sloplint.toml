@@ -173,3 +173,86 @@ query = '''
   name: (identifier) @n @match
   (#match? @n "^[a-z][a-z0-9]*$"))
 '''
+
+# The name of a setting, a header, or a claim can hold one of these words too. Allow it with its reason.
+[[custom_rules]]
+id = "custom/hardcoded-secret"
+language = "java"
+severity = "minor"
+message = "a secret as a string literal"
+why = "everyone who can read the code can read the secret"
+fix = "read the secret from the configuration when the server runs"
+include = ["src/main/**"]
+query = '''
+(variable_declarator
+  name: (identifier) @n
+  value: (string_literal) @v
+  (#match? @n "(?i)(password|passwd|secret|api_?key|access_?key|private_?key|token)")
+  (#match? @v "^\".+\"$")) @match
+((string_literal) @match (#match? @match "AKIA[0-9A-Z]{16}"))
+'''
+
+[[custom_rules]]
+id = "custom/console-print"
+language = "java"
+severity = "minor"
+message = "print to `System.{o}`"
+why = "the text goes around the log settings of the server"
+fix = "write a log line, or remove the call"
+include = ["src/main/**"]
+query = '''
+(method_invocation
+  object: (field_access object: (identifier) @s field: (identifier) @o)
+  (#eq? @s "System")
+  (#any-of? @o "out" "err")) @match
+'''
+
+[[custom_rules]]
+id = "custom/broad-throws"
+language = "java"
+severity = "minor"
+message = "`throws {t}`"
+why = "the caller cannot tell which failures to expect"
+fix = "name the exceptions that the method throws"
+include = ["src/main/**"]
+query = '''
+((throws (type_identifier) @t) @match (#any-of? @t "Exception" "Throwable"))
+'''
+
+[[custom_rules]]
+id = "custom/todo-comment"
+language = "java"
+severity = "minor"
+message = "comment marks work that is not done"
+why = "nobody tracks a note in a comment"
+fix = "do the work, or open an issue and remove the comment"
+query = '''
+((line_comment) @match (#match? @match "\\b(TODO|FIXME|HACK|XXX)\\b"))
+((block_comment) @match (#match? @match "\\b(TODO|FIXME|HACK|XXX)\\b"))
+'''
+
+[[custom_rules]]
+id = "custom/constant-condition"
+language = "java"
+severity = "minor"
+message = "the condition of the `if` is a literal"
+why = "one branch never runs"
+fix = "keep the branch that runs, without the `if`"
+query = '''
+(if_statement condition: (parenthesized_expression [(true) (false)])) @match
+'''
+
+# The rule reads only the comment. It reports a short one that starts with a verb and then an article,
+# such as "increment the count". A line that ends with a period passes, because the last line of a longer
+# comment often looks the same.
+[[custom_rules]]
+id = "custom/redundant-comment"
+language = "java"
+severity = "minor"
+message = "comment names the step that the next line takes"
+why = "it tells nothing that the code does not"
+fix = "remove the comment, or say why the step is there"
+query = '''
+((line_comment) @match
+  (#match? @match "(?i)^//\\s*(increment|decrement|return|create|loop|iterate|check|add|set|get|initialize|init|call|declare|define|assign|update|remove|delete|print|log|save|load|open|close|convert|parse|build|make|send|fetch|read|write)s?( over| through| if| whether)? (the|a|an|each|all|every|new) [a-z0-9 ]{1,40}$"))
+'''
