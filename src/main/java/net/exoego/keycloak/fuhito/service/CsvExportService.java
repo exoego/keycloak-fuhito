@@ -101,6 +101,7 @@ public class CsvExportService {
      * @param definitions the definitions of free attributes of the realm, by the resource that has them
      * @param pages lets go of what the storage keeps for a page once its rows are written
      */
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     public CsvExportService(RefItemService refItems, Supplier<List<RealmKindService.View>> kinds,
             OrgUnitReadService orgUnits,
             PersonService people, EmploymentService periodsOfService, AssignmentService assignments, Today today,

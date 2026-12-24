@@ -96,6 +96,7 @@ public class FuhitoResource {
      * @param erasePerson removes every row about one person
      * @param pieces runs each piece of a sync in a transaction of its own
      */
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     public FuhitoResource(RealmId realmId, RequestContext context, SourceAccess sources,
             Supplier<AllowedOrgUnits> allowedOrgUnits, EntityManager entityManager, BusinessDay.Rule rule,
             UserDirectory users,

@@ -98,6 +98,7 @@ public class ImportService {
      * @param records what an import of the records about people needs
      * @param longWrite tells the storage when each row is done
      */
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     public ImportService(RefItemService refItemService, RefItemStore refItems, OrgUnitService orgUnitService,
             OrgUnitStore orgUnits, People people, Setup setup, Organizations organizations, Records records,
             LongWrite longWrite) {

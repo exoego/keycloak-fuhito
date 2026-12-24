@@ -90,6 +90,7 @@ final class KeycloakRequestContext implements RequestContext {
     private boolean writing;
     private boolean realmLocked;
 
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     KeycloakRequestContext(KeycloakSession session, RealmModel realm, AdminPermissionEvaluator auth,
             AdminEventBuilder adminEvent, EntityManager entityManager, FuhitoException timeSettingsError,
             Runnable limitReads) {

@@ -98,6 +98,7 @@ public class PeriodsOfServiceResource {
      * @param today the date of the realm
      * @param scopes finds the other resources that a write changes, to lock them
      */
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     public PeriodsOfServiceResource(RequestContext context, EmploymentService service, ExternalIdService externalIds,
             PersonService people, AssignmentService assignments, OrgUnitService orgUnits, PromotionService promotions,
             LeaveService leaves, RemovalService removals, Today today, WriteScopes scopes) {

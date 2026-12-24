@@ -121,6 +121,7 @@ final class RealmServices {
      * @param users the users of the realm
      * @param organizations the Keycloak organizations of the realm
      */
+    // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
     RealmServices(RealmId realmId, SourceAccess sources, Supplier<AllowedOrgUnits> allowedOrgUnits,
             EntityManager entityManager, BusinessDay.Rule rule, UserDirectory users,
             OrganizationDirectory organizations) {
