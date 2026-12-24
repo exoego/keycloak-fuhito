@@ -1,4 +1,5 @@
 import java.time.Duration
+import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     `java-library`
@@ -25,6 +26,8 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
     // Every warning of the compiler and of Error Prone fails the build.
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    // Off by default in Error Prone.
+    options.errorprone.error("RemoveUnusedImports")
 }
 
 repositories {
