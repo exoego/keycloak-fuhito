@@ -1,6 +1,5 @@
 package net.exoego.keycloak.fuhito.jpa;
 
-import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;

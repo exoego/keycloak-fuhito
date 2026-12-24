@@ -113,7 +113,6 @@ public class JpaWriteScopes implements WriteScopes {
                 (select e.personId from PeriodOfServiceEntity e where %s))""", condition);
     }
 
-    // Each condition is one of the fixed texts above.
     private Map<String, Set<String>> periodsOfService(QueryText condition, String id) {
         QueryText periodsOfService = QueryText.ofConstant("select e.id from PeriodOfServiceEntity e where ")
                 .followedBy(condition);

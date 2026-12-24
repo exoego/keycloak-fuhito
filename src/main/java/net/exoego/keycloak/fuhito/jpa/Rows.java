@@ -1,9 +1,9 @@
 package net.exoego.keycloak.fuhito.jpa;
 
-import com.google.errorprone.annotations.CompileTimeConstant;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.RealmId;

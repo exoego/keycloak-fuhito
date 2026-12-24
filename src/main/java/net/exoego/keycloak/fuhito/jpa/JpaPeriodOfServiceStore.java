@@ -259,11 +259,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         return result;
     }
 
-    // Each piece is a fixed text. The values of the search go in as parameters. A read by an employer takes the realm
-    // from the employer, for the reason in Rows.ofUnit. A period of service has one employer, so a search by both finds
-    // none. A search by a staff number finds its periods of service by it. A search by the end of the contract does not
-    // page through the IDs. PostgreSQL then read the periods of service or the terms of every realm in the order of the
-    // period of service.
+    // A read by an employer takes the realm from the employer, for the reason in Rows.ofUnit. A period of service has
+    // one employer, so a search by both finds none. A search by a staff number finds its periods of service by it. A
+    // search by the end of the contract does not page through the IDs. PostgreSQL then read the periods of service or
+    // the terms of every realm in the order of the period of service.
     private static QueryText searchText(PeriodOfServiceStore.PeriodOfServiceFilter search, String afterId,
             boolean count) {
         QueryText found = QueryText.ofConstant(count ? "select count(e) from PeriodOfServiceEntity e where "

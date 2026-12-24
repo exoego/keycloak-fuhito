@@ -53,7 +53,6 @@ public class JpaQualificationStore implements QualificationStore {
                 .toList();
     }
 
-    // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(QualificationStore.QualificationFilter search, String afterId, boolean count,
             Class<T> type) {
         QueryText filters = QueryText.ofConstant(search.kindId() == null ? "" : " and q.kindId = :kindId")

@@ -243,7 +243,6 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     // it read every version before the join. So the query takes the IDs of the types as values.
     private static final QueryText OF_LEGAL_ENTITY_TYPE = ManyIds.isOneOf("v.unitTypeId", "legalEntityTypes");
 
-    // Each piece is a fixed text. The values of the search go in as parameters.
     private static QueryText searchText(OrgUnitFilter search, OrgUnitVersion after, boolean count) {
         boolean legalEntities = keepsLegalEntitiesOnly(search);
         QueryText select = count ? QueryText.ofConstant("select count(v)") : QueryText.ofTemplate("""

@@ -1,12 +1,12 @@
 package net.exoego.keycloak.fuhito.jpa;
 
-import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -68,7 +68,7 @@ public final class RealmData {
     private static final QueryText ASSIGNMENTS = QueryText.ofTemplate(
             "select a.assignmentId from AssignmentEntity a where a.periodOfServiceId in (%s)", PERIODS_OF_SERVICE);
 
-    // Every query is one fixed text. The order matters, because later queries read rows of earlier ones.
+    // The order matters, because later queries read rows of earlier ones.
     private static final List<QueryText> PERSON_DELETES = List.of(
             // The IDs that systems have for the person and for the records of the person. PostgreSQL looks up each
             // pair of a kind and a record in the unique key of the IDs. A condition with "or" for each kind would

@@ -205,7 +205,6 @@ public class JpaAssignmentStore implements AssignmentStore {
         return query.getSingleResult();
     }
 
-    // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(AssignmentStore.AssignmentFilter search, String afterId, boolean count,
             Class<T> type) {
         QueryText ofRealm = count ? QueryText.ofConstant("a.realmId = :realmId") : Rows.ofPage("a.realmId");

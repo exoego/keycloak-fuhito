@@ -1,12 +1,12 @@
 package net.exoego.keycloak.fuhito.jpa;
 
-import com.google.errorprone.annotations.CompileTimeConstant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition.Target;

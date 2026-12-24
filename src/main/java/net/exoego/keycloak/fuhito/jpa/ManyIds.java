@@ -3,7 +3,6 @@ package net.exoego.keycloak.fuhito.jpa;
 import java.util.Collection;
 
 import com.google.errorprone.annotations.CompileTimeConstant;
-
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 

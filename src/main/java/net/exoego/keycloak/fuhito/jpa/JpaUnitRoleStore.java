@@ -1,11 +1,11 @@
 package net.exoego.keycloak.fuhito.jpa;
 
-import com.google.errorprone.annotations.CompileTimeConstant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import com.google.errorprone.annotations.CompileTimeConstant;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
@@ -181,7 +181,6 @@ public class JpaUnitRoleStore implements UnitRoleStore {
                 .toList();
     }
 
-    // Each piece is a fixed text. The values of the search go in as parameters.
     private <T> TypedQuery<T> searchQuery(UnitRoleStore.UnitRoleFilter search, String afterId, boolean count,
             Class<T> type) {
         // A search by a role or an org unit finds its unit roles by these.
