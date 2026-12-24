@@ -133,13 +133,11 @@ public class ImportService {
     }
 
     private ImportReport applyLists(ImportDocument document) {
-        Runnable rowDone = longWrite::rowDone;
         LocalDate effectiveDate = Checks.requiredValue("effectiveDate", document.effectiveDate());
         SourceSystem source = SourceSystem.ofOptionalField("source", document.source());
-        SourceSystem defaultSource = source == null ? DEFAULT_SOURCE : source;
-        ImportReport report = new ImportReport();
-        SetupImport setupImport = new SetupImport(setup, refItemService, refItems, records.externalIds(),
-                effectiveDate, defaultSource, report, rowDone);
+        ImportRun run = new ImportRun(records.externalIds(), effectiveDate, source == null ? DEFAULT_SOURCE : source,
+                new ImportReport(), longWrite::rowDone);
+        SetupImport setupImport = new SetupImport(setup, refItemService, refItems, run);
         if (document.refKinds() != null) {
             setupImport.applyRefKinds(document.refKinds());
         }
@@ -153,27 +151,21 @@ public class ImportService {
             setupImport.applyHierarchies(document.hierarchies());
         }
         if (document.orgUnits() != null) {
-            new OrgUnitImport(orgUnitService, records.externalIds(), organizations,
-                    effectiveDate, defaultSource, document.orgUnits(), report, rowDone).applyRows();
+            new OrgUnitImport(orgUnitService, organizations, document.orgUnits(), run).applyRows();
         }
         if (document.orgUnitParents() != null) {
-            new ParentImport(orgUnitService, orgUnits, records.externalIds(), effectiveDate,
-                    defaultSource, report, rowDone).applyRows(document.orgUnitParents());
+            new ParentImport(orgUnitService, orgUnits, run).applyRows(document.orgUnitParents());
         }
         // A new order can be for a new org unit.
         if (document.changeOrders() != null) {
-            new ChangeOrderImport(records.changeOrders(), people.users(), records.externalIds(),
-                    effectiveDate, defaultSource, report, rowDone).applyRows(document.changeOrders());
+            new ChangeOrderImport(records.changeOrders(), people.users(), run).applyRows(document.changeOrders());
         }
-        PeopleImport peopleImport =
-                new PeopleImport(people, records.externalIds(), orgUnits, effectiveDate, defaultSource,
-                        report, rowDone);
+        PeopleImport peopleImport = new PeopleImport(people, orgUnits, run);
         if (document.people() != null) {
             peopleImport.applyPeople(document.people());
         }
         if (document.qualifications() != null) {
-            new QualificationImport(records.qualifications(), people, records.externalIds(),
-                    effectiveDate, defaultSource, report, rowDone).applyRows(document.qualifications());
+            new QualificationImport(records.qualifications(), people, run).applyRows(document.qualifications());
         }
         if (document.periodsOfService() != null) {
             peopleImport.applyPeriodsOfService(document.periodsOfService());
@@ -182,17 +174,14 @@ public class ImportService {
             peopleImport.applyAssignments(document.assignments());
         }
         if (document.unitRoles() != null) {
-            new UnitRoleImport(records.unitRoles(), people.periodsOfService(), records.externalIds(),
-                    effectiveDate, defaultSource, report, rowDone).applyRows(document.unitRoles());
+            new UnitRoleImport(records.unitRoles(), people.periodsOfService(), run).applyRows(document.unitRoles());
         }
         if (document.reportingLines() != null) {
-            new ReportingLineImport(records.reportingLines(), people, records.externalIds(),
-                    effectiveDate, defaultSource, report, rowDone).applyRows(document.reportingLines());
+            new ReportingLineImport(records.reportingLines(), people, run).applyRows(document.reportingLines());
         }
         if (document.externalIds() != null) {
-            new ExternalIdImport(records.externalIds(), setup.kinds(), defaultSource, report, rowDone)
-                    .applyRows(document.externalIds());
+            new ExternalIdImport(setup.kinds(), run).applyRows(document.externalIds());
         }
-        return report;
+        return run.report();
     }
 }

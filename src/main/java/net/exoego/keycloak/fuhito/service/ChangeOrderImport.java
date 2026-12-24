@@ -36,16 +36,15 @@ final class ChangeOrderImport {
     private final ImportMatch<ChangeOrderId> match;
     private final Runnable rowDone;
 
-    ChangeOrderImport(ChangeOrderService orders, UserDirectory users, ExternalIdService externalIds,
-            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    ChangeOrderImport(ChangeOrderService orders, UserDirectory users, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.orders = orders;
         this.users = users;
-        this.externalIds = externalIds;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
-        this.match = new ImportMatch<>(externalIds, IdKind.CHANGE_ORDER);
+        this.externalIds = run.externalIds();
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
+        this.match = new ImportMatch<>(run.externalIds(), IdKind.CHANGE_ORDER);
     }
 
     void applyRows(List<ImportChangeOrderRow> rows) {
