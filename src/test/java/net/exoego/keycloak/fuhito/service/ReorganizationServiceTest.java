@@ -27,8 +27,8 @@ class ReorganizationServiceTest {
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final OrgUnitService orgUnits = new OrgUnitService(store, externalIds, new MemoryAssignmentStore(), refItems,
-            Clock.systemUTC());
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(store, externalIds, new MemoryAssignmentStore(), refItems), Clock.systemUTC());
     private final OrgUnitReadService orgUnitReads = orgUnits.readService();
     private final ReorganizationService service = new ReorganizationService(orgUnits);
     private final List<Collection<String>> locked = new ArrayList<>();

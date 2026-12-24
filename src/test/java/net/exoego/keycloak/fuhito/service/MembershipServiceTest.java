@@ -50,12 +50,17 @@ class MembershipServiceTest {
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final Set<String> knownUsers = Set.of("doctor", "nurse", "clerk", "idle");
     private final EmploymentService periodsOfService =
-            new EmploymentService(periodOfServiceStore, externalIds, assignmentStore, refItems, MemoryPersonStore
-            .linkedTo(knownUsers), new MemoryReportingLineStore(), new MemoryUnitRoleStore(), new AnyEmployer());
+            new EmploymentService(
+                    new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems,
+                            MemoryPersonStore.linkedTo(knownUsers), new MemoryReportingLineStore(),
+                            new MemoryUnitRoleStore()),
+                    new AnyEmployer());
     private final AssignmentService assignments =
-            new AssignmentService(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
-            new MemoryReportingLineStore());
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
+            new AssignmentService(
+                    new AssignmentStores(assignmentStore, externalIds, periodOfServiceStore, orgUnitStore, refItems,
+                            new MemoryReportingLineStore()));
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK);
     private final MembershipService service = new MembershipService(assignmentStore, periodOfServiceStore, orgUnitStore,
             refItems, id -> knownUsers.contains(id.value()), CLOCK);
 

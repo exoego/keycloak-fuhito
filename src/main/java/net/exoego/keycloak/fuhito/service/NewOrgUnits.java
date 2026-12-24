@@ -61,14 +61,13 @@ final class NewOrgUnits {
     private final Map<OrgUnitId, OrgUnitState> states = new HashMap<>();
     private HierarchyId hierarchyId;
 
-    NewOrgUnits(OrgUnitRules rules, ExternalIdWrites<OrgUnitId> ids, OrgUnitStore store,
-            ExternalIdStore externalIdStore, RefItemStore refItems, OrgUnitRules.Items items,
-            OrgUnitAccess access) {
+    NewOrgUnits(OrgUnitRules rules, ExternalIdWrites<OrgUnitId> ids, OrgUnitStores stores,
+            OrgUnitRules.Items items, OrgUnitAccess access) {
         this.rules = rules;
         this.ids = ids;
-        this.store = store;
-        this.externalIdStore = externalIdStore;
-        this.refItems = refItems;
+        this.store = stores.orgUnits();
+        this.externalIdStore = stores.externalIds();
+        this.refItems = stores.refItems();
         this.items = items;
         this.access = access;
     }

@@ -63,7 +63,8 @@ class OrgUnitServiceTest {
     private final MemoryOrgUnitStore store = new MemoryOrgUnitStore();
     private final MemoryAssignmentStore assignments = new MemoryAssignmentStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
-    private final OrgUnitService service = new OrgUnitService(store, externalIds, assignments, refItems, CLOCK);
+    private final OrgUnitService service = new OrgUnitService(
+            new OrgUnitStores(store, externalIds, assignments, refItems), CLOCK);
     private final OrgUnitReadService reads = service.readService();
 
     private static NewOrgUnit namedUnit(String name, OrgUnitId parentId, LocalDate validFrom) {

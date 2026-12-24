@@ -45,11 +45,12 @@ class UnitRoleServiceTest {
     private final MemoryOrgUnitStore orgUnitStore = new MemoryOrgUnitStore();
     private final MemoryRefItemStore refItems = new MemoryRefItemStore();
     private final MemoryAssignmentStore assignmentStore = new MemoryAssignmentStore();
-    private final EmploymentService periodsOfService = new EmploymentService(periodOfServiceStore, externalIds,
-            assignmentStore, refItems,
-            MemoryPersonStore.linkedTo(Set.of("alice", "bob")), new MemoryReportingLineStore(), store,
+    private final EmploymentService periodsOfService = new EmploymentService(
+            new EmploymentStores(periodOfServiceStore, externalIds, assignmentStore, refItems,
+                    MemoryPersonStore.linkedTo(Set.of("alice", "bob")), new MemoryReportingLineStore(), store),
             new AnyEmployer());
-    private final OrgUnitService orgUnits = new OrgUnitService(orgUnitStore, externalIds, assignmentStore, refItems, CLOCK);
+    private final OrgUnitService orgUnits = new OrgUnitService(
+            new OrgUnitStores(orgUnitStore, externalIds, assignmentStore, refItems), CLOCK);
     private final UnitRoleService service = new UnitRoleService(store,
             new UnitRoleService.Sources(periodOfServiceStore, orgUnitStore, refItems), Today.ofClock(CLOCK),
             OrgUnitAccess.ANY);

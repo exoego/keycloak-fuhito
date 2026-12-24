@@ -53,14 +53,13 @@ final class NewPeriodsOfService {
     private final List<PeriodOfServiceId> inserted = new ArrayList<>();
 
     NewPeriodsOfService(EmploymentService service, EmploymentRules rules, ExternalIdWrites<PeriodOfServiceId> ids,
-            PeriodOfServiceStore store, ExternalIdStore externalIds, PersonStore people, Employers employers,
-            Guards guards) {
+            EmploymentStores stores, Employers employers, Guards guards) {
         this.service = service;
         this.rules = rules;
         this.ids = ids;
-        this.store = store;
-        this.externalIds = externalIds;
-        this.people = people;
+        this.store = stores.periodsOfService();
+        this.externalIds = stores.externalIds();
+        this.people = stores.people();
         this.employers = employers;
         this.guards = guards;
         this.employments = new EmploymentsByStaffNumber(store);
