@@ -278,3 +278,23 @@ query = '''
   (#any-of? @n "createQuery" "createNativeQuery" "prepareStatement" "prepareCall")
   (#not-eq? @f "toQueryString"))
 '''
+
+# The header of a record is not read. A value of a record has a name at each read, and a record with many
+# values gives the optional ones by `with` methods.
+[[custom_rules]]
+id = "custom/too-many-params"
+language = "java"
+severity = "minor"
+message = "the method or constructor takes seven parameters or more"
+why = "a call is a run of values with no name, and two values of one type can swap with no error"
+fix = "group the values that belong together into a record, or give the optional ones by `with` methods"
+query = '''
+((method_declaration
+  parameters: (formal_parameters .
+    (formal_parameter) . (formal_parameter) . (formal_parameter) . (formal_parameter) .
+    (formal_parameter) . (formal_parameter) . [(formal_parameter) (spread_parameter)])) @match)
+((constructor_declaration
+  parameters: (formal_parameters .
+    (formal_parameter) . (formal_parameter) . (formal_parameter) . (formal_parameter) .
+    (formal_parameter) . (formal_parameter) . [(formal_parameter) (spread_parameter)])) @match)
+'''

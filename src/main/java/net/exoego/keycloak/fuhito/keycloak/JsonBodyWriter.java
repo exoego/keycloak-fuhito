@@ -49,6 +49,7 @@ public class JsonBodyWriter implements MessageBodyWriter<Object> {
         return resource != null && resource.getName().startsWith(EXTENSION);
     }
 
+    // sloplint-allow(custom/too-many-params): MessageBodyWriter of JAX-RS fixes the signature
     @Override
     public void writeTo(Object value, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
             MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) throws IOException {
