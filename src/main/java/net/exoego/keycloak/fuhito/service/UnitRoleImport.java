@@ -42,16 +42,15 @@ final class UnitRoleImport {
     private final ImportMatch<UnitRoleId> match;
     private final Runnable rowDone;
 
-    UnitRoleImport(UnitRoleService roles, PeriodOfServiceStore periodsOfService, ExternalIdService externalIds,
-            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    UnitRoleImport(UnitRoleService roles, PeriodOfServiceStore periodsOfService, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.roles = roles;
         this.periodsOfService = periodsOfService;
-        this.externalIds = externalIds;
-        this.date = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
-        this.match = new ImportMatch<>(externalIds, IdKind.UNIT_ROLE);
+        this.externalIds = run.externalIds();
+        this.date = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
+        this.match = new ImportMatch<>(run.externalIds(), IdKind.UNIT_ROLE);
     }
 
     void applyRows(List<ImportUnitRoleRow> rows) {

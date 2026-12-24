@@ -55,17 +55,15 @@ final class SetupImport {
     private final ImportReport report;
     private final Runnable rowDone;
 
-    SetupImport(ImportService.Setup setup, RefItemService refItemService, RefItemStore refItems,
-            ExternalIdService externalIds, LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report,
-            Runnable rowDone) {
-        this.rowDone = rowDone;
+    SetupImport(ImportService.Setup setup, RefItemService refItemService, RefItemStore refItems, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.setup = setup;
         this.refItemService = refItemService;
         this.refItems = refItems;
-        this.externalIds = externalIds;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
+        this.externalIds = run.externalIds();
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
     }
 
     void applyRefKinds(List<ImportRefKindRow> rows) {

@@ -64,20 +64,19 @@ final class OrgUnitImport {
     private record Ending(int index, OrgUnitId unitId, SourceSystem source, LocalDate validTo, ImportOrgUnitRow row) {
     }
 
-    OrgUnitImport(OrgUnitService orgUnitService, ExternalIdService externalIds,
-            ImportService.Organizations organizations, LocalDate effectiveDate, SourceSystem defaultSource,
-            List<ImportOrgUnitRow> rows, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    OrgUnitImport(OrgUnitService orgUnitService, ImportService.Organizations organizations,
+            List<ImportOrgUnitRow> rows, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.orgUnitService = orgUnitService.rememberingReads();
         this.rules = this.orgUnitService.attributeRules();
-        this.ids = new ListIds(externalIds);
+        this.ids = new ListIds(run.externalIds());
         this.units = this.orgUnitService.newOrgUnits(
                 (source, value) -> ids.resourceOf(IdKind.ORG_UNIT, source, value));
         this.organizations = organizations;
-        this.effectiveDate = effectiveDate;
-        this.defaultSource = defaultSource;
+        this.effectiveDate = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
         this.rows = rows;
-        this.report = report;
+        this.report = run.report();
     }
 
     void applyRows() {

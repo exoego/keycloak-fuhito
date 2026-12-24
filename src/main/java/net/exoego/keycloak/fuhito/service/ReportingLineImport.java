@@ -43,16 +43,15 @@ final class ReportingLineImport {
     private final ImportMatch<ReportingLineId> match;
     private final Runnable rowDone;
 
-    ReportingLineImport(ReportingLineService lines, ImportService.People people, ExternalIdService externalIds,
-            LocalDate effectiveDate, SourceSystem defaultSource, ImportReport report, Runnable rowDone) {
-        this.rowDone = rowDone;
+    ReportingLineImport(ReportingLineService lines, ImportService.People people, ImportRun run) {
+        this.rowDone = run.rowDone();
         this.lines = lines;
         this.people = people;
-        this.externalIds = externalIds;
-        this.date = effectiveDate;
-        this.defaultSource = defaultSource;
-        this.report = report;
-        this.match = new ImportMatch<>(externalIds, IdKind.REPORTING_LINE);
+        this.externalIds = run.externalIds();
+        this.date = run.effectiveDate();
+        this.defaultSource = run.defaultSource();
+        this.report = run.report();
+        this.match = new ImportMatch<>(run.externalIds(), IdKind.REPORTING_LINE);
     }
 
     void applyRows(List<ImportReportingLineRow> rows) {
