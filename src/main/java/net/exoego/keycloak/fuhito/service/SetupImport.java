@@ -219,10 +219,12 @@ final class SetupImport {
             Map<Locale, RefItemName> names = Merged.mergeNames(row, row.names(), null, Merged.ITEM_NAMES);
             RefItem item = match.createWithId(source, ExternalId.ofOptionalField("externalId", row.externalId()),
                     () -> refItemService.createItem(RefKindCode.ofField("kind", row.kind()),
-                    AnyRefItemCode.ofOptionalField("code", row.code()),
-                    LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()), names, row.displayOrder(),
-                    Merged.mergeAttributes(row, row.attributes(),
-                    null, rules, Target.REF_ITEM), marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
+                            AnyRefItemCode.ofOptionalField("code", row.code()),
+                            new RefItemValues(
+                                    LanguageTags.ofOptionalField("primaryLanguage", row.primaryLanguage()), names,
+                                    row.displayOrder(),
+                                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.REF_ITEM)),
+                            marks, !Boolean.FALSE.equals(row.active()), row.validFrom()),
                     created -> created.id());
             report.addWrite(new RefItemWrite(true, item));
             return Outcome.CREATED;
@@ -257,7 +259,8 @@ final class SetupImport {
         if (wanted.equals(before)) {
             return Outcome.UNCHANGED;
         }
-        RefItem item = refItemService.updateItem(before.id(), primaryLanguage, names, displayOrder, attributes, active,
+        RefItem item = refItemService.updateItem(before.id(),
+                new RefItemValues(primaryLanguage, names, displayOrder, attributes), active,
                 new RefItemService.Marks(unitCategory, wanted.actingHead()), date);
         report.addWrite(new RefItemWrite(false, item));
         return Outcome.CHANGED;

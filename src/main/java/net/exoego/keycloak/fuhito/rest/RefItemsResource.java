@@ -19,7 +19,6 @@ import net.exoego.keycloak.fuhito.domain.AnyRefItemCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
-import net.exoego.keycloak.fuhito.domain.LanguageTags;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefKindCode;
@@ -179,11 +178,9 @@ public class RefItemsResource {
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
                     () -> service.createItem(RefKindCode.ofOptionalField("kind", body.kind()),
-                            AnyRefItemCode.ofOptionalField("code", body.code()),
-                    LanguageTags.ofOptionalField("primaryLanguage", body.primaryLanguage()),
-                    LanguageTags.keysOfField("names", body.names()), body.displayOrder(), body.attributes(),
-                    body.toMarks(),
-                    !Boolean.FALSE.equals(body.active()), body.validFrom()), created -> created.id()));
+                            AnyRefItemCode.ofOptionalField("code", body.code()), body.toValues(), body.toMarks(),
+                            !Boolean.FALSE.equals(body.active()), body.validFrom()),
+                    created -> created.id()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, item.id().value(), pathOf(item.id()), item);
             return Response.status(Response.Status.CREATED).entity(item).build();
         });
@@ -224,10 +221,8 @@ public class RefItemsResource {
             var item = toRepresentation(externalIds.writeWithId(id,
                     SourceSystem.ofOptionalField("source", body.source()),
                     ExternalId.ofOptionalField("externalId", body.externalId()),
-                    () -> service.updateItem(id,
-                    LanguageTags.ofOptionalField("primaryLanguage", body.primaryLanguage()),
-                    LanguageTags.keysOfField("names", body.names()), body.displayOrder(), body.attributes(),
-                    body.active(), body.toMarks(), body.validFrom())));
+                    () -> service.updateItem(id, body.toValues(), body.active(), body.toMarks(),
+                            body.validFrom())));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), item);
             return item;
         });
