@@ -27,34 +27,46 @@ public record TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType
         Map<String, Object> attributes) {
 
     /**
-     * Makes a request for an indefinite contract.
+     * Makes a request that gives no optional value.
      *
      * @param validFrom the first date of the new terms
-     * @param employmentType the code of the employment type, or null
-     * @param grade the code of the grade, or null
-     * @param status the status, or null for {@code ACTIVE}
-     * @param leaveReason the code of the leave reason, or null. Only the status {@code ON_LEAVE} may have one.
-     * @param workPercent the share of full-time work in percent, or null
-     * @param attributes free values, or null
+     * @return the request
      */
-    public TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status,
-            LeaveReasonCode leaveReason, BigDecimal workPercent, Map<String, Object> attributes) {
-        this(validFrom, employmentType, grade, status, leaveReason, workPercent, null, attributes);
+    public static TermsChange startingOn(LocalDate validFrom) {
+        return new TermsChange(validFrom, null, null, null, null, null, null, null);
     }
 
-    /**
-     * Makes a request with no leave reason, for an indefinite contract.
-     *
-     * @param validFrom the first date of the new terms
-     * @param employmentType the code of the employment type, or null
-     * @param grade the code of the grade, or null
-     * @param status the status, or null for {@code ACTIVE}
-     * @param workPercent the share of full-time work in percent, or null
-     * @param attributes free values, or null
-     */
-    public TermsChange(LocalDate validFrom, EmploymentTypeCode employmentType, GradeCode grade, EmploymentStatus status,
-            BigDecimal workPercent, Map<String, Object> attributes) {
-        this(validFrom, employmentType, grade, status, null, workPercent, null, attributes);
+    public TermsChange withEmploymentType(EmploymentTypeCode value) {
+        return new TermsChange(validFrom, value, grade, status, leaveReason, workPercent, contractEndDate, attributes);
+    }
+
+    public TermsChange withGrade(GradeCode value) {
+        return new TermsChange(validFrom, employmentType, value, status, leaveReason, workPercent, contractEndDate,
+                attributes);
+    }
+
+    public TermsChange withStatus(EmploymentStatus value) {
+        return new TermsChange(validFrom, employmentType, grade, value, leaveReason, workPercent, contractEndDate,
+                attributes);
+    }
+
+    public TermsChange withLeaveReason(LeaveReasonCode value) {
+        return new TermsChange(validFrom, employmentType, grade, status, value, workPercent, contractEndDate,
+                attributes);
+    }
+
+    public TermsChange withWorkPercent(BigDecimal value) {
+        return new TermsChange(validFrom, employmentType, grade, status, leaveReason, value, contractEndDate,
+                attributes);
+    }
+
+    public TermsChange withContractEndDate(LocalDate value) {
+        return new TermsChange(validFrom, employmentType, grade, status, leaveReason, workPercent, value, attributes);
+    }
+
+    public TermsChange withAttributes(Map<String, Object> value) {
+        return new TermsChange(validFrom, employmentType, grade, status, leaveReason, workPercent, contractEndDate,
+                value);
     }
 
     /**

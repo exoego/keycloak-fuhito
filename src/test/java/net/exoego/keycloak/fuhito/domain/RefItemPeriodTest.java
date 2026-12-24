@@ -83,8 +83,7 @@ class RefItemPeriodTest {
 
     @Test
     void anItemTakesTheNamesAndTheirDates() {
-        RefItem item = new RefItem(ITEM, RefKind.JOB_TITLE, new AnyRefItemCode("chief"), englishName("Chief"), 0,
-                Map.of(), true);
+        RefItem item = RefItem.ofKind(ITEM, RefKind.JOB_TITLE, new AnyRefItemCode("chief"), englishName("Chief"));
         Localized<RefItemName> head = new Localized<>(Locale.forLanguageTag("ja"),
                 Map.of(Locale.forLanguageTag("ja"), new RefItemName("部長"), Locale.forLanguageTag("en"),
                 new RefItemName("Head")));

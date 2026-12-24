@@ -341,8 +341,8 @@ public class AssignmentService {
             requireInsidePeriodOfService(periodOfService.id(), periodOfService.period(), changed.period());
             rules.requireOrgUnitCovers(last.orgUnitId(), changed.period());
             if (changed.primary()) {
-                rules.claimPrimary(changed, new AssignmentValues(null, null, null, null, null, null, null, null, true,
-                        false, null, null, null, null, null), endings);
+                rules.claimPrimary(changed,
+                        AssignmentValues.startingOn(null).withPrimary(true).withSwitchPrimary(false), endings);
             }
         }
         store.updateExisting(changed);

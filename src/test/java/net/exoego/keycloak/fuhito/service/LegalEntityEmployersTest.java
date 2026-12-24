@@ -37,14 +37,15 @@ class LegalEntityEmployersTest {
     @BeforeEach
     void defineTheUnitTypes() {
         refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
-        refItems.insertItem(new RefItem(itemId("type-ward"), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
-                ItemNames.localizedEnglish("Ward"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("type-ward"), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
+                        ItemNames.localizedEnglish("Ward")));
         store.legalEntityTypes.add(itemId("type-company"));
     }
 
     private OrgUnitId createUnit(String name, String unitType, LocalDate validFrom) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name),
-                TestCodes.unitTypeCode(unitType), null, validFrom, null, null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(NewOrgUnit.startingOn(validFrom, TestIds.languageOf("ja"), jaNames(name))
+                .withUnitType(TestCodes.unitTypeCode(unitType))).unit().id();
     }
 
     private OrgUnitId legalEntityOf(OrgUnitId requestedId, LocalDate date) {
@@ -112,8 +113,8 @@ class LegalEntityEmployersTest {
 
         // The ward becomes a company of its own in 2027.
         orgUnits.changeDetails(ward,
-                new OrgUnitChange(LocalDate.parse("2027-04-01"), null, TestIds.languageOf("ja"), jaNames("Ward Inc."),
-                TestCodes.unitTypeCode("company"), null, null));
+                OrgUnitChange.startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("Ward Inc."))
+                        .withUnitType(TestCodes.unitTypeCode("company")));
         assertEquals(ward, legalEntityOf(ward, LocalDate.of(2027, 4, 1)));
         assertEquals("period_of_service.employer_not_legal_entity",
                 rejectionOf(ward, LocalDate.of(2027, 3, 31)).errorCode());
@@ -122,12 +123,16 @@ class LegalEntityEmployersTest {
     // The realm has no legal entity here, so the rule never looks at the org units for an external employer.
     @Test
     void aNamedExternalEmployerMustBeAnActiveItemOfItsKind() {
-        refItems.insertItem(new RefItem(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("staffing"),
-                ItemNames.localizedEnglish("Staffing"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("closed"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("closed"),
-                ItemNames.localizedEnglish("Closed"), 0, Map.of(), false));
-        refItems.insertItem(new RefItem(itemId("grade"), RefKind.GRADE, TestIds.anyRefItemCode("g1"),
-                ItemNames.localizedEnglish("G1"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("agency"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("staffing"),
+                        ItemNames.localizedEnglish("Staffing")));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("closed"), RefKind.EXTERNAL_EMPLOYER, TestIds.anyRefItemCode("closed"),
+                        ItemNames.localizedEnglish("Closed"))
+                .withActive(false));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("grade"), RefKind.GRADE, TestIds.anyRefItemCode("g1"),
+                        ItemNames.localizedEnglish("G1")));
 
         assertEquals(Employer.externalEmployer(itemId("agency")),
                 employers.employerOf(null, TestCodes.externalEmployerCode("staffing"), DAY));
