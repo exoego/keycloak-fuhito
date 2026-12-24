@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.HolderFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -49,30 +49,20 @@ public interface UnitRoleStore {
      * Lists a page of the roles over an org unit on a date. These are the roles over the unit, and the roles over
      * a unit above that cover the units below. The nearest unit comes first, then the code of the role.
      *
-     * @param hierarchyId the ID of the default hierarchy
-     * @param orgUnitId the ID of the org unit
-     * @param roleId the ID of the role to keep, or null for every role
-     * @param nearest true to keep, for each role, only the holders of the nearest unit
-     * @param date the date
+     * @param filter which roles to take
      * @param first the number of roles to skip
      * @param max the largest number of roles to return
      * @return the roles of the page
      */
-    List<UnitRole> holdersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date, int first, int max);
+    List<UnitRole> holdersOn(HolderFilter filter, int first, int max);
 
     /**
      * Counts the roles that {@link #holdersOn} lists on all pages together.
      *
-     * @param hierarchyId the ID of the default hierarchy
-     * @param orgUnitId the ID of the org unit
-     * @param roleId the ID of the role to keep, or null for every role
-     * @param nearest true to keep, for each role, only the holders of the nearest unit
-     * @param date the date
+     * @param filter which roles to take
      * @return the number of roles
      */
-    long countHoldersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date);
+    long countHoldersOn(HolderFilter filter);
 
     /**
      * Lists a page of the roles of a person on a date, in the order of the start, then the ID.

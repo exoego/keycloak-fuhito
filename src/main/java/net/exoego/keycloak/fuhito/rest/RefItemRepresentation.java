@@ -13,6 +13,7 @@ import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.UnitCategory;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.RefItemService;
+import net.exoego.keycloak.fuhito.service.RefItemValues;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
@@ -114,6 +115,11 @@ public record RefItemRepresentation(
 
     // The fields that only a response fills.
     static final List<String> READ_ONLY = List.of("id", "name", "validTo", "externalIds");
+
+    RefItemValues toValues() {
+        return new RefItemValues(LanguageTags.ofOptionalField("primaryLanguage", primaryLanguage),
+                LanguageTags.keysOfField("names", names), displayOrder, attributes);
+    }
 
     RefItemService.Marks toMarks() {
         return new RefItemService.Marks(

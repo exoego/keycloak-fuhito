@@ -10,6 +10,8 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.PropagatedChange;
+import net.exoego.keycloak.fuhito.domain.ResourceChange;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -30,13 +32,14 @@ class ChangeLogServiceTest {
 
     private void appendWrite(String resourceId, ChangeLogEntry.Change operation, ChangeOrderId changeOrderId) {
         store.appendEntry(ChangeLogEntry.ofWrite("entry-" + store.entries.size(), APRIL, userId("admin"),
-                ResourceType.FUHITO_ORG_UNIT, resourceId, operation, "fuhito/org-units/" + resourceId,
+                new ResourceChange(ResourceType.FUHITO_ORG_UNIT, resourceId, operation,
+                        "fuhito/org-units/" + resourceId),
                 changeOrderId));
     }
 
     private void appendPropagated(String resourceId, Instant at) {
         store.appendEntry(ChangeLogEntry.ofPropagatedChange("entry-" + store.entries.size(), at,
-                DerivedValue.KEYCLOAK_ORGANIZATION_ID, resourceId,
+                new PropagatedChange(DerivedValue.KEYCLOAK_ORGANIZATION_ID, resourceId),
                 ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
     }
 
@@ -201,8 +204,8 @@ class ChangeLogServiceTest {
         ChangeLogService reading = new ChangeLogService(removing, changeOrders);
         for (int i = 0; i < 3; i++) {
             removing.appendEntry(ChangeLogEntry.ofPropagatedChange("p" + i, APRIL,
-                    DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1", ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED,
-                    null, null));
+                    new PropagatedChange(DerivedValue.KEYCLOAK_ORGANIZATION_ID, "u1"),
+                    ChangeLogEntry.Cause.KEYCLOAK_ORGANIZATION_REMOVED, null, null));
         }
 
         assertError(FuhitoException.Reason.GONE, "change_log.cursor_expired", Map.of("after", "1", "keptAfter", "3"),

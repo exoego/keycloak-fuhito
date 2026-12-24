@@ -107,29 +107,24 @@ public class AttributeDefinitionService implements AttributeRules {
      * Defines an attribute of a kind of resource. A required attribute needs a value in every row of the resource,
      * in each version of a dated resource too. When a row has none, the value to fill goes into each such row.
      *
-     * @param target the kind of resource
-     * @param name the name of the attribute
-     * @param type the type of the value
-     * @param refKind the kind of reference data for the type {@code REF_ITEM}, or null
-     * @param multiple true when the value is a list, or null for false
-     * @param required true when every write must give a value, or null for false
-     * @param fillValue the value for the rows with no value, or null
+     * @param request the values of the request
      * @return the new definition, with the resources whose rows got the value
      * @throws FuhitoException when a value is bad, the kind of resource has the name already, or a row needs the
      *         value to fill and the write gives none
      */
-    // sloplint-allow(complexity/boolean-params): fields of the request, which each caller passes by name
-    public Written createDefinition(AttributeDefinition.Target target, String name, AttributeDefinition.Type type,
-            RefKindCode refKind, Boolean multiple, Boolean required, Object fillValue) {
-        AttributeDefinition.Target of = Checks.requiredValue("target", target);
-        String checkedName = checkedName(name);
+    public Written createDefinition(NewAttributeDefinition request) {
+        AttributeDefinition.Target of = Checks.requiredValue("target", request.target());
+        String checkedName = checkedName(request.name());
         if (store.listByTarget(of).stream().anyMatch(other -> other.name().equals(checkedName))) {
             throw FuhitoException.dataConflict("attribute.name_taken",
                     Map.of("target", of.name(), "name", checkedName));
         }
-        AttributeDefinition definition = buildDefinition(ExtensionId.randomId(AttributeDefinitionId::new), of,
-                checkedName, type, refKind, multiple, required, 1);
-        Object fill = fillValue(definition, fillValue);
+        AttributeDefinition.Type type = Checks.requiredValue("type", request.type());
+        requireRefKind(type, request.refKind(), knownKinds);
+        AttributeDefinition definition = new AttributeDefinition(ExtensionId.randomId(AttributeDefinitionId::new), of,
+                checkedName, type, request.refKind(), Boolean.TRUE.equals(request.multiple()),
+                Boolean.TRUE.equals(request.required()), 1);
+        Object fill = fillValue(definition, request.fillValue());
         boolean filling = definition.required() && requireFill(definition, fill);
         access.requireWholeRealm();
         store.insertNew(definition);
@@ -243,15 +238,6 @@ public class AttributeDefinitionService implements AttributeRules {
 
     private static List<AttributeValueWrite> toWrites(AttributeDefinition definition, List<String> resourceIds) {
         return resourceIds.stream().map(id -> new AttributeValueWrite(definition.target(), id)).toList();
-    }
-
-    private AttributeDefinition buildDefinition(AttributeDefinitionId id, AttributeDefinition.Target target,
-            String name, AttributeDefinition.Type type, RefKindCode refKind, Boolean multiple, Boolean required,
-            long version) {
-        AttributeDefinition.Type of = Checks.requiredValue("type", type);
-        requireRefKind(of, refKind, knownKinds);
-        return new AttributeDefinition(id, target, name, of, refKind, Boolean.TRUE.equals(multiple),
-                Boolean.TRUE.equals(required), version);
     }
 
     /**

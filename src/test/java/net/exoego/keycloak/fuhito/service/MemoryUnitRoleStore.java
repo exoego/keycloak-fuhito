@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import net.exoego.keycloak.fuhito.domain.HierarchyId;
+import net.exoego.keycloak.fuhito.domain.HolderFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -40,18 +40,19 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public List<UnitRole> holdersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date, int first, int max) {
-        List<OrgUnitState> path = new OrgUnitTree(orgUnits, refItems, date, hierarchyId).pathOf(orgUnitId);
+    public List<UnitRole> holdersOn(HolderFilter filter, int first, int max) {
+        List<OrgUnitState> path = new OrgUnitTree(orgUnits, refItems, filter.date(), filter.hierarchyId())
+                .pathOf(filter.orgUnitId());
         List<UnitRole> found = new ArrayList<>();
         for (int depth = 0; depth < path.size(); depth++) {
             OrgUnitId unitId = path.get(path.size() - 1 - depth).unit().id();
             boolean own = depth == 0;
             Set<RefItemId> nearer = found.stream().map(UnitRole::roleId).collect(Collectors.toSet());
             roles.stream()
-                    .filter(r -> r.orgUnitId().equals(unitId) && r.period().containsDate(date)
-                            && (own || r.includesDescendants()) && (roleId == null || roleId.equals(r.roleId()))
-                            && !(nearest && nearer.contains(r.roleId())))
+                    .filter(r -> r.orgUnitId().equals(unitId) && r.period().containsDate(filter.date())
+                            && (own || r.includesDescendants())
+                            && (filter.roleId() == null || filter.roleId().equals(r.roleId()))
+                            && !(filter.nearest() && nearer.contains(r.roleId())))
                     .sorted(Comparator.comparing(
                             (UnitRole r) -> refItems.findById(r.roleId()).orElseThrow().code().value())
                             .thenComparing(r -> r.id().value()))
@@ -61,9 +62,8 @@ final class MemoryUnitRoleStore implements UnitRoleStore {
     }
 
     @Override
-    public long countHoldersOn(HierarchyId hierarchyId, OrgUnitId orgUnitId, RefItemId roleId, boolean nearest,
-            LocalDate date) {
-        return holdersOn(hierarchyId, orgUnitId, roleId, nearest, date, 0, Integer.MAX_VALUE).size();
+    public long countHoldersOn(HolderFilter filter) {
+        return holdersOn(filter, 0, Integer.MAX_VALUE).size();
     }
 
     @Override

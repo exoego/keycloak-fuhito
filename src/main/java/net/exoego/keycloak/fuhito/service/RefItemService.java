@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -238,16 +237,12 @@ public class RefItemService {
      *
      * @param kind the kind
      * @param code the code, which must be new for the kind
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null
+     * @param values the names, the position in lists, and the free values
      * @return the new item
      * @throws FuhitoException when a value is bad or the code is taken
      */
-    public RefItem createItem(RefKind kind, AnyRefItemCode code, Locale primaryLanguage, Map<Locale, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes) {
-        return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, Marks.NONE);
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, RefItemValues values) {
+        return createItem(kind, code, values, Marks.NONE);
     }
 
     /**
@@ -255,18 +250,13 @@ public class RefItemService {
      *
      * @param kind the kind
      * @param code the code
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null
+     * @param values the names, the position in lists, and the free values
      * @param marks the marks
      * @return the new item
      * @throws FuhitoException when a value is bad, the code is taken, or the kind cannot have a mark
      */
-    public RefItem createItem(RefKind kind, AnyRefItemCode code, Locale primaryLanguage, Map<Locale, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Marks marks) {
-        return createItem(Checks.requiredValue("kind", kind).kindCode(), code, primaryLanguage, names,
-                displayOrder, attributes, marks);
+    public RefItem createItem(RefKind kind, AnyRefItemCode code, RefItemValues values, Marks marks) {
+        return createItem(Checks.requiredValue("kind", kind).kindCode(), code, values, marks);
     }
 
     /**
@@ -274,18 +264,14 @@ public class RefItemService {
      *
      * @param kind the code of the kind
      * @param code the code
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null
+     * @param values the names, the position in lists, and the free values
      * @param marks the marks
      * @return the new item
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
-            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks) {
-        return createItem(kind, code, primaryLanguage, names, displayOrder, attributes, marks, true, null);
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, RefItemValues values, Marks marks) {
+        return createItem(kind, code, values, marks, true, null);
     }
 
     /**
@@ -294,10 +280,7 @@ public class RefItemService {
      *
      * @param kind the code of the kind
      * @param code the code
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null
+     * @param values the names, the position in lists, and the free values
      * @param marks the marks
      * @param active false for an item that must not be used for new data
      * @param validFrom the first date of the names, or null for names that hold for every date
@@ -305,8 +288,7 @@ public class RefItemService {
      * @throws FuhitoException when a value is bad, the kind is unknown, the code is taken, or the kind cannot have a
      *         mark
      */
-    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
-            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, Marks marks,
+    public RefItem createItem(RefKindCode kind, AnyRefItemCode code, RefItemValues values, Marks marks,
             boolean active, LocalDate validFrom) {
         knownKind(kind, knownKinds);
         Checks.requiredValue("code", code);
@@ -314,8 +296,7 @@ public class RefItemService {
         if (store.findByCode(kind, code).isPresent()) {
             throw FuhitoException.dataConflict("ref_item.code_taken", Map.of("kind", kind, "code", code));
         }
-        RefItem item = buildItem(randomId(RefItemId::new), kind, code, primaryLanguage, names, displayOrder, attributes,
-                active, marks, 1);
+        RefItem item = buildItem(new ItemIdentity(randomId(RefItemId::new), kind, code), values, active, marks, 1);
         RefItemPeriod first = new RefItemPeriod(randomId(RefItemPeriodId::new), item.id(), from, null, item.names());
         access.requireWholeRealm();
         store.insertNew(item, List.of(first));
@@ -327,18 +308,13 @@ public class RefItemService {
      * never change.
      *
      * @param id the ID
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null for none
+     * @param values the names, the position in lists, and the free values
      * @param active false to stop the use of the item for new data, or null for true
      * @return the changed item
      * @throws FuhitoException when the item does not exist or a value is bad
      */
-    public RefItem updateItem(RefItemId id, Locale primaryLanguage, Map<Locale, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Boolean active) {
-        return updateItem(id, primaryLanguage, names, displayOrder, attributes, active, Marks.ofItem(requireStored(id)),
-                null);
+    public RefItem updateItem(RefItemId id, RefItemValues values, Boolean active) {
+        return updateItem(id, values, active, Marks.ofItem(requireStored(id)), null);
     }
 
     /**
@@ -347,10 +323,7 @@ public class RefItemService {
      * of a period correct that period. New names before the first period hold until it starts.
      *
      * @param id the ID
-     * @param primaryLanguage the tag of the language of the primary name
-     * @param names the names by language tag
-     * @param displayOrder the position in lists, or null for 0
-     * @param attributes free values, or null for none
+     * @param values the names, the position in lists, and the free values
      * @param active false to stop the use of the item for new data, or null for true
      * @param marks the marks
      * @param validFrom the first date of the names, or null to change the names of today
@@ -358,8 +331,7 @@ public class RefItemService {
      * @throws FuhitoException when the item does not exist, a value is bad, the kind cannot have a mark, or a mark
      *         that cannot change is in use
      */
-    public RefItem updateItem(RefItemId id, Locale primaryLanguage, Map<Locale, RefItemName> names,
-            Integer displayOrder, Map<String, Object> attributes, Boolean active, Marks marks, LocalDate validFrom) {
+    public RefItem updateItem(RefItemId id, RefItemValues values, Boolean active, Marks marks, LocalDate validFrom) {
         LocalDate from = validFrom;
         RefItem current = requireStored(id);
         if (current.unitCategory() == UnitCategory.LEGAL_ENTITY && marks.unitCategory() != UnitCategory.LEGAL_ENTITY
@@ -367,8 +339,8 @@ public class RefItemService {
             throw FuhitoException.dataConflict("ref_item.legal_entity_in_use",
                     Map.of("id", id, "code", current.code()));
         }
-        RefItem changed = buildItem(current.id(), current.kind(), current.code(), primaryLanguage, names, displayOrder,
-                attributes, active == null || active, marks, current.version());
+        RefItem changed = buildItem(new ItemIdentity(current.id(), current.kind(), current.code()), values,
+                active == null || active, marks, current.version());
         // Only org units refer to a unit type, so an item in use is the type of an org unit.
         if (changed.unitCategory() != current.unitCategory()
                 && (changed.unitCategory().placesUnits() || current.unitCategory().placesUnits())
@@ -421,15 +393,19 @@ public class RefItemService {
         store.deleteById(id);
     }
 
-    private RefItem buildItem(RefItemId id, RefKindCode kind, AnyRefItemCode code, Locale primaryLanguage,
-            Map<Locale, RefItemName> names, Integer displayOrder, Map<String, Object> attributes, boolean active,
-            Marks marks, long version) {
+    // What an item never changes.
+    private record ItemIdentity(RefItemId id, RefKindCode kind, AnyRefItemCode code) {
+    }
+
+    private RefItem buildItem(ItemIdentity identity, RefItemValues values, boolean active, Marks marks, long version) {
+        RefKindCode kind = identity.kind();
         RefItemMarks.requireAllowed(kind, marks);
         UnitCategory unitCategory = marks.unitCategory() == null && kind.isCodeOf(RefKind.UNIT_TYPE)
                 ? UnitCategory.ORDINARY_UNIT : marks.unitCategory();
-        return new RefItem(id, kind, code, RefItemName.checkedNames(primaryLanguage, names),
-                displayOrder == null ? 0 : displayOrder,
-                attributeRules.checkAttributes(AttributeDefinition.Target.REF_ITEM, attributes),
+        return new RefItem(identity.id(), kind, identity.code(),
+                RefItemName.checkedNames(values.primaryLanguage(), values.names()),
+                values.displayOrder() == null ? 0 : values.displayOrder(),
+                attributeRules.checkAttributes(AttributeDefinition.Target.REF_ITEM, values.attributes()),
                 active, Boolean.TRUE.equals(marks.actingHead()), unitCategory, version, null, null);
     }
 }

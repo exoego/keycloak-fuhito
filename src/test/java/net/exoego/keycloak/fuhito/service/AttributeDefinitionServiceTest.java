@@ -38,19 +38,21 @@ class AttributeDefinitionServiceTest {
     void definesChecksAndChangesAttributes() {
         refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
-        AttributeDefinition shift = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "shift",
-                AttributeDefinition.Type.STRING, null, null, true, null)
+        AttributeDefinition shift = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "shift", AttributeDefinition.Type.STRING)
+                .withRequired(true))
                 .definition();
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "beds", AttributeDefinition.Type.NUMBER, null,
-                null, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "night", AttributeDefinition.Type.BOOLEAN, null,
-                null, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE, null,
-                null, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "also", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("OCCUPATION"), null, null, null);
-        service.createDefinition(AttributeDefinition.Target.PERSON, "shift", AttributeDefinition.Type.NUMBER, null,
-                null, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "beds", AttributeDefinition.Type.NUMBER));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "night", AttributeDefinition.Type.BOOLEAN));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "also", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("OCCUPATION")));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "shift", AttributeDefinition.Type.NUMBER));
 
         assertTrue(shift.required());
         assertEquals(List.of("also", "beds", "night", "shift", "since"),
@@ -96,13 +98,16 @@ class AttributeDefinitionServiceTest {
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
         refItems.insertItem(new RefItem(itemId("site-2"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
                 ItemNames.localizedEnglish("Clerk"), 1, Map.of(), true));
-        AttributeDefinition sites = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "sites",
-                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, true, null)
+        AttributeDefinition sites = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "sites", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true).withRequired(true))
                 .definition();
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "days", AttributeDefinition.Type.NUMBER, null,
-                true, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING, null,
-                false, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "days", AttributeDefinition.Type.NUMBER)
+                .withMultiple(true));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING)
+                .withMultiple(false));
 
         assertTrue(sites.multiple());
         Map<String, Object> good = Map.of("sites", List.of("nurse", "clerk"), "days", List.of(1, 3, 5));
@@ -142,12 +147,15 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void anAttributeRejectsAnEmptyText() {
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "shifts", AttributeDefinition.Type.STRING, null,
-                true, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING, null,
-                false, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE, null,
-                false, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "shifts", AttributeDefinition.Type.STRING)
+                .withMultiple(true));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING)
+                .withMultiple(false));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE)
+                .withMultiple(false));
 
         Map<String, Object> good = Map.of("shifts", List.of("night", "day off"), "note", "a\nb");
         assertEquals(good, service.checkAttributes(Target.ASSIGNMENT, good));
@@ -167,12 +175,15 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void aTextOfTheTypeStringHasNoSpacesAroundIt() {
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "shifts", AttributeDefinition.Type.STRING, null,
-                true, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING, null,
-                false, null, null);
-        service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE, null,
-                false, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "shifts", AttributeDefinition.Type.STRING)
+                .withMultiple(true));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING)
+                .withMultiple(false));
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "since", AttributeDefinition.Type.DATE)
+                .withMultiple(false));
 
         for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("note", " a"), Map.of("note", "a　"),
                 Map.of("note", "line 1\nline 2\n"), Map.of("shifts", List.of("night", "day\t")))) {
@@ -187,34 +198,36 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void rejectsABadDefinition() {
-        service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER, null,
-                null, null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER));
 
         assertEquals("attribute.name_taken",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds",
-                AttributeDefinition.Type.STRING, null, null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.STRING))));
         assertEquals("attribute.bad_name",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, " beds",
-                AttributeDefinition.Type.STRING, null, null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, " beds", AttributeDefinition.Type.STRING))));
         assertEquals("invalid.hidden_character",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "be\nds",
-                AttributeDefinition.Type.STRING, null, null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "be\nds", AttributeDefinition.Type.STRING))));
         assertEquals("attribute.bad_name",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "x".repeat(65),
-                AttributeDefinition.Type.STRING, null, null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "x".repeat(65),
+                                AttributeDefinition.Type.STRING))));
         assertEquals("attribute.ref_kind",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "kind",
-                AttributeDefinition.Type.REF_ITEM, null, null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "kind", AttributeDefinition.Type.REF_ITEM))));
         assertEquals("attribute.ref_kind",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "kind",
-                AttributeDefinition.Type.STRING, TestIds.refKindCode("GRADE"), null, null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "kind", AttributeDefinition.Type.STRING)
+                        .withRefKind(TestIds.refKindCode("GRADE")))));
         assertEquals("invalid.choice", errorCodeOf(() -> AttributeDefinition.targetOf("ROOM")));
         assertEquals("invalid.choice", errorCodeOf(() -> AttributeDefinition.typeOf("LIST")));
         assertNull(AttributeDefinition.targetOf(null));
         assertNull(AttributeDefinition.typeOf(null));
         assertEquals("invalid.required",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "x", null, null, null,
-                null, null)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "x", null))));
         assertEquals(1, store.definitions.size());
     }
 
@@ -226,14 +239,16 @@ class AttributeDefinitionServiceTest {
         values.addRow(Target.PERSON, "p-1", Map.of());
 
         FuhitoException missing = assertThrows(FuhitoException.class,
-                () -> service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, true, null));
+                () -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(true)));
         assertEquals("attribute.fill_value_required", missing.errorCode());
         assertEquals(Map.of("target", "ORG_UNIT", "name", "beds", "count", "3"), missing.messageParams());
         assertEquals(List.of(), store.definitions);
 
-        AttributeDefinitionService.Written written = service.createDefinition(AttributeDefinition.Target.ORG_UNIT,
-                "beds", AttributeDefinition.Type.NUMBER, null, null, true, 30);
+        AttributeDefinitionService.Written written = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER)
+                .withRequired(true).withFillValue(30));
         assertTrue(written.definition().required());
         assertEquals(List.of(new AttributeValueWrite(Target.ORG_UNIT, "u-1"),
                 new AttributeValueWrite(Target.ORG_UNIT, "u-2")), written.values());
@@ -247,8 +262,9 @@ class AttributeDefinitionServiceTest {
     void aChangeToRequiredFillsOnlyTheRowsWithNoValue() {
         refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("nurse"),
                 ItemNames.localizedEnglish("Nurse"), 0, Map.of(), true));
-        AttributeDefinition sites = service.createDefinition(AttributeDefinition.Target.PERSON, "sites",
-                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, null, null)
+        AttributeDefinition sites = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "sites", AttributeDefinition.Type.REF_ITEM)
+                .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true))
                 .definition();
         values.addRow(Target.PERSON, "p-1", Map.of("sites", List.of("nurse")));
         Map<String, Object> cleared = new HashMap<>();
@@ -279,14 +295,15 @@ class AttributeDefinitionServiceTest {
     @Test
     void aFillWithNoRowWithoutAValueWritesNothing() {
         values.addRow(Target.PERSON, "p-1", Map.of("note", "x"));
-        AttributeDefinition note = service.createDefinition(AttributeDefinition.Target.PERSON, "note",
-                AttributeDefinition.Type.STRING, null, null, null, null)
+        AttributeDefinition note = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING))
                 .definition();
 
         assertEquals(List.of(), service.replaceDefinition(note.id(), null, null, null, true, "none").values());
         assertEquals(List.of(),
-                service.createDefinition(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER,
-                null, null, true, 1).values());
+                service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.ORG_UNIT, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(true).withFillValue(1)).values());
         assertEquals(Map.of("p-1", 1L), values.versions);
     }
 
@@ -297,54 +314,68 @@ class AttributeDefinitionServiceTest {
         values.addRow(Target.PERSON, "p-1", Map.of());
 
         FuhitoException notRequired = assertThrows(FuhitoException.class,
-                () -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, false, 3));
+                () -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(false).withFillValue(3)));
         assertEquals("invalid.not_together", notRequired.errorCode());
         assertEquals(Map.of("field", "fillValue", "otherField", "required"), notRequired.messageParams());
         assertEquals("invalid.not_together",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, null, 3)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withFillValue(3))));
         assertEquals("attribute.bad_value",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, true, "3")));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(true).withFillValue("3"))));
         assertEquals("attribute.bad_value",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, true, new BigDecimal("1e400"))));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(true).withFillValue(new BigDecimal("1e400")))));
         assertEquals("attribute.bad_value",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, true, true, 3)));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withMultiple(true).withRequired(true).withFillValue(3))));
         assertEquals("attribute.bad_value",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "beds",
-                AttributeDefinition.Type.NUMBER, null, null, true, List.of(3))));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "beds", AttributeDefinition.Type.NUMBER)
+                        .withRequired(true).withFillValue(List.of(3)))));
         assertEquals("attribute.bad_value",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "job",
-                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), null, true, "clerk")));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "job", AttributeDefinition.Type.REF_ITEM)
+                        .withRefKind(TestIds.refKindCode("OCCUPATION")).withRequired(true).withFillValue("clerk"))));
         assertEquals("invalid.blank",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "jobs",
-                AttributeDefinition.Type.REF_ITEM, TestIds.refKindCode("OCCUPATION"), true, true, List.of())));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "jobs", AttributeDefinition.Type.REF_ITEM)
+                        .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true).withRequired(true)
+                        .withFillValue(List.of()))));
         assertEquals("invalid.blank",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "note",
-                AttributeDefinition.Type.STRING, null, null, true, " ")));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING)
+                        .withRequired(true).withFillValue(" "))));
         FuhitoException padded = assertThrows(FuhitoException.class,
-                () -> service.createDefinition(AttributeDefinition.Target.PERSON, "tags",
-                AttributeDefinition.Type.STRING, null, true, true, List.of("a", " b")));
+                () -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "tags", AttributeDefinition.Type.STRING)
+                        .withMultiple(true).withRequired(true).withFillValue(List.of("a", " b"))));
         assertEquals("invalid.surrounding_space", padded.errorCode());
         assertEquals(Map.of("field", "fillValue"), padded.messageParams());
         assertEquals("attribute.too_large",
-                errorCodeOf(() -> service.createDefinition(AttributeDefinition.Target.PERSON, "note",
-                AttributeDefinition.Type.STRING, null, null, true, "a".repeat(65_536))));
+                errorCodeOf(() -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING)
+                        .withRequired(true).withFillValue("a".repeat(65_536)))));
         assertEquals(List.of(), store.definitions);
         assertEquals(List.of(Map.of()), values.rows.stream().map(MemoryAttributeValueStore.Row::attributes).toList());
 
-        AttributeDefinition note = service.createDefinition(AttributeDefinition.Target.PERSON, "note",
-                AttributeDefinition.Type.STRING, null, null, true, "x")
+        AttributeDefinition note = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.STRING).withRequired(true)
+                .withFillValue("x"))
                 .definition();
         assertEquals("invalid.not_together",
                 errorCodeOf(() -> service.replaceDefinition(note.id(), null, null, null, false, "y")));
         assertEquals(List.of("p-1"),
-                service.createDefinition(AttributeDefinition.Target.PERSON, "jobs", AttributeDefinition.Type.REF_ITEM,
-                TestIds.refKindCode("OCCUPATION"), true, true,
-                List.of("nurse")).values().stream().map(Write::resourceId).toList());
+                service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "jobs", AttributeDefinition.Type.REF_ITEM)
+                        .withRefKind(TestIds.refKindCode("OCCUPATION")).withMultiple(true).withRequired(true)
+                        .withFillValue(List.of("nurse"))).values().stream().map(Write::resourceId).toList());
     }
 
     @Test
@@ -352,8 +383,9 @@ class AttributeDefinitionServiceTest {
         values.addRow(Target.PERSON, "p-1", Map.of("note", "a".repeat(65_500)));
 
         FuhitoException large = assertThrows(FuhitoException.class,
-                () -> service.createDefinition(AttributeDefinition.Target.PERSON, "memo",
-                AttributeDefinition.Type.STRING, null, null, true, "b".repeat(100)));
+                () -> service.createDefinition(NewAttributeDefinition
+                        .ofTarget(AttributeDefinition.Target.PERSON, "memo", AttributeDefinition.Type.STRING)
+                        .withRequired(true).withFillValue("b".repeat(100))));
         assertEquals("attribute.too_large", large.errorCode());
         assertEquals(Map.of("size", "65621", "max", "65536"), large.messageParams());
         assertEquals(List.of(), store.definitions);
@@ -361,8 +393,8 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void aDeleteFailsWhileARowHasAValueOrClearsIt() {
-        AttributeDefinition note = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "note",
-                AttributeDefinition.Type.STRING, null, null, null, null)
+        AttributeDefinition note = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING))
                 .definition();
         values.addRow(Target.ASSIGNMENT, "a-1", Map.of("note", "x"));
         values.addRow(Target.ASSIGNMENT, "a-1", Map.of("note", "y", "beds", 1));
@@ -386,8 +418,8 @@ class AttributeDefinitionServiceTest {
         assertEquals(Map.of("a-1", 2L, "a-2", 1L, "a-3", 1L, "p-1", 1L), values.versions);
         assertEquals(List.of(), store.definitions);
 
-        AttributeDefinition unused = service.createDefinition(AttributeDefinition.Target.ASSIGNMENT, "note",
-                AttributeDefinition.Type.STRING, null, null, null, null)
+        AttributeDefinition unused = service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.ASSIGNMENT, "note", AttributeDefinition.Type.STRING))
                 .definition();
         // The row with null blocks no delete.
         assertEquals(List.of(), service.deleteDefinition(unused.id(), false));
@@ -396,8 +428,8 @@ class AttributeDefinitionServiceTest {
 
     @Test
     void rulesOfGivenDefinitionsAndItemsReadNothingOfTheRealm() {
-        service.createDefinition(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.NUMBER, null, null,
-                null, null);
+        service.createDefinition(NewAttributeDefinition
+                .ofTarget(AttributeDefinition.Target.PERSON, "note", AttributeDefinition.Type.NUMBER));
         refItems.insertItem(new RefItem(itemId("site-1"), RefKind.OCCUPATION, TestIds.anyRefItemCode("clerk"),
                 ItemNames.localizedEnglish("Clerk"), 0, Map.of(), true));
         AttributeRules rules = AttributeDefinitionService.ofDefinitions(List.of(
