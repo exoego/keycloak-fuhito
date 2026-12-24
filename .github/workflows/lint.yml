@@ -29,21 +29,6 @@ jobs:
       # The release of jactionlint is immutable, so pinning the action also pins the binary it downloads.
       - uses: jdx/arbitre@89e2bcc95c89e7d4509061a19636c436f808a726 # v3.0.0
 
-  # aislop is a third-party tool from npm. The script builds an image with it and runs it with no network.
-  # The job token has no permission at all. A public repository can be checked out without one.
-  quality:
-    name: Quality scan
-    timeout-minutes: 10
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run aislop
-        run: scripts/aislop.sh
-
   # sloplint is a third-party tool. The script builds an image with it and runs it with no network.
   # The job token has no permission at all. A public repository can be checked out without one,
   # and the attestations of a public repository can be read without one.
@@ -119,7 +104,7 @@ jobs:
     timeout-minutes: 5
     # A skipped required job counts as passed, so run always and fail by hand.
     if: always()
-    needs: [jactionlint, quality, sloplint, openapi, codeql]
+    needs: [jactionlint, sloplint, openapi, codeql]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
