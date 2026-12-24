@@ -68,8 +68,7 @@ class OrgUnitServiceTest {
     private final OrgUnitReadService reads = service.readService();
 
     private static NewOrgUnit namedUnit(String name, OrgUnitId parentId, LocalDate validFrom) {
-        return new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId, validFrom, null, null,
-                null, null);
+        return NewOrgUnit.startingOn(validFrom, TestIds.languageOf("ja"), jaNames(name)).withParentId(parentId);
     }
 
     private FuhitoException failureOf(NewOrgUnit request) {
@@ -90,16 +89,18 @@ class OrgUnitServiceTest {
     }
 
     private RefItem unitType(String code, boolean active) {
-        RefItem item = new RefItem(itemId("type-" + code), RefKind.UNIT_TYPE, TestIds.anyRefItemCode(code),
-                ItemNames.localizedEnglish(code), 0, Map.of(), active);
+        RefItem item = RefItem
+                .ofKind(itemId("type-" + code), RefKind.UNIT_TYPE, TestIds.anyRefItemCode(code),
+                        ItemNames.localizedEnglish(code))
+                .withActive(active);
         refItems.insertItem(item);
         return item;
     }
 
     private OrgUnitId unitOfType(String name, String unitType, OrgUnitId parentId) {
-        return service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name),
-                TestCodes.unitTypeCode(unitType), parentId, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        return service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames(name))
+                .withUnitType(TestCodes.unitTypeCode(unitType)).withParentId(parentId)).unit().id();
     }
 
     @Test
@@ -115,15 +116,17 @@ class OrgUnitServiceTest {
     void searchesUnitsAtAnyDepthByNameCodeAndType() {
         RefItem ward = unitType("ward", true);
         OrgUnitId hospital = service.createOrgUnit(namedUnit("X病院", null, LocalDate.parse("2026-04-01"))).unit().id();
-        service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("W1"), TestIds.languageOf("ja"),
-                Map.of(TestIds.languageOf("ja"), new OrgUnitName("1病棟", null, "いちびょうとう"), TestIds.languageOf("en"),
-                new OrgUnitName("Ward One", "W1",
-                "ward one")), TestCodes.unitTypeCode("ward"), hospital, LocalDate.parse("2026-04-01"), null, null, null,
-                null));
-        service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("W2"), TestIds.languageOf("ja"),
-                Map.of(TestIds.languageOf("ja"), new OrgUnitName("2病棟", "二病", null)), TestCodes.unitTypeCode("ward"),
-                hospital,
-                LocalDate.parse("2026-04-01"), null, null, null, null));
+        service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"),
+                        Map.of(TestIds.languageOf("ja"), new OrgUnitName("1病棟", null, "いちびょうとう"),
+                                TestIds.languageOf("en"), new OrgUnitName("Ward One", "W1", "ward one")))
+                .withCode(TestIds.orgUnitCode("W1")).withUnitType(TestCodes.unitTypeCode("ward"))
+                .withParentId(hospital));
+        service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"),
+                        Map.of(TestIds.languageOf("ja"), new OrgUnitName("2病棟", "二病", null)))
+                .withCode(TestIds.orgUnitCode("W2")).withUnitType(TestCodes.unitTypeCode("ward"))
+                .withParentId(hospital));
         Page all = Page.ofRequest(null, null);
 
         assertEquals(List.of("1病棟", "2病棟"),
@@ -183,14 +186,12 @@ class OrgUnitServiceTest {
                         .errorCode());
         assertEquals("org_unit.line_below_lateral", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(hospital,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"),
-                jaNames("Hospital"),
-                        TestCodes.unitTypeCode("committee"), null, null))).errorCode());
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Hospital"))
+                        .withUnitType(TestCodes.unitTypeCode("committee")))).errorCode());
         assertEquals("org_unit.line_below_lateral", assertThrows(FuhitoException.class,
                 () -> service.changeDetails(sub,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"),
-                jaNames("Drugs"),
-                        TestCodes.unitTypeCode("department"), null, null))).errorCode());
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Drugs"))
+                        .withUnitType(TestCodes.unitTypeCode("department")))).errorCode());
         assertEquals(List.of("Hospital", "Union"),
                 namesOf(reads.listOrgUnits(rootsSearch(LocalDate.parse("2026-09-01"), null, null), all, null)));
 
@@ -202,8 +203,7 @@ class OrgUnitServiceTest {
         // A unit that was a lateral unit before a date can take a line unit below it from that date.
         OrgUnitId board = unitOfType("Board", "committee", null);
         service.changeDetails(board,
-                new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"), jaNames("Board"), null,
-                null, null));
+                OrgUnitChange.startingOn(LocalDate.parse("2026-10-01"), TestIds.languageOf("ja"), jaNames("Board")));
         service.createOrgUnit(namedUnit("Office", board, LocalDate.parse("2026-10-01")));
     }
 
@@ -272,8 +272,9 @@ class OrgUnitServiceTest {
         OrgUnitId tokyo = unitOfType("Tokyo", "branch", company);
         OrgUnitId kanto = unitOfType("Kanto", "region", null);
 
-        FuhitoException below = failureOf(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Kansai"),
-                TestCodes.unitTypeCode("region"), company, LocalDate.parse("2026-05-01"), null, null, null, null));
+        FuhitoException below = failureOf(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-05-01"), TestIds.languageOf("ja"), jaNames("Kansai"))
+                .withUnitType(TestCodes.unitTypeCode("region")).withParentId(company));
         assertEquals("org_unit.rollup_has_parent", below.errorCode());
         assertEquals(company.value(), below.messageParams().get("parentId"));
         assertEquals("2026-05-01", below.messageParams().get("date"));
@@ -293,12 +294,11 @@ class OrgUnitServiceTest {
         // A unit cannot get a rollup type from a date on which it has a parent or a child.
         assertEquals(Map.of("id", tokyo.value(), "parentId", company.value(), "date", "2026-08-01"), assertThrows(
                 FuhitoException.class, () -> service.changeDetails(tokyo,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"),
-                        jaNames("Tokyo"), TestCodes.unitTypeCode("region"), null, null))).messageParams());
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Tokyo"))
+                        .withUnitType(TestCodes.unitTypeCode("region")))).messageParams());
         FuhitoException parent = assertThrows(FuhitoException.class, () -> service.changeDetails(company,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"), jaNames("Company"),
-                TestCodes.unitTypeCode("region"), null,
-                null)));
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Company"))
+                        .withUnitType(TestCodes.unitTypeCode("region"))));
         assertEquals("org_unit.rollup_has_child", parent.errorCode());
         assertEquals(Map.of("id", tokyo.value(), "parentId", company.value(), "date", "2026-08-01"),
                 parent.messageParams());
@@ -307,14 +307,14 @@ class OrgUnitServiceTest {
         OrgUnitId child = unitOfType("Child", "branch", null);
         service.moveOrgUnit(child, later, LocalDate.parse("2026-10-01"));
         FuhitoException fromLater = assertThrows(FuhitoException.class, () -> service.changeDetails(later,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"), jaNames("Later"),
-                TestCodes.unitTypeCode("region"), null, null)));
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Later"))
+                        .withUnitType(TestCodes.unitTypeCode("region"))));
         assertEquals("org_unit.rollup_has_child", fromLater.errorCode());
         assertEquals("2026-10-01", fromLater.messageParams().get("date"));
         service.moveOrgUnit(child, null, LocalDate.parse("2026-10-01"));
         assertEquals(UnitCategory.ROLLUP_UNIT, service.changeDetails(later,
-                new OrgUnitChange(LocalDate.parse("2026-08-01"), null, TestIds.languageOf("ja"), jaNames("Later"),
-                TestCodes.unitTypeCode("region"), null, null)).state().unitCategory());
+                OrgUnitChange.startingOn(LocalDate.parse("2026-08-01"), TestIds.languageOf("ja"), jaNames("Later"))
+                        .withUnitType(TestCodes.unitTypeCode("region"))).state().unitCategory());
     }
 
     @Test
@@ -325,8 +325,8 @@ class OrgUnitServiceTest {
         Page all = Page.ofRequest(null, null);
 
         OrgUnitState left = service.changeDetails(kanto,
-                new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"), jaNames("Kanto"),
-                TestCodes.unitTypeCode("branch"), null, null)).state();
+                OrgUnitChange.startingOn(LocalDate.parse("2026-10-01"), TestIds.languageOf("ja"), jaNames("Kanto"))
+                        .withUnitType(TestCodes.unitTypeCode("branch"))).state();
 
         assertEquals(UnitCategory.ORDINARY_UNIT, left.unitCategory());
         assertEquals(List.of("Company"),
@@ -351,8 +351,8 @@ class OrgUnitServiceTest {
         OrgUnitId shop = unitOfType("Shop", "branch", area);
         service.endOrgUnit(shop, LocalDate.parse("2026-10-01"));
         service.changeDetails(area,
-                new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"), jaNames("Area"),
-                TestCodes.unitTypeCode("region"), null, null));
+                OrgUnitChange.startingOn(LocalDate.parse("2026-10-01"), TestIds.languageOf("ja"), jaNames("Area"))
+                        .withUnitType(TestCodes.unitTypeCode("region")));
 
         assertEquals("org_unit.rollup_has_child",
                 assertThrows(FuhitoException.class, () -> service.removeEnd(shop)).errorCode());
@@ -413,13 +413,13 @@ class OrgUnitServiceTest {
         OrgUnitId parentId = service.createOrgUnit(namedUnit("Hospital", null,
                 LocalDate.parse("2026-04-01"))).unit().id();
 
-        OrgUnitState state = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("naika"),
-                TestIds.languageOf("ja"),
-                Map.of(TestIds.languageOf("ja"), new OrgUnitName("内科", "内", "ないか"), TestIds.languageOf("en-US"),
-                        new OrgUnitName("Internal Medicine", "IM", null)),
-                TestCodes.unitTypeCode("department"), parentId, LocalDate.parse("2026-04-01"), 3, Map.of("floor", 2),
-                externalId("D-001"),
-                sourceSystem("hr-system")));
+        OrgUnitState state = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"),
+                        Map.of(TestIds.languageOf("ja"), new OrgUnitName("内科", "内", "ないか"), TestIds.languageOf("en-US"),
+                                new OrgUnitName("Internal Medicine", "IM", null)))
+                .withCode(TestIds.orgUnitCode("naika")).withUnitType(TestCodes.unitTypeCode("department"))
+                .withParentId(parentId).withDisplayOrder(3).withAttributes(Map.of("floor", 2))
+                .withExternalId(externalId("D-001")).withSource(sourceSystem("hr-system")));
 
         assertEquals(TestIds.orgUnitCode("naika"), state.version().code());
         assertEquals(Optional.of(state.unit().id().value()),
@@ -463,24 +463,23 @@ class OrgUnitServiceTest {
 
     @Test
     void aCodeChangesOnADateAndIsFreeForAnotherUnitFromThere() {
-        OrgUnitId old = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("A100"), TestIds.languageOf("ja"),
-                jaNames("Old"), null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId old = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Old"))
+                .withCode(TestIds.orgUnitCode("A100"))).unit().id();
         service.changeDetails(old,
-                new OrgUnitChange(LocalDate.parse("2027-04-01"), TestIds.orgUnitCode("B100"), TestIds.languageOf("ja"),
-                jaNames("Old"),
-                null, null, null));
+                OrgUnitChange.startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("Old"))
+                        .withCode(TestIds.orgUnitCode("B100")));
 
-        OrgUnitId next = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("A100"), TestIds.languageOf("ja"),
-                jaNames("Next"), null, null, LocalDate.parse("2027-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId next = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("Next"))
+                .withCode(TestIds.orgUnitCode("A100"))).unit().id();
         assertEquals("org_unit.code_taken",
-                failureOf(new NewOrgUnit(TestIds.orgUnitCode("A100"), TestIds.languageOf("ja"), jaNames("Early"), null,
-                null,
-                LocalDate.parse("2027-03-01"), null, null, null, null)).errorCode());
+                failureOf(NewOrgUnit
+                        .startingOn(LocalDate.parse("2027-03-01"), TestIds.languageOf("ja"), jaNames("Early"))
+                        .withCode(TestIds.orgUnitCode("A100"))).errorCode());
         assertEquals("org_unit.code_taken", assertThrows(FuhitoException.class, () -> service.changeDetails(old,
-                new OrgUnitChange(LocalDate.parse("2028-04-01"), TestIds.orgUnitCode("A100"), TestIds.languageOf("ja"),
-                jaNames("Old"),
-                null, null,
-                null))).errorCode());
+                OrgUnitChange.startingOn(LocalDate.parse("2028-04-01"), TestIds.languageOf("ja"), jaNames("Old"))
+                        .withCode(TestIds.orgUnitCode("A100")))).errorCode());
         assertEquals(old,
                 store.findUnitByCode(TestIds.orgUnitCode("A100"), LocalDate.of(2027, 3, 31)).orElseThrow().id());
         assertEquals(next,
@@ -491,11 +490,13 @@ class OrgUnitServiceTest {
 
     @Test
     void aLongerPeriodKeepsTheCodeFree() {
-        OrgUnitId old = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("SALES"), TestIds.languageOf("ja"),
-                jaNames("Sales"), null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId old = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Sales"))
+                .withCode(TestIds.orgUnitCode("SALES"))).unit().id();
         service.endOrgUnit(old, LocalDate.parse("2027-04-01"));
-        service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("SALES"), TestIds.languageOf("ja"),
-                jaNames("New sales"), null, null, LocalDate.parse("2027-04-01"), null, null, null, null));
+        service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("New sales"))
+                .withCode(TestIds.orgUnitCode("SALES")));
 
         assertEquals("org_unit.code_taken", endFailure(old, LocalDate.parse("2027-05-01")).errorCode());
         assertEquals("org_unit.code_taken",
@@ -506,21 +507,25 @@ class OrgUnitServiceTest {
 
     @Test
     void rejectsAnExternalIdThatIsTakenOrBad() {
-        service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, externalId("H-1"), sourceSystem("hr")));
+        service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Ward"))
+                .withExternalId(externalId("H-1")).withSource(sourceSystem("hr")));
 
         assertEquals("external_id.taken",
-                failureOf(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Other"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, externalId("H-1"), sourceSystem("hr"))).errorCode());
+                failureOf(NewOrgUnit
+                        .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Other"))
+                        .withExternalId(externalId("H-1")).withSource(sourceSystem("hr"))).errorCode());
         // The same ID of another system is free.
-        service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Other"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, externalId("H-1"), sourceSystem("payroll")));
+        service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Other"))
+                .withExternalId(externalId("H-1")).withSource(sourceSystem("payroll")));
     }
 
     @Test
     void rejectsACodeThatIsTaken() {
-        NewOrgUnit request = new NewOrgUnit(TestIds.orgUnitCode("hq"), TestIds.languageOf("ja"), jaNames("x"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, null, null);
+        NewOrgUnit request = NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("x"))
+                .withCode(TestIds.orgUnitCode("hq"));
         service.createOrgUnit(request);
 
         FuhitoException e = failureOf(request);
@@ -535,8 +540,9 @@ class OrgUnitServiceTest {
         unitType("retired", false);
 
         for (String unitType : new String[] {"nope", "retired"}) {
-            FuhitoException e = failureOf(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("x"),
-                    TestCodes.unitTypeCode(unitType), null, LocalDate.parse("2026-04-01"), null, null, null, null));
+            FuhitoException e = failureOf(NewOrgUnit
+                    .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("x"))
+                    .withUnitType(TestCodes.unitTypeCode(unitType)));
             assertEquals(FuhitoException.Reason.INVALID, e.failureReason());
             assertEquals("org_unit.unit_type_unknown", e.errorCode());
             assertEquals(Map.of("unitType", unitType), e.messageParams());
@@ -576,7 +582,7 @@ class OrgUnitServiceTest {
     }
 
     private static OrgUnitChange renameChange(LocalDate validFrom, String name) {
-        return new OrgUnitChange(validFrom, null, TestIds.languageOf("ja"), jaNames(name), null, null, null);
+        return OrgUnitChange.startingOn(validFrom, TestIds.languageOf("ja"), jaNames(name));
     }
 
     @Test
@@ -628,17 +634,21 @@ class OrgUnitServiceTest {
         RefItem clinic = unitType("clinic", true);
         OrgUnitId parentId = service.createOrgUnit(namedUnit("Hospital", null,
                 LocalDate.parse("2026-04-01"))).unit().id();
-        OrgUnitId id = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("w1"), TestIds.languageOf("en"),
-                Map.of(TestIds.languageOf("en"), new OrgUnitName("Ward", "W", null), TestIds.languageOf("ja"),
-                new OrgUnitName("病棟", "病", "びょうとう")),
-                TestCodes.unitTypeCode("ward"), parentId, LocalDate.parse("2026-04-01"), 9, Map.of("beds", 30),
-                externalId("X-1"), sourceSystem("hr"))).unit().id();
+        OrgUnitId id = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("en"),
+                        Map.of(TestIds.languageOf("en"), new OrgUnitName("Ward", "W", null), TestIds.languageOf("ja"),
+                                new OrgUnitName("病棟", "病", "びょうとう")))
+                .withCode(TestIds.orgUnitCode("w1")).withUnitType(TestCodes.unitTypeCode("ward")).withParentId(parentId)
+                .withDisplayOrder(9).withAttributes(Map.of("beds", 30)).withExternalId(externalId("X-1"))
+                .withSource(sourceSystem("hr"))).unit().id();
 
         OrgUnitState changed = service.changeDetails(id,
-                new OrgUnitChange(LocalDate.parse("2026-10-01"), TestIds.orgUnitCode("c1"), TestIds.languageOf("ja"),
-                Map.of(TestIds.languageOf("en"), new OrgUnitName("Clinic", "C", null), TestIds.languageOf("ja"),
-                        new OrgUnitName("診療所", "診", "しんりょうじょ")),
-                TestCodes.unitTypeCode("clinic"), 2, Map.of("rooms", 3))).state();
+                OrgUnitChange
+                        .startingOn(LocalDate.parse("2026-10-01"), TestIds.languageOf("ja"),
+                                Map.of(TestIds.languageOf("en"), new OrgUnitName("Clinic", "C", null),
+                                        TestIds.languageOf("ja"), new OrgUnitName("診療所", "診", "しんりょうじょ")))
+                        .withCode(TestIds.orgUnitCode("c1")).withUnitType(TestCodes.unitTypeCode("clinic"))
+                        .withDisplayOrder(2).withAttributes(Map.of("rooms", 3))).state();
 
         OrgUnitVersion v = changed.version();
         assertEquals(new Localized<>(TestIds.languageOf("ja"), Map.of(TestIds.languageOf("en"),
@@ -669,23 +679,24 @@ class OrgUnitServiceTest {
     void aChangeMayKeepADeactivatedUnitTypeButNotTakeANewOne() {
         RefItem ward = unitType("ward", true);
         unitType("retired", false);
-        OrgUnitId id = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"),
-                TestCodes.unitTypeCode("ward"), null, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId id = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Ward"))
+                .withUnitType(TestCodes.unitTypeCode("ward"))).unit().id();
         refItems.updateExisting(
-                new RefItem(ward.id(), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
-                ItemNames.localizedEnglish("ward"), 0, Map.of(), false));
+                RefItem
+                        .ofKind(ward.id(), RefKind.UNIT_TYPE, TestIds.anyRefItemCode("ward"),
+                                ItemNames.localizedEnglish("ward"))
+                        .withActive(false));
 
         assertEquals(TestCodes.unitTypeCode("ward"),
                 service.changeDetails(id,
-                new OrgUnitChange(LocalDate.parse("2026-10-01"), null, TestIds.languageOf("ja"),
-                jaNames("Ward 2"), TestCodes.unitTypeCode("ward"), null, null)).state().unitType());
+                OrgUnitChange.startingOn(LocalDate.parse("2026-10-01"), TestIds.languageOf("ja"), jaNames("Ward 2"))
+                        .withUnitType(TestCodes.unitTypeCode("ward"))).state().unitType());
         for (String unitType : new String[] {"retired", "nope"}) {
             assertEquals("org_unit.unit_type_unknown", assertThrows(FuhitoException.class,
                     () -> service.changeDetails(id,
-                    new OrgUnitChange(LocalDate.parse("2027-04-01"), null, TestIds.languageOf("ja"),
-                    jaNames("x"),
-                            TestCodes.unitTypeCode(unitType), null, null))).errorCode());
+                    OrgUnitChange.startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("x"))
+                            .withUnitType(TestCodes.unitTypeCode(unitType)))).errorCode());
         }
     }
 
@@ -1079,9 +1090,10 @@ class OrgUnitServiceTest {
     }
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId, Integer displayOrder, String phoneticName) {
-        return service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
-                Map.of(TestIds.languageOf("ja"), new OrgUnitName(name, null, phoneticName)), null, parentId,
-                LocalDate.parse("2026-04-01"), displayOrder, null, null, null)).unit().id();
+        return service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"),
+                        Map.of(TestIds.languageOf("ja"), new OrgUnitName(name, null, phoneticName)))
+                .withParentId(parentId).withDisplayOrder(displayOrder)).unit().id();
     }
 
     private static List<String> namesOf(List<OrgUnitState> states) {
@@ -1407,15 +1419,15 @@ class OrgUnitServiceTest {
         refItems.insertItem(MarkedItems.legalEntityType(itemId("type-company"), "company", "Company"));
         store.legalEntityTypes.add(itemId("type-company"));
         unitType("department", true);
-        OrgUnitId holding = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Holding"),
-                TestCodes.unitTypeCode("company"), null, LocalDate.parse("2026-04-01"), 2, null, null,
-                null)).unit().id();
-        OrgUnitId subsidiary = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
-                jaNames("Subsidiary"), TestCodes.unitTypeCode("company"), holding, LocalDate.parse("2026-04-01"), 1,
-                null, null, null)).unit().id();
-        OrgUnitId sales = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Sales"),
-                TestCodes.unitTypeCode("department"), holding, LocalDate.parse("2026-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId holding = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Holding"))
+                .withUnitType(TestCodes.unitTypeCode("company")).withDisplayOrder(2)).unit().id();
+        OrgUnitId subsidiary = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Subsidiary"))
+                .withUnitType(TestCodes.unitTypeCode("company")).withParentId(holding).withDisplayOrder(1)).unit().id();
+        OrgUnitId sales = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Sales"))
+                .withUnitType(TestCodes.unitTypeCode("department")).withParentId(holding)).unit().id();
         createRoot("Untyped");
 
         assertEquals(UnitCategory.LEGAL_ENTITY,
@@ -1439,9 +1451,9 @@ class OrgUnitServiceTest {
                 null), null));
 
         // The type of a unit is dated, so a unit becomes a legal entity on a date.
-        service.changeDetails(sales, new OrgUnitChange(LocalDate.parse("2027-04-01"), null, TestIds.languageOf("ja"),
-                jaNames("Sales Inc."), TestCodes.unitTypeCode("company"),
-                null, null));
+        service.changeDetails(sales, OrgUnitChange
+                .startingOn(LocalDate.parse("2027-04-01"), TestIds.languageOf("ja"), jaNames("Sales Inc."))
+                .withUnitType(TestCodes.unitTypeCode("company")));
         assertEquals(UnitCategory.ORDINARY_UNIT, reads.getOrgUnit(sales, LocalDate.parse("2027-03-31")).unitCategory());
         assertEquals(UnitCategory.LEGAL_ENTITY, reads.getOrgUnit(sales, LocalDate.parse("2027-04-01")).unitCategory());
         assertEquals(subsidiary,
@@ -1457,14 +1469,15 @@ class OrgUnitServiceTest {
         unitType("department", true);
         MemoryPeriodOfServiceStore periodsOfService = new MemoryPeriodOfServiceStore();
         store.periodsOfService = periodsOfService;
-        OrgUnitId company = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Company"),
-                TestCodes.unitTypeCode("company"), null, LocalDate.parse("2020-04-01"), null, null, null,
-                null)).unit().id();
+        OrgUnitId company = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2020-04-01"), TestIds.languageOf("ja"), jaNames("Company"))
+                .withUnitType(TestCodes.unitTypeCode("company"))).unit().id();
         periodsOfService.insertNew(new PeriodOfService(periodOfServiceId("e1"), employmentId("e1"), personId("alice"),
                 null, Employer.legalEntity(company),
                 new ValidPeriod(LocalDate.of(2026, 4, 1), LocalDate.of(2028, 4, 1)), null, null, null, null, 1));
-        OrgUnitChange toDepartment = new OrgUnitChange(LocalDate.parse("2026-01-01"), null, TestIds.languageOf("ja"),
-                jaNames("Company"), TestCodes.unitTypeCode("department"), null, null);
+        OrgUnitChange toDepartment = OrgUnitChange
+                .startingOn(LocalDate.parse("2026-01-01"), TestIds.languageOf("ja"), jaNames("Company"))
+                .withUnitType(TestCodes.unitTypeCode("department"));
 
         // The period of service starts after the change, so the company would not be a legal entity on its first date.
         FuhitoException changed = assertThrows(FuhitoException.class, () -> service.changeDetails(company, toDepartment));
@@ -1472,17 +1485,16 @@ class OrgUnitServiceTest {
         assertEquals("org_unit.is_employer", changed.errorCode());
         assertEquals("1", changed.messageParams().get("count"));
         assertEquals("org_unit.is_employer", assertThrows(FuhitoException.class, () -> service.changeDetails(company,
-                new OrgUnitChange(LocalDate.parse("2026-01-01"), null, TestIds.languageOf("ja"), jaNames("Company"),
-                null,
-                null,
-                null))).errorCode());
+                OrgUnitChange
+                        .startingOn(LocalDate.parse("2026-01-01"), TestIds.languageOf("ja"),
+                                jaNames("Company")))).errorCode());
         // A change that keeps the type of a legal entity works, and so does a change after the first date.
-        service.changeDetails(company, new OrgUnitChange(LocalDate.parse("2026-01-01"), null, TestIds.languageOf("ja"),
-                jaNames("Company Inc."),
-                TestCodes.unitTypeCode("company"), null, null));
+        service.changeDetails(company, OrgUnitChange
+                .startingOn(LocalDate.parse("2026-01-01"), TestIds.languageOf("ja"), jaNames("Company Inc."))
+                .withUnitType(TestCodes.unitTypeCode("company")));
         service.changeDetails(company,
-                new OrgUnitChange(LocalDate.parse("2027-01-01"), null, TestIds.languageOf("ja"), jaNames("Company"),
-                TestCodes.unitTypeCode("department"), null, null));
+                OrgUnitChange.startingOn(LocalDate.parse("2027-01-01"), TestIds.languageOf("ja"), jaNames("Company"))
+                        .withUnitType(TestCodes.unitTypeCode("department")));
 
         FuhitoException ended = assertThrows(FuhitoException.class, () -> service.endOrgUnit(company,
                 LocalDate.parse("2028-03-31")));
@@ -1499,9 +1511,10 @@ class OrgUnitServiceTest {
         unitType("ward", true);
         OrgUnitId a = createRoot("A");
         OrgUnitId b = createRoot("B");
-        OrgUnitId id = service.createOrgUnit(new NewOrgUnit(TestIds.orgUnitCode("w"), TestIds.languageOf("ja"),
-                jaNames("Ward"), TestCodes.unitTypeCode("ward"), a, LocalDate.parse("2026-04-01"), null, null,
-                externalId("X-1"), sourceSystem("hr"))).unit().id();
+        OrgUnitId id = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Ward"))
+                .withCode(TestIds.orgUnitCode("w")).withUnitType(TestCodes.unitTypeCode("ward")).withParentId(a)
+                .withExternalId(externalId("X-1")).withSource(sourceSystem("hr"))).unit().id();
         service.changeDetails(id, renameChange(LocalDate.parse("2026-10-01"), "Ward 2"));
         service.moveOrgUnit(id, null, LocalDate.parse("2027-04-01"));
         service.moveOrgUnit(id, b, LocalDate.parse("2028-04-01"));
@@ -1526,8 +1539,9 @@ class OrgUnitServiceTest {
         unitType("ward", true);
         OrgUnitId parentId = service.createOrgUnit(namedUnit("Hospital", null,
                 LocalDate.parse("2026-04-01"))).unit().id();
-        OrgUnitState created = service.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"),
-                TestCodes.unitTypeCode("ward"), parentId, LocalDate.parse("2026-05-01"), null, null, null, null));
+        OrgUnitState created = service.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-05-01"), TestIds.languageOf("ja"), jaNames("Ward"))
+                .withUnitType(TestCodes.unitTypeCode("ward")).withParentId(parentId));
 
         assertEquals(created, reads.getOrgUnit(created.unit().id(), LocalDate.parse("2026-05-01")));
         assertEquals(created, reads.getOrgUnit(created.unit().id(), LocalDate.parse("2030-01-01")));
@@ -1572,8 +1586,9 @@ class OrgUnitServiceTest {
     }
 
     private void createPlace(RefKind kind, String code, boolean active) {
-        refItems.insertItem(new RefItem(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code),
-                ItemNames.localizedEnglish(code), 0, Map.of(), active));
+        refItems.insertItem(RefItem
+                .ofKind(itemId(kind + "-" + code), kind, TestIds.anyRefItemCode(code), ItemNames.localizedEnglish(code))
+                .withActive(active));
     }
 
     private OrgUnitId createPlaced(String name, OrgUnitId parentId, String workLocation, String costCenter) {
@@ -1641,8 +1656,10 @@ class OrgUnitServiceTest {
         createPlace(RefKind.COST_CENTER, "cc-old", false);
         createPlace(RefKind.JOB_TITLE, "chief", true);
         OrgUnitId unit = createPlaced("Unit", null, "closed", null);
-        refItems.insertItem(new RefItem(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION,
-                TestIds.anyRefItemCode("closed"), ItemNames.localizedEnglish("closed"), 0, Map.of(), false));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("WORK_LOCATION-closed"), RefKind.WORK_LOCATION, TestIds.anyRefItemCode("closed"),
+                        ItemNames.localizedEnglish("closed"))
+                .withActive(false));
 
         FuhitoException wrongKind = failureOf(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("A"), null,
                 TestCodes.workLocationCode("chief"), null, null, LocalDate.parse("2026-04-01"), null, null, null,
@@ -1670,23 +1687,26 @@ class OrgUnitServiceTest {
         OrgUnitService checking = service.withGuards(Guards.NONE.withCaller(source -> asked.add(source.value()),
                 OrgUnitAccess.ANY));
 
-        OrgUnitId id = checking.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, externalId("U-1"), sourceSystem("hr"))).unit().id();
-        checking.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Clinic"), null, null,
-                LocalDate.parse("2026-04-01"), null, null, null, sourceSystem("sheet")));
+        OrgUnitId id = checking.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Ward"))
+                .withExternalId(externalId("U-1")).withSource(sourceSystem("hr"))).unit().id();
+        checking.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Clinic"))
+                .withSource(sourceSystem("sheet")));
         checking.createOrgUnit(namedUnit("Lab", null, LocalDate.parse("2026-04-01")));
-        OrgUnitChange change = new OrgUnitChange(LocalDate.parse("2026-05-01"), null, TestIds.languageOf("ja"),
-                jaNames("Ward 2"), null, null, null);
+        OrgUnitChange change = OrgUnitChange
+                .startingOn(LocalDate.parse("2026-05-01"), TestIds.languageOf("ja"), jaNames("Ward 2"));
         // The stored system and the stored ID use no system.
         checking.changeDetails(id, change, null, sourceSystem("hr"), externalId("U-1"));
         checking.changeDetails(id, change, null, sourceSystem("hr"), null);
         checking.changeDetails(id, change, null, sourceSystem("payroll"), externalId("X-9"));
-        checking.rememberingReads().createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Shop"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, externalId("U-2"), sourceSystem("budget")));
+        checking.rememberingReads().createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Shop"))
+                .withExternalId(externalId("U-2")).withSource(sourceSystem("budget")));
         checking.alsoWriting(List.of()).changeDetails(id, change, null, sourceSystem("ledger"), externalId("L-1"));
-        checking.newOrgUnits((source, value) -> Optional.empty()).createOrgUnit(new NewOrgUnit(null,
-                TestIds.languageOf("ja"), jaNames("Desk"), null, null, LocalDate.parse("2026-04-01"), null, null,
-                externalId("U-3"), sourceSystem("s")));
+        checking.newOrgUnits((source, value) -> Optional.empty()).createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Desk"))
+                .withExternalId(externalId("U-3")).withSource(sourceSystem("s")));
 
         assertEquals(List.of("hr", "sheet", "payroll", "budget", "ledger", "s"), asked);
     }

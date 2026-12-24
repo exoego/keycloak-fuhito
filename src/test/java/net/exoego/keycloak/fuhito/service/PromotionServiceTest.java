@@ -67,19 +67,20 @@ class PromotionServiceTest {
         for (String[] item : new String[][] {{"OCCUPATION", "nurse"}, {"JOB_TITLE", "staff"}, {"JOB_TITLE", "chief"},
                 {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"}, {"ASSIGNMENT_KIND", "regular"},
                 {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-1"}}) {
-            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
-                    TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
+            refItems.insertItem(RefItem
+                    .ofKind(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), TestIds.anyRefItemCode(item[1]),
+                            ItemNames.localizedEnglish(item[1])));
         }
-        OrgUnitId ward = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Ward"), null,
-                null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
-        OrgUnitId committee = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"),
-                jaNames("Committee"), null, null, LocalDate.parse("2026-04-01"), null, null, null, null)).unit().id();
-        periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
-                LocalDate.parse("2026-04-01"), null,
-                TestIds.staffNumber("N-1"), TestCodes.employmentTypeCode("part-time"), TestCodes.gradeCode("g1"),
-                EmploymentStatus.ON_LEAVE, null,
-                new BigDecimal("50"), LocalDate.parse("2027-03-31"),
-                Map.of("shift", "night"), null, null, null))
+        OrgUnitId ward = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Ward"))).unit().id();
+        OrgUnitId committee = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames("Committee"))).unit().id();
+        periodOfService = periodsOfService.startPeriodOfService(NewPeriodOfService
+                .startingOn(personId("nurse"), LocalDate.parse("2026-04-01"))
+                .withStaffNumber(TestIds.staffNumber("N-1"))
+                .withEmploymentType(TestCodes.employmentTypeCode("part-time")).withGrade(TestCodes.gradeCode("g1"))
+                .withStatus(EmploymentStatus.ON_LEAVE).withWorkPercent(new BigDecimal("50"))
+                .withContractEndDate(LocalDate.parse("2027-03-31")).withAttributes(Map.of("shift", "night")))
                 .periodOfService().id();
         this.ward = assignments.addAssignment(new AssignmentValues(periodOfService, ward,
                 LocalDate.parse("2026-04-01"), null, TestCodes.jobTitleCode("staff"),
@@ -87,9 +88,9 @@ class PromotionServiceTest {
                 TestCodes.workLocationCode("home"), TestCodes.costCenterCode("cc-1"), false, true,
                 null, new BigDecimal("80"), 3, Map.of("desk", "A"),
                 null, null)).view().assignmentId();
-        this.committee = assignments.addAssignment(new AssignmentValues(periodOfService, committee,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, null, false, false, null, null, null, null, null, null)).view().assignmentId();
+        this.committee = assignments.addAssignment(AssignmentValues.startingOn(LocalDate.parse("2026-04-01"))
+                .withPeriodOfServiceId(periodOfService).withOrgUnitId(committee).withHead(false)
+                .withPrimary(false)).view().assignmentId();
     }
 
     private static PromotionRequest newRequest(LocalDate validFrom, String grade, String jobTitle,
@@ -159,13 +160,13 @@ class PromotionServiceTest {
 
     @Test
     void anAssignmentWithNoJobTitleAndNoHeadFailsAndWritesNothing() {
-        PeriodOfServiceId otherPeriodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(
-                personId("nurse"), LocalDate.parse("2026-04-01"), null, null, null, null, null, null, null, null, null,
-                null, unitId("company-b"))).periodOfService().id();
-        AssignmentId ofOther = assignments.addAssignment(new AssignmentValues(otherPeriodOfService,
-                assignments.getAssignment(ward).rows().getFirst().row().orgUnitId(), LocalDate.parse("2026-04-01"),
-                null, null, null,
-                null, null, false, null, null, null, null, null, null)).view().assignmentId();
+        PeriodOfServiceId otherPeriodOfService = periodsOfService.startPeriodOfService(NewPeriodOfService
+                .startingOn(personId("nurse"), LocalDate.parse("2026-04-01"))
+                .withEmployerId(unitId("company-b"))).periodOfService().id();
+        AssignmentId ofOther = assignments.addAssignment(AssignmentValues.startingOn(LocalDate.parse("2026-04-01"))
+                .withPeriodOfServiceId(otherPeriodOfService)
+                .withOrgUnitId(assignments.getAssignment(ward).rows().getFirst().row().orgUnitId())
+                .withPrimary(false)).view().assignmentId();
 
         for (AssignmentId assignmentId : List.of(ward, committee, ofOther, assignmentId("nope"))) {
             for (String grade : new String[] {"g2", null}) {

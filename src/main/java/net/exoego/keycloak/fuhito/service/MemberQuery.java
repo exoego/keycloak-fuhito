@@ -29,18 +29,67 @@ public record MemberQuery(LocalDate asOf, boolean includeDescendants, Occupation
         WorkLocationCode workLocation, CostCenterCode costCenter) {
 
     /**
-     * Makes the options of a request that uses the default hierarchy.
+     * Makes the options of a request for the members of the unit itself, with no filter.
      *
      * @param asOf the date, or null for today
-     * @param includeDescendants true to also list the members of every unit below
-     * @param occupation the code of an occupation to keep, or null for all
-     * @param jobTitle the code of a job title to keep, or null for all
-     * @param status an employment status to keep, or null for all
-     * @param first the number of members to skip, or null for 0
-     * @param max the largest number of members to return, or null for 100
+     * @return the options
      */
-    public MemberQuery(LocalDate asOf, boolean includeDescendants, OccupationCode occupation, JobTitleCode jobTitle,
-            EmploymentStatus status, Integer first, Integer max) {
-        this(asOf, includeDescendants, occupation, jobTitle, status, first, max, null, null, null, null, null);
+    public static MemberQuery onDate(LocalDate asOf) {
+        return new MemberQuery(asOf, false, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    public MemberQuery withIncludeDescendants(boolean value) {
+        return new MemberQuery(asOf, value, occupation, jobTitle, status, first, max, hierarchy, after, seconded,
+                workLocation, costCenter);
+    }
+
+    public MemberQuery withOccupation(OccupationCode value) {
+        return new MemberQuery(asOf, includeDescendants, value, jobTitle, status, first, max, hierarchy, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withJobTitle(JobTitleCode value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, value, status, first, max, hierarchy, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withStatus(EmploymentStatus value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, value, first, max, hierarchy, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withFirst(Integer value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, value, max, hierarchy, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withMax(Integer value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, value, hierarchy, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withHierarchy(HierarchyCode value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, value, after,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withAfter(String value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, hierarchy, value,
+                seconded, workLocation, costCenter);
+    }
+
+    public MemberQuery withSeconded(Boolean value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, hierarchy, after,
+                value, workLocation, costCenter);
+    }
+
+    public MemberQuery withWorkLocation(WorkLocationCode value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, hierarchy, after,
+                seconded, value, costCenter);
+    }
+
+    public MemberQuery withCostCenter(CostCenterCode value) {
+        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, hierarchy, after,
+                seconded, workLocation, value);
     }
 }

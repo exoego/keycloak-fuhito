@@ -41,17 +41,16 @@ class LeaveServiceTest {
     void employTheNurse() {
         for (String[] item : new String[][] {{"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g1"}, {"GRADE", "g2"},
                 {"LEAVE_REASON", "parental"}}) {
-            refItems.insertItem(new RefItem(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]),
-                    TestIds.anyRefItemCode(item[1]), ItemNames.localizedEnglish(item[1]), 0, Map.of(), true));
+            refItems.insertItem(RefItem
+                    .ofKind(itemId(item[0] + "-" + item[1]), RefKind.valueOf(item[0]), TestIds.anyRefItemCode(item[1]),
+                            ItemNames.localizedEnglish(item[1])));
         }
-        periodOfService = periodsOfService.startPeriodOfService(new NewPeriodOfService(personId("nurse"),
-                LocalDate.parse("2026-04-01"),
-                LocalDate.parse("2028-04-01"), null, TestCodes.employmentTypeCode("part-time"),
-                TestCodes.gradeCode("g1"), EmploymentStatus.SUSPENDED, null, new BigDecimal("50"),
-                LocalDate.parse("2028-03-31"),
-                Map.of("shift", "night"),
-                null, null,
-                null)).periodOfService().id();
+        periodOfService = periodsOfService.startPeriodOfService(NewPeriodOfService
+                .startingOn(personId("nurse"), LocalDate.parse("2026-04-01")).withValidTo(LocalDate.parse("2028-04-01"))
+                .withEmploymentType(TestCodes.employmentTypeCode("part-time")).withGrade(TestCodes.gradeCode("g1"))
+                .withStatus(EmploymentStatus.SUSPENDED).withWorkPercent(new BigDecimal("50"))
+                .withContractEndDate(LocalDate.parse("2028-03-31"))
+                .withAttributes(Map.of("shift", "night"))).periodOfService().id();
     }
 
     private static List<String> statusesOf(PeriodOfServiceView view) {
@@ -126,10 +125,8 @@ class LeaveServiceTest {
                 TestCodes.leaveReasonCode("sabbatical"))));
         assertEquals("period_of_service.leave_reason_not_on_leave", errorCodeOf(() -> periodsOfService.changeTerms(
                 periodOfService,
-                new TermsChange(LocalDate.parse("2026-10-01"), null, null, EmploymentStatus.ACTIVE,
-                TestCodes.leaveReasonCode("parental"),
-                null,
-                null))));
+                TermsChange.startingOn(LocalDate.parse("2026-10-01")).withStatus(EmploymentStatus.ACTIVE)
+                        .withLeaveReason(TestCodes.leaveReasonCode("parental")))));
         assertEquals(1, periodsOfService.getPeriodOfService(periodOfService).terms().size());
     }
 

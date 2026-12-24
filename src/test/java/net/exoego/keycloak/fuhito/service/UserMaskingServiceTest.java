@@ -56,8 +56,7 @@ class UserMaskingServiceTest {
     }
 
     private void employUser(String userId, LocalDate from, LocalDate to) {
-        periodsOfService.startPeriodOfService(new NewPeriodOfService(personId(userId), from, to, null, null, null, null,
-                null, null, null, null));
+        periodsOfService.startPeriodOfService(NewPeriodOfService.startingOn(personId(userId), from).withValidTo(to));
     }
 
     @Test

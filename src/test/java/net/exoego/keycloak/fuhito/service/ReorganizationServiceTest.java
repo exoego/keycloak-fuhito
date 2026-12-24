@@ -34,9 +34,9 @@ class ReorganizationServiceTest {
     private final List<Collection<String>> locked = new ArrayList<>();
 
     private OrgUnitId createUnit(String name, OrgUnitId parentId) {
-        return orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames(name), null, parentId,
-                LocalDate.parse("2026-04-01"), null,
-                null, null, null)).unit().id();
+        return orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2026-04-01"), TestIds.languageOf("ja"), jaNames(name))
+                .withParentId(parentId)).unit().id();
     }
 
     // A step of a stored unit names the version that the unit has now, as a caller that just read it does.
@@ -123,10 +123,12 @@ class ReorganizationServiceTest {
 
     @Test
     void aStepGivesAUnitItsWorkLocationAndItsCostCenter() {
-        refItems.insertItem(new RefItem(itemId("tokyo"), RefKind.WORK_LOCATION, TestIds.anyRefItemCode("tokyo"),
-                ItemNames.localizedEnglish("Tokyo"), 0, Map.of(), true));
-        refItems.insertItem(new RefItem(itemId("cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
-                ItemNames.localizedEnglish("CC"), 0, Map.of(), true));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("tokyo"), RefKind.WORK_LOCATION, TestIds.anyRefItemCode("tokyo"),
+                        ItemNames.localizedEnglish("Tokyo")));
+        refItems.insertItem(RefItem
+                .ofKind(itemId("cc"), RefKind.COST_CENTER, TestIds.anyRefItemCode("cc"),
+                        ItemNames.localizedEnglish("CC")));
         OrgUnitId hospital = createUnit("Hospital", null);
 
         List<ReorganizationService.Result> results = applySteps(LocalDate.parse("2027-04-01"), List.of(
@@ -184,8 +186,8 @@ class ReorganizationServiceTest {
         OrgUnitId a = createUnit("A", null);
         OrgUnitId child = createUnit("Child", a);
         OrgUnitId b = createUnit("B", null);
-        OrgUnitId later = orgUnits.createOrgUnit(new NewOrgUnit(null, TestIds.languageOf("ja"), jaNames("Later"), null,
-                null, LocalDate.parse("2028-04-01"), null, null, null, null)).unit().id();
+        OrgUnitId later = orgUnits.createOrgUnit(NewOrgUnit
+                .startingOn(LocalDate.parse("2028-04-01"), TestIds.languageOf("ja"), jaNames("Later"))).unit().id();
 
         FuhitoException none = failureOf(LocalDate.parse("2027-04-01"), List.of(succeedStep(b, null, null)));
         assertEquals("invalid.required", none.errorCode());

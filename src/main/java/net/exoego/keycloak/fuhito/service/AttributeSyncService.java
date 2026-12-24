@@ -417,8 +417,8 @@ public class AttributeSyncService {
     // The sync finds a period of service by its user, so it needs no external ID. An ID would block a user who comes
     // back, because the old period of service keeps it.
     private PeriodOfServiceView startPeriodOfService(PersonId personId, StaffNumber staffNumber, LocalDate today) {
-        return from.employmentService().startPeriodOfService(new NewPeriodOfService(personId, today, null,
-                staffNumber, null, null, null, null, null, null, null, SOURCE, employerId));
+        return from.employmentService().startPeriodOfService(NewPeriodOfService.startingOn(personId, today)
+                .withStaffNumber(staffNumber).withSource(SOURCE).withEmployerId(employerId));
     }
 
     // The assignment of the sync is the primary one, unless the user has a primary assignment from elsewhere.
@@ -428,9 +428,9 @@ public class AttributeSyncService {
         boolean hasPrimary = from.assignments().rowsOfPeriodOfService(periodOfService.id()).stream()
                 .anyMatch(row -> row.primary() && row.period().overlapsPeriod(ValidPeriod.startingAt(today)));
         LocalDate end = firstEnd(lifeOf(orgUnitId).to(), periodOfService.period().to());
-        AssignmentService.Written added = from.assignmentService().addAssignment(new AssignmentValues(
-                periodOfService.id(), orgUnitId, today, end, jobTitle, null, null,
-                null, !hasPrimary, false, null, null, null, null, SOURCE));
+        AssignmentService.Written added = from.assignmentService().addAssignment(AssignmentValues.startingOn(today)
+                .withPeriodOfServiceId(periodOfService.id()).withOrgUnitId(orgUnitId).withValidTo(end)
+                .withJobTitle(jobTitle).withPrimary(!hasPrimary).withSwitchPrimary(false).withSource(SOURCE));
         recordWrite(added, true, "");
         return added.view().assignmentId();
     }
