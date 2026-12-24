@@ -29,7 +29,6 @@ import net.exoego.keycloak.fuhito.domain.AnyResourceId;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.service.RestoreDocument.uuidOf;
-import static net.exoego.keycloak.fuhito.service.TestIds.externalId;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
