@@ -88,6 +88,30 @@ Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`,
 
 Checked by `OrgUnitTreeIT.listsTheWholeTreeOnTwoDates`, `OrgUnitTreeIT.readsTheHistoryOfAUnit`, `MembershipIT.listsTheMembersOfAUnitOnTwoDates`, and `MembershipIT.readsTheHistoryOfAUserWhoLeftAndCameBack`.
 
+### The two forms of a read
+
+The resources with history are read in two forms.
+
+| Resource | An entry of its list | `GET` by its ID | The response of a write | Every period |
+|---|---|---|---|---|
+| Org unit | The unit on `asOf` | The unit on `asOf` | The unit on one date | `GET /org-units/{id}/history` |
+| Reference item | The names of `asOf` | The names of `asOf` | The names of one date | `GET /ref-items/{id}/history` |
+| Person | The names of `asOf` | The names of `asOf` | The names of one date | `GET /people/{id}/history` |
+| Period of service | Every period of the terms | Every period of the terms | Every period of the terms | Each of these reads |
+| Assignment | The details and the terms of `asOf` | Every period of the details | Every period of the details | `GET /assignments/{id}` |
+
+The form follows the question of a caller that has the ID.
+
+Other records name an org unit, a reference item, and a person. An assignment names its org unit and its job title, and a period of service names its person. A caller with such an ID asks what the resource is called on a date. So the read by ID takes `asOf`, and the history is a read of its own.
+
+A period of service and an assignment are periods themselves. What a person has on a date is a question about the person or about the org unit. `GET /people/{id}/assignments`, `GET /users/{userId}/assignments`, `GET /org-units/{id}/members`, and `GET /assignments` answer it. Each entry has the details and the terms of the date. A caller reads a period of service or an assignment by its ID to check it or to change it. A change needs the stored periods around its date. So this read takes no date and returns every period.
+
+- A read of an org unit on a date outside the unit fails with 404 and `org_unit.not_valid_on`. A reference item and a person have no dates of their own, so their read works on every date. A period of service and an assignment are read on any day, also before their start and after their end.
+- `GET /periods-of-service` lists whole periods of service. Its `asOf` keeps the ones that hold on the date. Without it, the list has the ones of every date.
+- The response of a write of names has the names of its `validFrom`, or of today with none. The date of the response of a write of an org unit depends on the write. The OpenAPI document names it for each one.
+
+Checked by `OrgUnitsIT.readsAUnitOnlyFromItsFirstDate`, `RefItemsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PeriodsOfServiceIT.changesTermsForALeaveAReturnAndANewEmploymentType`, `PeriodsOfServiceIT.leavingEndsTheTermsAndTheAssignments`, `AssignmentsIT.changesAJobTitleOnADateAndEndsTheAssignment`, `MembershipIT.listsDescendantsInTreeOrderWithEveryField`, and `ListsIT.listsPeriodsOfServiceAssignmentsAndQualificationsAcrossTheRealm`.
+
 ## A change on a date
 
 A change says "from this date, the details are these".
