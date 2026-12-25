@@ -226,6 +226,45 @@ class PersonNamePeriodsIT {
     }
 
     @Test
+    void anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate() throws Exception {
+        TestRealm scratch = TestRealm.newRealm("person-names-import");
+        Api scratchApi = scratch.api;
+        JsonNode loaded = okBody(scratchApi.postJson("/imports", """
+                {"effectiveDate": "2026-04-01", "people": [
+                  {"externalId": "P1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田 花子"}}},
+                  {"externalId": "P1", "names": {"ja": {"name": "佐藤 花子"}}, "validFrom": "2021-04-01"}]}
+                """));
+        assertEquals(0, loaded.get("errors").size(), loaded.toString());
+        String id = okBody(scratchApi.sendGet("/external-ids/lookup?resourceType=PERSON&source=import&externalId=P1"))
+                .get("resourceId").asText();
+        assertEquals("-..2021-04-01 山田 花子, 2021-04-01..- 佐藤 花子", periodsOf(id));
+
+        // A row with no date gives the names from the effective date, and the same row changes nothing again.
+        String renamed = """
+                {"effectiveDate": "2027-04-01", "people": [{"externalId": "P1", "names": {"ja": {"name": "佐藤 華子"}}}]}
+                """;
+        assertEquals(1, okBody(scratchApi.postJson("/imports", renamed)).at("/counts/people/changed").asInt());
+        assertEquals(1, okBody(scratchApi.postJson("/imports", renamed)).at("/counts/people/unchanged").asInt());
+        assertEquals("-..2021-04-01 山田 花子, 2021-04-01..2027-04-01 佐藤 花子, 2027-04-01..- 佐藤 華子", periodsOf(id));
+
+        // A file can have the column of the date.
+        HttpResponse<String> csv = scratchApi.postBytes("/imports/csv/people?effectiveDate=2027-04-01",
+                "text/csv; charset=UTF-8",
+                "externalId,name,validFrom\nP1,旧姓 花子,2010-04-01\n".getBytes(StandardCharsets.UTF_8));
+        assertEquals(0, okBody(csv).get("errors").size(), csv.body());
+        assertEquals("-..2010-04-01 山田 花子, 2010-04-01..2021-04-01 旧姓 花子, 2021-04-01..2027-04-01 佐藤 花子, "
+                + "2027-04-01..- 佐藤 華子", periodsOf(id));
+        assertEquals("旧姓 花子", okBody(scratchApi.sendGet("/people/" + id + "?asOf=2015-01-01")).get("name").asText());
+
+        scratch.createUser("nameless");
+        JsonNode unnamed = Api.jsonBody(scratchApi.postJson("/imports", """
+                {"effectiveDate": "2027-04-01",
+                 "people": [{"externalId": "P2", "username": "nameless", "validFrom": "2021-04-01"}]}
+                """));
+        assertEquals("person.valid_from_needs_names", unnamed.at("/errors/0/error").asText(), unnamed.toString());
+    }
+
+    @Test
     void aMaskRemovesTheNamesOfEveryPeriod() throws Exception {
         String id = createdBody(api.postJson("/people", YAMADA + "}")).get("id").asText();
         okBody(api.putWithVersion("/people/" + id, SATO + ", \"validFrom\": \"2021-04-01\"}"));

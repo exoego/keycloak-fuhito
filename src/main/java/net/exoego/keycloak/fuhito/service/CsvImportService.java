@@ -177,7 +177,7 @@ public class CsvImportService {
                     "personExternalId", "personId", "continuesPeriodOfServiceExternalId",
                     "continuesPeriodOfServiceId")),
             Map.entry(Kind.PEOPLE, Set.of("id", "externalId", "source", "username", "userId", "primaryLanguage",
-                    "name", "phoneticName")),
+                    "name", "phoneticName", "validFrom")),
             Map.entry(Kind.ASSIGNMENTS, Set.of("id", "externalId", "source", "periodOfServiceExternalId",
             "periodOfServiceId",
                     "orgUnitExternalId", "orgUnitId", "jobTitle", "occupation", "assignmentKind", "workLocation",
@@ -264,7 +264,8 @@ public class CsvImportService {
                     document);
             case PERIODS_OF_SERVICE -> applyData(data, columns, defined, this::toPeriodOfServiceRow, document);
             case ASSIGNMENTS -> applyData(data, columns, defined, this::toAssignmentRow, document);
-            case PEOPLE -> applyData(data, columns, defined, cells -> toPersonRow(cells, defaultSource), document);
+            case PEOPLE -> applyData(data, columns, defined, cells -> toPersonRow(cells, date, defaultSource),
+                    document);
         };
     }
 
@@ -451,15 +452,19 @@ public class CsvImportService {
                 cells.textOf("workLocation"), cells.textOf("costCenter"), null, cells.nullKeys());
     }
 
-    private ImportPersonRow toPersonRow(CsvRowCells cells, SourceSystem defaultSource) {
-        String primaryLanguage = cells.primaryLanguage(() -> storedId(IdKind.PERSON, cells, defaultSource)
-                .flatMap(people.personService()::findPerson)
-                .map(Person::names)
-                .map(Localized::primaryLanguage));
+    private ImportPersonRow toPersonRow(CsvRowCells cells, LocalDate effectiveDate, SourceSystem defaultSource) {
+        LocalDate validFrom = cells.dateOf("validFrom");
+        String primaryLanguage = cells.primaryLanguage(() -> {
+            LocalDate date = validFrom == null ? effectiveDate : validFrom;
+            return storedId(IdKind.PERSON, cells, defaultSource)
+                    .flatMap(id -> people.personService().findPerson(id, date))
+                    .map(Person::names)
+                    .map(Localized::primaryLanguage);
+        });
         return new ImportPersonRow(cells.textOf("source"), cells.textOf("externalId"), cells.textOf("username"),
                 cells.textOf("userId"), cells.textOf("primaryLanguage"), cells.readNames(primaryLanguage, PERSON_NAMES,
                         CsvImportService::withPersonName), cells.readAttributes(), cells.idOf("id", PersonId::new),
-                        cells.nullKeys());
+                        validFrom, cells.nullKeys());
     }
 
     private ImportPeriodOfServiceRow toPeriodOfServiceRow(CsvRowCells cells) {

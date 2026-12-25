@@ -1163,6 +1163,105 @@ class ImportServiceTest {
         return ImportRows.personRow().withExternalId(externalId).withUsername(username).withId(id).toRow();
     }
 
+    private static ImportPersonRow namedFrom(String externalId, String name, String validFrom) {
+        return ImportRows.personRow().withExternalId(externalId).withPrimaryLanguage("ja")
+                .withNames(LanguageTags.keysAsText(japaneseNames(name)))
+                .withValidFrom(validFrom == null ? null : LocalDate.parse(validFrom)).toRow();
+    }
+
+    private ImportReport importPersonsOn(String effectiveDate, ImportPersonRow... rows) {
+        return service.applyDocument(ImportRows.documentOn(LocalDate.parse(effectiveDate)).withPeople(List.of(rows))
+                .toDocument());
+    }
+
+    private List<String> namePeriodsOf(String externalId) {
+        return personStore.namesOf(storedPersonId("import", externalId)).stream()
+                .map(period -> period.validFrom() + ".." + period.validTo() + " "
+                        + period.names().primaryValue().name())
+                .toList();
+    }
+
+    @Test
+    void aRowOfAStoredPersonGivesNamesFromTheEffectiveDateAndKeepsTheOldNames() {
+        assertEquals(new Counts(1, 0, 0),
+                importPersonsOn("2026-04-01", namedFrom("P1", "山田 花子", null)).countsByList().get("people"));
+        assertEquals(List.of("null..null 山田 花子"), namePeriodsOf("P1"));
+
+        ImportReport renamed = importPersonsOn("2027-04-01", namedFrom("P1", "佐藤 花子", null));
+
+        assertEquals(new Counts(0, 1, 0), renamed.countsByList().get("people"));
+        assertEquals(List.of("null..2027-04-01 山田 花子", "2027-04-01..null 佐藤 花子"), namePeriodsOf("P1"));
+        // A row compares with the names of its date, so the same row changes nothing the second time.
+        assertEquals(new Counts(0, 0, 1),
+                importPersonsOn("2027-04-01", namedFrom("P1", "佐藤 花子", null)).countsByList().get("people"));
+        assertEquals(new Counts(0, 0, 1),
+                importPersonsOn("2026-10-01", namedFrom("P1", "山田 花子", null)).countsByList().get("people"));
+        // The effective date that starts stored names corrects them.
+        assertEquals(new Counts(0, 1, 0),
+                importPersonsOn("2027-04-01", namedFrom("P1", "佐藤 華子", null)).countsByList().get("people"));
+        assertEquals(List.of("null..2027-04-01 山田 花子", "2027-04-01..null 佐藤 華子"), namePeriodsOf("P1"));
+    }
+
+    @Test
+    void aRowWithADateGivesNamesFromThatDate() {
+        assertEquals(List.of(), errorsOf(importPersonsOn("2026-04-01", namedFrom("P1", "山田 花子", "2015-04-01"),
+                namedFrom("P2", "鈴木 一郎", null))));
+        assertEquals(List.of("2015-04-01..null 山田 花子"), namePeriodsOf("P1"));
+
+        ImportReport dated = importPersonsOn("2026-04-01", namedFrom("P1", "佐藤 花子", "2021-04-01"),
+                namedFrom("P2", "鈴木 太郎", "2010-04-01"));
+
+        assertEquals(new Counts(0, 2, 0), dated.countsByList().get("people"));
+        assertEquals(List.of("2015-04-01..2021-04-01 山田 花子", "2021-04-01..null 佐藤 花子"), namePeriodsOf("P1"));
+        assertEquals(List.of("null..2010-04-01 鈴木 一郎", "2010-04-01..null 鈴木 太郎"), namePeriodsOf("P2"));
+        // The names of a date before the first names hold until them.
+        assertEquals(new Counts(0, 1, 0), importPersonsOn("2026-04-01", namedFrom("P1", "旧姓 花子", "2012-04-01"))
+                .countsByList().get("people"));
+        assertEquals(List.of("2012-04-01..2015-04-01 旧姓 花子", "2015-04-01..2021-04-01 山田 花子",
+                "2021-04-01..null 佐藤 花子"), namePeriodsOf("P1"));
+        assertEquals(new Counts(0, 0, 1), importPersonsOn("2026-04-01", namedFrom("P1", "山田 花子", "2018-04-01"))
+                .countsByList().get("people"));
+    }
+
+    @Test
+    void twoRowsOfOnePersonWithTwoDatesLoadTwoPeriodsOfNames() {
+        ImportReport loaded = importPersonsOn("2026-04-01", namedFrom("P1", "山田 花子", null),
+                namedFrom("P1", "佐藤 花子", "2021-04-01"), namedFrom("P2", "鈴木 一郎", null));
+
+        assertEquals(List.of(), errorsOf(loaded));
+        assertEquals(new Counts(2, 1, 0), loaded.countsByList().get("people"));
+        assertEquals(List.of("null..2021-04-01 山田 花子", "2021-04-01..null 佐藤 花子"), namePeriodsOf("P1"));
+        assertEquals(List.of("null..null 鈴木 一郎"), namePeriodsOf("P2"));
+        // The same file changes nothing the second time.
+        assertEquals(new Counts(0, 0, 3), importPersonsOn("2026-04-01", namedFrom("P1", "山田 花子", "2020-04-01"),
+                namedFrom("P1", "佐藤 花子", "2021-04-01"), namedFrom("P2", "鈴木 一郎", null))
+                .countsByList().get("people"));
+
+        ImportReport twice = importPersonsOn("2026-04-01", namedFrom("P1", "佐藤 花子", "2021-04-01"),
+                namedFrom("P1", "佐藤 華子", "2021-04-01"));
+        assertEquals(List.of("people[1] import.duplicate_row"), errorsOf(twice));
+        // A row with no date has the effective date.
+        assertEquals(List.of("people[1] import.duplicate_row"), errorsOf(importPersonsOn("2026-04-01",
+                namedFrom("P1", "佐藤 花子", null), namedFrom("P1", "佐藤 華子", "2026-04-01"))));
+    }
+
+    @Test
+    void aRowWithADateNeedsNames() {
+        ImportReport unnamed = importPersonsOn("2026-04-01", ImportRows.personRow().withExternalId("P1")
+                .withUsername("nurse").withValidFrom(LocalDate.parse("2021-04-01")).toRow());
+
+        assertEquals(List.of("people[0] person.valid_from_needs_names"), errorsOf(unnamed));
+        assertTrue(personStore.findByUser(userId("user-nurse")).isEmpty());
+
+        assertEquals(List.of(), errorsOf(importPersonsOn("2026-04-01", ImportRows.personRow().withExternalId("P1")
+                .withUsername("nurse").withPrimaryLanguage("ja")
+                .withNames(LanguageTags.keysAsText(japaneseNames("山田 花子"))).toRow())));
+        // A row that leaves out the names keeps them, so it has names for its date.
+        assertEquals(new Counts(0, 0, 1), importPersonsOn("2026-04-01", ImportRows.personRow().withExternalId("P1")
+                .withValidFrom(LocalDate.parse("2021-04-01")).toRow()).countsByList().get("people"));
+        assertEquals(List.of("null..null 山田 花子"), namePeriodsOf("P1"));
+    }
+
     @Test
     void aNewPersonCannotTakeAUserWhoHasAPerson() {
         assertEquals(List.of(), errorsOf(importPersons(ofUser("P1", "nurse", null))));

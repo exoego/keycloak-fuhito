@@ -78,14 +78,20 @@ final class PeopleImport {
 
     // A row with an ID is known by it. Any other row needs an external ID.
     void requireFirst(Set<String> seen, String source, ExternalId externalId, String id) {
+        requireFirstOfPart(seen, source, externalId, id, "");
+    }
+
+    // Two rows may name one record with other parts of it, such as the names of two dates.
+    void requireFirstOfPart(Set<String> seen, String source, ExternalId externalId, String id, String part) {
         if (id != null) {
-            if (!seen.add("\\u0000id\\u0000" + id)) {
+            if (!seen.add("\\u0000id\\u0000" + id + "\\u0000" + part)) {
                 throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", id));
             }
             return;
         }
         Checks.requiredValue("externalId", externalId);
-        if (!seen.add((source == null ? defaultSource.value() : source) + "\\u0000" + externalId)) {
+        String system = source == null ? defaultSource.value() : source;
+        if (!seen.add(system + "\\u0000" + externalId + "\\u0000" + part)) {
             throw FuhitoException.invalidValue("import.duplicate_row", Map.of("externalId", externalId));
         }
     }

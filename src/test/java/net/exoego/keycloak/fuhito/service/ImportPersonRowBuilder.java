@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,38 +15,46 @@ record ImportPersonRowBuilder(
         String primaryLanguage,
         Map<String, PersonName> names,
         Map<String, Object> attributes,
-        PersonId id) {
+        PersonId id,
+        LocalDate validFrom) {
 
     ImportPersonRowBuilder withExternalId(String value) {
-        return new ImportPersonRowBuilder(value, username, userId, primaryLanguage, names, attributes, id);
+        return new ImportPersonRowBuilder(value, username, userId, primaryLanguage, names, attributes, id, validFrom);
     }
 
     ImportPersonRowBuilder withUsername(String value) {
-        return new ImportPersonRowBuilder(externalId, value, userId, primaryLanguage, names, attributes, id);
+        return new ImportPersonRowBuilder(externalId, value, userId, primaryLanguage, names, attributes, id, validFrom);
     }
 
     ImportPersonRowBuilder withUserId(String value) {
-        return new ImportPersonRowBuilder(externalId, username, value, primaryLanguage, names, attributes, id);
+        return new ImportPersonRowBuilder(externalId, username, value, primaryLanguage, names, attributes, id,
+                validFrom);
     }
 
     ImportPersonRowBuilder withPrimaryLanguage(String value) {
-        return new ImportPersonRowBuilder(externalId, username, userId, value, names, attributes, id);
+        return new ImportPersonRowBuilder(externalId, username, userId, value, names, attributes, id, validFrom);
     }
 
     ImportPersonRowBuilder withNames(Map<String, PersonName> value) {
-        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, value, attributes, id);
+        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, value, attributes, id,
+                validFrom);
     }
 
     ImportPersonRowBuilder withAttributes(Map<String, Object> value) {
-        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, names, value, id);
+        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, names, value, id, validFrom);
     }
 
     ImportPersonRowBuilder withId(PersonId value) {
-        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, names, attributes, value);
+        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, names, attributes, value,
+                validFrom);
+    }
+
+    ImportPersonRowBuilder withValidFrom(LocalDate value) {
+        return new ImportPersonRowBuilder(externalId, username, userId, primaryLanguage, names, attributes, id, value);
     }
 
     ImportPersonRow toRow() {
         return new ImportPersonRow(null, externalId, username, userId, primaryLanguage, names, attributes, id,
-                Set.of());
+                validFrom, Set.of());
     }
 }

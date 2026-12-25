@@ -124,6 +124,16 @@ public interface PersonStore {
     List<PersonNamePeriod> namesOf(PersonId id);
 
     /**
+     * Returns every period of the names of several people. The default reads them one by one.
+     *
+     * @param ids the IDs of the people
+     * @return the periods of all of them, oldest first
+     */
+    default List<PersonNamePeriod> namesOfAll(Collection<PersonId> ids) {
+        return ids.stream().distinct().flatMap(id -> namesOf(id).stream()).toList();
+    }
+
+    /**
      * Stores a new person.
      *
      * @param person the person

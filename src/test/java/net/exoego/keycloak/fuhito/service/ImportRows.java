@@ -103,7 +103,7 @@ final class ImportRows {
     }
 
     static ImportPersonRowBuilder personRow() {
-        return new ImportPersonRowBuilder(null, null, null, null, null, null, null);
+        return new ImportPersonRowBuilder(null, null, null, null, null, null, null, null);
     }
 
     static ImportQualificationRowBuilder qualificationRow() {
