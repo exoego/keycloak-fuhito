@@ -113,7 +113,7 @@ public class CsvImportService {
             Map.entry("continuesPeriodOfServiceId", "引き継ぎ元の在籍期間のID"), Map.entry("externalEmployer", "外部の雇用主"));
 
     // The lists that a file can hold, each with the resource whose attributes it sets.
-    private enum Kind {
+    enum Kind {
         REF_KINDS("refKinds", null),
         ATTRIBUTE_DEFINITIONS("attributeDefinitions", null),
         HIERARCHIES("hierarchies", null),
@@ -129,7 +129,7 @@ public class CsvImportService {
         ASSIGNMENTS("assignments", AttributeDefinition.Target.ASSIGNMENT),
         PEOPLE("people", AttributeDefinition.Target.PERSON);
 
-        private final String list;
+        final String list;
         private final AttributeDefinition.Target target;
 
         Kind(String list, AttributeDefinition.Target target) {
@@ -146,7 +146,7 @@ public class CsvImportService {
         }
     }
 
-    private static final Map<Kind, Set<String>> FIELDS = Map.ofEntries(
+    static final Map<Kind, Set<String>> FIELDS = Map.ofEntries(
             Map.entry(Kind.REF_KINDS, Set.of("id", "externalId", "source", "code", "primaryLanguage", "name")),
             Map.entry(Kind.ATTRIBUTE_DEFINITIONS, Set.of("id", "externalId", "source", "target", "name", "type",
                     "refKind", "multiple", "required", "fillValue")),
