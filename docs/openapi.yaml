@@ -7504,10 +7504,10 @@ paths:
         in: path
         required: true
       - description: "The date of the state. The default is today in the time zone\
-          \ of the realm. For `qualifications`, the default is every date. The lists\
-          \ `ref-kinds`, `attribute-definitions`, `hierarchies`, `people`, `external-ids`,\
-          \ and `change-orders` have no date. A date with one of them fails with 400\
-          \ and `csv.export_no_date`."
+          \ of the realm. For `qualifications`, the default is every date. For `people`,\
+          \ it is the date of the names. The lists `ref-kinds`, `attribute-definitions`,\
+          \ `hierarchies`, `external-ids`, and `change-orders` have no date. A date\
+          \ with one of them fails with 400 and `csv.export_no_date`."
         name: asOf
         in: query
         schema:

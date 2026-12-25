@@ -5,6 +5,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Today is after 2021 for every test.
 class PersonNamePeriodsIT {
@@ -262,6 +264,26 @@ class PersonNamePeriodsIT {
                  "people": [{"externalId": "P2", "username": "nameless", "validFrom": "2021-04-01"}]}
                 """));
         assertEquals("person.valid_from_needs_names", unnamed.at("/errors/0/error").asText(), unnamed.toString());
+    }
+
+    @Test
+    void theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange() throws Exception {
+        Api scratchApi = TestRealm.newRealm("person-names-csv").api;
+        String id = createdBody(scratchApi.postJson("/people", YAMADA + "}")).get("id").asText();
+        okBody(scratchApi.putWithVersion("/people/" + id, SATO + ", \"validFrom\": \"2021-04-01\"}"));
+
+        String before = scratchApi.sendGet("/imports/csv/people?asOf=2021-03-31").body();
+        String after = scratchApi.sendGet("/imports/csv/people?asOf=2021-04-01").body();
+
+        assertTrue(before.contains("山田 花子") && before.contains("Hanako Yamada") && !before.contains("佐藤"), before);
+        assertTrue(after.contains("佐藤 花子") && !after.contains("山田"), after);
+        assertEquals(after, scratchApi.sendGet("/imports/csv/people").body());
+        for (Map.Entry<String, String> file : Map.of("2021-03-31", before, "2021-04-01", after).entrySet()) {
+            HttpResponse<String> loaded = scratchApi.postBytes("/imports/csv/people?effectiveDate=" + file.getKey(),
+                    "text/csv; charset=UTF-8", file.getValue().getBytes(StandardCharsets.UTF_8));
+            assertEquals(1, okBody(loaded).at("/counts/people/unchanged").asInt(), loaded.body());
+        }
+        assertEquals("-..2021-04-01 山田 花子, 2021-04-01..- 佐藤 花子", periodsOf(id));
     }
 
     @Test

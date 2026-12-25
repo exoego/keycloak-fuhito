@@ -71,10 +71,10 @@ The link to a Keycloak user, the attributes, and the IDs of other systems have n
 - A write of names counts up the version of the person, and adds an entry to the change log. The change log has no name.
 - A mask and an erase remove the names of every period.
 - The reason of a change of names is not stored.
-- An import row takes `validFrom`. A new person without it gets names for every date, and a stored person without it gets the names from the effective date of the import. See [import.md](import.md#people). The CSV file of `GET /imports/csv/people` has the names of today.
+- An import row takes `validFrom`. A new person without it gets names for every date, and a stored person without it gets the names from the effective date of the import. See [import.md](import.md#people). The CSV file of `GET /imports/csv/people` has the names of its date.
 - The export has the names of every period. A restore rejects names that overlap, names with a gap, and last names with an end.
 
-Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
+Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, `PersonNamePeriodsIT.theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
 
 ## Reading
 
