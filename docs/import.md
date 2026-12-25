@@ -336,6 +336,8 @@ Reference items.
 | `name` | `名称` |
 | `displayOrder` | `表示順` |
 | `active` | `有効` |
+| `unitCategory` | `組織分類` |
+| `actingHead` | `代行` |
 | `validFrom` | `開始日` |
 
 Org units.
@@ -363,17 +365,6 @@ Org units.
 | `organizationAlias` | `Organizationの別名` |
 | `timeZone` | `タイムゾーン` |
 | `dayStart` | `日の始まり` |
-
-Parents in hierarchies.
-
-| English | Japanese |
-|---|---|
-| `hierarchy` | `階層` |
-| `source` | `ソース` |
-| `orgUnitExternalId` | `組織の外部ID` |
-| `orgUnitId` | `組織のID` |
-| `parentExternalId` | `親の外部ID` |
-| `parentId` | `親のID` |
 
 Parents in hierarchies.
 
@@ -559,7 +550,6 @@ Each write has its own entry in the change log.
 - It does not end things that are missing from the file. A row must carry an end date.
 - It does not create Keycloak users.
 - It does not change the staff number of a stored period of service. The number belongs to the employment. A row of a stored period of service with another number fails with `import.staff_number_mismatch`. For a masked person, it fails with `person.masked`.
-- It does not remove an end date.
 - It does not move an assignment to another org unit. End it and add a new one.
 - One CSV file is one transaction. Four files are four transactions. Use JSON to load several lists at once.
 - An import, also a dry run, keeps the other writes of the realm waiting until it ends. It waits for the writes that run when it starts. Reads go on. The removal of a user or of an organization in Keycloak, and a change of the name of a user, wait 5 seconds by default and then fail. See "A change in Keycloak that waits for a bulk write" in [keycloak-integration.md](keycloak-integration.md).

@@ -9,7 +9,7 @@ Which way a law requires depends on the law, the country, and the reason for kee
 
 | Data | Where |
 |---|---|
-| The Keycloak user ID | Periods of service, qualifications, reporting lines, change orders, and the change log |
+| The Keycloak user ID | The person record, change orders, and the change log |
 | The names and the phonetic names in each language | The person record |
 | The staff number | Employments |
 | The number of a license or certificate | Qualifications |
