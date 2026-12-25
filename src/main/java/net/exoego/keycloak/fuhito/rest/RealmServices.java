@@ -391,7 +391,7 @@ final class RealmServices {
                 personId -> !new JpaPeriodOfServiceStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaQualificationStore(entityManager, realmId).findByPerson(personId).isEmpty()
                         || !new JpaReportingLineStore(entityManager, realmId).findByManager(personId).isEmpty(),
-                attributeRules()).withGuards(checks);
+                attributeRules()).withGuards(checks).withToday(newToday());
     }
 
     QualificationService qualificationService() {

@@ -43,6 +43,7 @@ Every other org unit is in the default hierarchy.
 ## People
 
 A person has a record of its own. It has names in one or more languages, each with a phonetic name. See [Languages](#languages).
+The names can change on a date, and the old names stay for the dates before it. See [People keep their old names](history.md#people-keep-their-old-names).
 A person can be linked to a Keycloak user, and does not need one.
 So staff who never log in, and people who left long ago, can be stored too.
 The free attributes of a person stay in the extension for the same reason. See [Values of people and user attributes of Keycloak](#values-of-people-and-user-attributes-of-keycloak).
@@ -268,8 +269,9 @@ A person has no short name.
 
 - A write and a read of a person work as for an org unit, with `name` and `phoneticName` in the language of the reader.
 - A person with a linked Keycloak user can have no names. A response then has the name of the user in `name`, and an empty `names`. A person with no linked user needs names.
-- A search matches the name or the phonetic name of any language. It also matches the user of a person, as [People](#people) says.
-- A mask and an erase remove the names of every language.
+- A search matches the name or the phonetic name of any language, in the names of its date. It also matches the user of a person, as [People](#people) says.
+- Each period of the names of a person has its own languages and its own primary language. A read has the names of its date, with `validFrom` and `validTo`.
+- A mask and an erase remove the names of every language and of every period.
 
 A reference item keeps its names the same way, with only a name for each language.
 Each period of the names of an item has its own languages and its own primary language. See [Reference items keep their old names](history.md#reference-items-keep-their-old-names).

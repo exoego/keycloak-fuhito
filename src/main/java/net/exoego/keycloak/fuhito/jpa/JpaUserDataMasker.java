@@ -95,7 +95,7 @@ public class JpaUserDataMasker implements UserDataMasker {
         }
         PersonEntity person = Rows.requireInRealm(em, PersonEntity.class, personId.value(), realmId,
                 found -> found.realmId);
-        PersonNames.replaceNames(em, realmId, personId, null);
+        PersonNames.deleteOf(em, realmId, personId);
         person.attributes = new LinkedHashMap<>();
         person.countUp();
         new JpaRemovedIds(em, realmId).rememberIdsOf(personId);

@@ -497,7 +497,7 @@ public class CsvExportService {
     }
 
     private void eachPageOfPeople(Consumer<List<Person>> each) {
-        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME), person -> person.id().value(), each);
+        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME, null), person -> person.id().value(), each);
     }
 
     private <T> void eachPage(Function<String, List<T>> pageAfter, Function<T, String> cursorOf,

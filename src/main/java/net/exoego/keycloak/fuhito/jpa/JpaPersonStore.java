@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.jpa;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -16,10 +17,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
-import net.exoego.keycloak.fuhito.domain.Localized;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
-import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriod;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -40,7 +40,9 @@ public class JpaPersonStore implements PersonStore {
     // compiled it, which took 100 ms in a realm of any size.
     private static final String NAMED_LIKE_TEXT = """
              and (p.id in (select n.personId from PersonNameEntity n where (n.realmId || '') = :realmId
-            and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!'))
+            and (lower(n.name) like :text escape '!' or lower(n.phoneticName) like :text escape '!')"""
+            + PersonNames.ON_DATE + """
+            )
             or p.userId in (select u.id from UserEntity u where u.realmId = :realmId
             and (lower(u.firstName) like :text escape '!' or lower(u.lastName) like :text escape '!')))""";
 
@@ -60,7 +62,12 @@ public class JpaPersonStore implements PersonStore {
 
     @Override
     public Optional<Person> findById(PersonId id) {
-        return findEntity(id.value()).map(entity -> withNames(em, realmId, List.of(entity)).getFirst());
+        return findEntity(id.value()).map(entity -> withNames(em, realmId, List.of(entity), null).getFirst());
+    }
+
+    @Override
+    public Optional<Person> findById(PersonId id, LocalDate date) {
+        return findEntity(id.value()).map(entity -> withNames(em, realmId, List.of(entity), date).getFirst());
     }
 
     @Override
@@ -70,7 +77,7 @@ public class JpaPersonStore implements PersonStore {
                         and p.userId = :userId""", PersonEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("userId", userId.value())
-                .getResultList())
+                .getResultList(), null)
                 .stream()
                 .findFirst();
     }
@@ -86,16 +93,21 @@ public class JpaPersonStore implements PersonStore {
                 && ReadLimit.readHiddenToo(em, () -> findByUser(userId)).isPresent();
     }
 
-    // The people are found by their IDs alone, for the reason in Rows.inRealm.
     @Override
     public List<Person> findAll(Collection<PersonId> ids) {
+        return findAll(ids, null);
+    }
+
+    // The people are found by their IDs alone, for the reason in Rows.inRealm.
+    @Override
+    public List<Person> findAll(Collection<PersonId> ids, LocalDate date) {
         return ids.isEmpty() ? List.of() : withNames(em, realmId, em.createQuery(
                         QueryText.ofTemplate("select p from PersonEntity p where %s", ManyIds.isOneOf("p.id", "ids"))
                                 .toQueryString(), PersonEntity.class)
                 .setParameter("ids", ManyIds.textsOf(ids))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, p -> p.realmId))
-                .toList());
+                .toList(), date);
     }
 
     @Override
@@ -105,25 +117,26 @@ public class JpaPersonStore implements PersonStore {
                         ManyIds.isOneOf("p.userId", "ids")).toQueryString(), PersonEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOfKeycloakIds(userIds))
-                .getResultList());
+                .getResultList(), null);
     }
 
     @Override
-    public List<Person> searchPage(UserId userId, String text, StaffNumber staffNumber, String afterId, int first,
-            int max) {
-        return withNames(em, realmId, searchQuery(userId, text, staffNumber, afterId, false, PersonEntity.class)
+    public List<Person> searchPage(PersonFilter filter, String afterId, int first, int max) {
+        return withNames(em, realmId, searchQuery(filter, afterId, false, PersonEntity.class)
                 .setFirstResult(first)
                 .setMaxResults(max)
-                .getResultList());
+                .getResultList(), filter.date());
     }
 
     @Override
-    public long countMatching(UserId userId, String text, StaffNumber staffNumber) {
-        return searchQuery(userId, text, staffNumber, null, true, Long.class).getSingleResult();
+    public long countMatching(PersonFilter filter) {
+        return searchQuery(filter, null, true, Long.class).getSingleResult();
     }
 
-    private <T> TypedQuery<T> searchQuery(UserId userId, String text, StaffNumber staffNumber, String afterId,
-            boolean count, Class<T> type) {
+    private <T> TypedQuery<T> searchQuery(PersonFilter filter, String afterId, boolean count, Class<T> type) {
+        UserId userId = filter.userId();
+        String text = filter.text();
+        StaffNumber staffNumber = filter.staffNumber();
         // A search by a user or a staff number finds its people by these.
         boolean textAlone = text != null && userId == null && staffNumber == null;
         QueryText query = QueryText.ofConstant(count ? "select count(p)" : "select p")
@@ -147,6 +160,7 @@ public class JpaPersonStore implements PersonStore {
         if (text != null) {
             typed.setParameter("text", "%" + text.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%")
                     .replace("_", "!_") + "%");
+            typed.setParameter("date", filter.date());
         }
         if (staffNumber != null) {
             typed.setParameter("staffNumber", staffNumber.value());
@@ -155,7 +169,7 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
-    public List<Person> listPage(String afterId, int first, int max) {
+    public List<Person> listPage(String afterId, int first, int max, LocalDate date) {
         // The cursor makes the database start in the index at the ID, so a late page costs as much as the first.
         QueryText text = QueryText.ofTemplate("select p from PersonEntity p where %s%s order by p.id",
                 Rows.ofPage("p.realmId"), QueryText.ofConstant(afterId == null ? "" : " and p.id > :afterId"));
@@ -166,11 +180,16 @@ public class JpaPersonStore implements PersonStore {
         return withNames(em, realmId, query.setParameter("realmId", realmId.value())
                 .setFirstResult(first)
                 .setMaxResults(max)
-                .getResultList());
+                .getResultList(), date);
     }
 
     @Override
-    public void insertNew(Person person) {
+    public List<PersonNamePeriod> namesOf(PersonId id) {
+        return PersonNames.periodsOf(em, realmId, List.of(id));
+    }
+
+    @Override
+    public void insertNew(Person person, List<PersonNamePeriod> names) {
         PersonEntity entity = new PersonEntity();
         entity.id = person.id().value();
         entity.realmId = realmId.value();
@@ -179,22 +198,42 @@ public class JpaPersonStore implements PersonStore {
         entity.counted = true;
         copyToEntity(person, entity);
         em.persist(entity);
-        PersonNames.insertNames(em, realmId, person.id(), person.names());
+        // The rows of the names refer to this one. Hibernate groups inserts by entity type, so this row goes to
+        // the database now, before a row that needs it.
+        em.flush();
+        names.forEach(period -> PersonNames.insertRows(em, realmId, period));
     }
 
     @Override
     public void updateExisting(Person person) {
         PersonEntity entity = findEntity(person.id().value()).orElseThrow();
         copyToEntity(person, entity);
-        PersonNames.replaceNames(em, realmId, person.id(), person.names());
         entity.countUp();
+    }
+
+    @Override
+    public void insertNames(PersonNamePeriod names) {
+        Versions.countUpPerson(em, realmId, names.personId().value());
+        PersonNames.insertRows(em, realmId, names);
+    }
+
+    @Override
+    public void updateNames(PersonNamePeriod names) {
+        Versions.countUpPerson(em, realmId, names.personId().value());
+        PersonNames.replaceRows(em, realmId, names);
+    }
+
+    @Override
+    public void deleteNames(PersonId id) {
+        Versions.countUpPerson(em, realmId, id.value());
+        PersonNames.deleteOf(em, realmId, id);
     }
 
     @Override
     public void deleteById(PersonId id) {
         findEntity(id.value()).ifPresent(entity -> {
             ExternalIds.deleteOf(em, realmId, "PERSON", id.value());
-            PersonNames.replaceNames(em, realmId, id, null);
+            PersonNames.deleteOf(em, realmId, id);
             em.remove(entity);
         });
     }
@@ -267,21 +306,22 @@ public class JpaPersonStore implements PersonStore {
     }
 
     /**
-     * Reads the names of people in one query, and gives each person its names.
+     * Reads the names of people for one date in one query, and gives each person its names.
      *
      * @param em the entity manager
      * @param realmId the ID of the realm
      * @param entities the rows of the people
+     * @param date the date of the names, or null for the names of the last period
      * @return the people in the same order
      */
-    static List<Person> withNames(EntityManager em, RealmId realmId, List<PersonEntity> entities) {
-        Map<PersonId, Localized<PersonName>> names = PersonNames.readByIds(em, realmId,
-                entities.stream().map(e -> new PersonId(e.id)).toList());
+    static List<Person> withNames(EntityManager em, RealmId realmId, List<PersonEntity> entities, LocalDate date) {
+        Map<PersonId, PersonNamePeriod> names = PersonNames.readByIds(em, realmId,
+                entities.stream().map(e -> new PersonId(e.id)).toList(), date);
         return entities.stream()
                 .map(e -> {
                     PersonId id = new PersonId(e.id);
-                    return new Person(id, StoredIds.userId(e.userId), names.get(id), e.attributes,
-                            SourceSystem.ofStored(e.source), e.version);
+                    return new Person(id, StoredIds.userId(e.userId), null, e.attributes,
+                            SourceSystem.ofStored(e.source), e.version).withNames(names.get(id));
                 })
                 .toList();
     }

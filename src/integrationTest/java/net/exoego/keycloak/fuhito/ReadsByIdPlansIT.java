@@ -228,7 +228,11 @@ class ReadsByIdPlansIT {
             String byUser = "from fuhito_person p where p.realm_id = " + REALM + " and p.user_id = 'ex-new-user-7'";
             String like = " like '%sato%' escape '!'";
             String text = " and (exists (select 1 from fuhito_person_name n where n.person_id = p.id"
-                    + " and (lower(n.name)" + like + " or lower(n.phonetic_name)" + like + "))"
+                    + " and (lower(n.name)" + like + " or lower(n.phonetic_name)" + like + ")"
+                    + " and (n.valid_to is null or n.valid_to > date '2026-06-15')"
+                    + " and (n.valid_from is null or n.valid_from <= date '2026-06-15' or not exists (select 1"
+                    + " from fuhito_person_name o where o.person_id = n.person_id"
+                    + " and (o.valid_from is null or o.valid_from < n.valid_from))))"
                     + " or exists (select 1 from user_entity u where u.id = p.user_id and u.realm_id = " + REALM
                     + " and (lower(u.first_name)" + like + " or lower(u.last_name)" + like + ")))";
             String staffNumber = " and exists (select 1 from fuhito_employment m where m.realm_id = " + REALM
@@ -255,7 +259,7 @@ class ReadsByIdPlansIT {
                         if (Set.of("idx_fuhito_employment_staff_number", "idx_fuhito_employment_person")
                                 .contains(name)) {
                             found.add(BY_STAFF_NUMBER);
-                        } else if (name.contains("fuhito") && !name.equals("pk_fuhito_person_name")) {
+                        } else if (name.contains("fuhito") && !name.contains("fuhito_person_name")) {
                             found.add(name);
                         }
                     }

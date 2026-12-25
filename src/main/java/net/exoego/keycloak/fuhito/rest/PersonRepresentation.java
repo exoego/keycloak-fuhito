@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.rest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,7 +36,8 @@ public record PersonRepresentation(
         @Schema(description = "The ID of the linked Keycloak user. One user is linked to at most one person.")
         String userId,
         @Schema(
-                description = "The name in the language of the request. It is the one whose key is the first tag of "
+                description = "The name of the date of the read in the language of the request. It is the one whose "
+                        + "key is the first tag of "
                         + "`Accept-Language` by `q`, with case ignored. Else it is the one of the language alone, such "
                         + "as `en` for `en-GB`, else the primary one. A tag goes through no mapping, so `iw` does not "
                         + "find `he`. A tag with `q=0` is never used. A request with no `Accept-Language`, or with no "
@@ -66,10 +68,24 @@ public record PersonRepresentation(
                         + "`java.util.Locale.toLanguageTag()` gives back, such as `en-US` and not `en-us`, or `he` "
                         + "and not `iw`. Another form fails with 400 and `invalid.language_tag`. A person with no "
                         + "linked user needs them. A person with a linked user can have none, and a response then has "
-                        + "the name of the user in `name`.")
+                        + "the name of the user in `name`. A read has the names of its date. A write of a stored "
+                        + "person with none removes the names of every period.")
         Map<String, PersonName> names,
         @Schema(description = "Free values that the realm defines.")
         Map<String, Object> attributes,
+        @Schema(
+                description = "The first date of the names. A create without it gives names that hold for every "
+                        + "date. A change without it changes the names of today. A change with it keeps the old "
+                        + "names for the dates before. A write with it and no names fails with 400 and "
+                        + "`person.valid_from_needs_names`. A read leaves it out for names that hold from the "
+                        + "start, and for a person with no names.")
+        LocalDate validFrom,
+        @Schema(
+                description = "The first date after the names. It is missing for no end. A write of a stored person "
+                        + "with another value than the end of the names that it changes fails with 400 and "
+                        + "`invalid.value_fixed`.",
+                readOnly = true)
+        LocalDate validTo,
         @Schema(
                 description = "The ID of the person in the system that `source` names. A write stores it as the "
                         + "ID of that system, in place of the one that the system had. A read gives every ID in "
@@ -92,7 +108,8 @@ public record PersonRepresentation(
         List<ExternalIdPairRepresentation> externalIds) implements Versioned {
 
     // The fields that only a response fills.
-    static final List<String> READ_ONLY = List.of("id", "name", "nameSource", "phoneticName", "externalIds");
+    static final List<String> READ_ONLY = List.of("id", "name", "nameSource", "phoneticName", "validTo",
+            "externalIds");
 
     static PersonRepresentation ofView(PersonView view, ExternalIdLists ids, Locale language) {
         var p = view.person();
@@ -102,8 +119,8 @@ public record PersonRepresentation(
                 view.nameSource() == null ? null : view.nameSource().name(),
                 read == null ? null : read.phoneticName(),
                 p.names() == null ? null : LanguageTags.textOf(p.names().primaryLanguage()),
-                p.names() == null ? Map.of() : LanguageTags.keysAsText(p.names().byLanguage()), p.attributes(), null,
-                SourceSystem.textOf(p.source()),
+                p.names() == null ? Map.of() : LanguageTags.keysAsText(p.names().byLanguage()), p.attributes(),
+                p.validFrom(), p.validTo(), null, SourceSystem.textOf(p.source()),
                 ExternalIdPairRepresentation.ofIds(ids.ofResource(p.id(), p.source())));
     }
 

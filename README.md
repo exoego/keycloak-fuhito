@@ -29,7 +29,7 @@ What works today:
 - Rollup units that gather org units of other trees in a hierarchy of their own.
 - Mergers and splits of org units, with the units that follow them.
 - Reorganizations of many org units in one transaction.
-- People with or without a Keycloak user, with a name and a phonetic name.
+- People with or without a Keycloak user, with a name and a phonetic name that can change on a date.
 - Employments, each a person at an employer with a staff number, and their periods of service with terms that change over time, such as employment type, grade, leave, and work percentage.
 - External employers, such as a staffing agency, for people that no legal entity of the realm employs.
 - Assignments of a person to any number of org units at once, with job title, occupation, and a primary flag.
