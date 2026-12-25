@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
-import static net.exoego.keycloak.fuhito.RealmExportIT.withNames;
+import static net.exoego.keycloak.fuhito.RealmExportIT.withNamesOfOnePeriod;
 import static net.exoego.keycloak.fuhito.RestoreMissingValuesIT.assertBadValue;
 import static net.exoego.keycloak.fuhito.RestoreMissingValuesIT.withPerson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,7 +22,7 @@ class RestoreLongValuesIT {
         longCode.putArray("hierarchies").addObject().put("id", uuidOf("h-1")).put("code", "c".repeat(100))
                 .put("name", "Project");
         ObjectNode longSource = withPerson();
-        withNames(((ArrayNode) longSource.get("people")).addObject().put("id", uuidOf("p-2"))
+        withNamesOfOnePeriod(((ArrayNode) longSource.get("people")).addObject().put("id", uuidOf("p-2"))
                 .put("source", "s".repeat(100)))
                 .putObject("attributes");
 

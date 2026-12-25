@@ -466,6 +466,12 @@ class RealmExportIT {
         return row;
     }
 
+    // Gives a person of a document of a restore one period of names.
+    static ObjectNode withNamesOfOnePeriod(ObjectNode person) {
+        withNames(person.putArray("versions").addObject().put("id", uuidOf("names of " + person.get("id").asText())));
+        return person;
+    }
+
     private static String errorOf(HttpResponse<String> response) throws Exception {
         assertTrue(response.statusCode() == 400 || response.statusCode() == 409, response.body());
         return Api.jsonBody(response).get("error").asText();

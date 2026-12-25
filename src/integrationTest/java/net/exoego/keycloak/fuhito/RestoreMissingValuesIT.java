@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static net.exoego.keycloak.fuhito.RealmExportIT.withNames;
+import static net.exoego.keycloak.fuhito.RealmExportIT.withNamesOfOnePeriod;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RestoreMissingValuesIT {
@@ -21,7 +22,7 @@ class RestoreMissingValuesIT {
     void aMissingRowOrValueFailsTheRestoreAndNothingIsWritten() throws Exception {
         TestRealm target = TestRealm.newRealm("restore-missing");
         ObjectNode noAttributes = withPerson();
-        withNames(((ArrayNode) noAttributes.get("people")).addObject().put("id", uuidOf("p-2")));
+        withNamesOfOnePeriod(((ArrayNode) noAttributes.get("people")).addObject().put("id", uuidOf("p-2")));
         ObjectNode noTitle = withPerson();
         noTitle.putArray("changeOrders").addObject().put("id", uuidOf("o-1")).put("effectiveDate", "2026-04-01")
                 .put("createdAt", "2026-03-01T00:00:00Z");
@@ -51,7 +52,7 @@ class RestoreMissingValuesIT {
 
     static ObjectNode withPerson() {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        withNames(document.putArray("people").addObject().put("id", uuidOf("p-1"))).putObject("attributes");
+        withNamesOfOnePeriod(document.putArray("people").addObject().put("id", uuidOf("p-1"))).putObject("attributes");
         return document;
     }
 
