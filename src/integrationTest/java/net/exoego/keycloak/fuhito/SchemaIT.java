@@ -190,8 +190,8 @@ class SchemaIT {
                     explain select * from fuhito_period_of_service where id = any('{ex-new-employment-7}')""")
                     .contains("Index Cond: ((id)::text = ANY"));
             assertTrue(planOf(statement, """
-                    explain select * from fuhito_employment_terms where period_of_service_id = 'ex-new-employment-7'
-                    order by valid_from""")
+                    explain select * from fuhito_period_of_service_terms
+                    where period_of_service_id = 'ex-new-employment-7' order by valid_from""")
                     .contains("Index Cond: ((period_of_service_id)::text = 'ex-new-employment-7'::text)"));
             assertTrue(planOf(statement, """
                     explain select * from fuhito_assignment where assignment_id = any('{ex-new-assignment-7}')
@@ -297,7 +297,7 @@ class SchemaIT {
                     + " order by a.assignment_id fetch first 100 rows only", unit);
             assertPlanHas(statement, "explain select count(a.id) " + members, unit);
             assertPlanHas(statement, "explain select * " + members + """
-                     and exists (select 1 from fuhito_employment_terms t where t.realm_id = a.realm_id
+                     and exists (select 1 from fuhito_period_of_service_terms t where t.realm_id = a.realm_id
                     and t.period_of_service_id = a.period_of_service_id and t.status = 'ACTIVE'
                     and t.valid_from <= '2026-04-01'
                     and (t.valid_to is null or t.valid_to > '2026-04-01'))
@@ -314,7 +314,7 @@ class SchemaIT {
                 Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             realmsWithOldStatistics(statement);
-            String terms = "from fuhito_employment_terms t where t.valid_from <= '2026-04-01'"
+            String terms = "from fuhito_period_of_service_terms t where t.valid_from <= '2026-04-01'"
                     + " and (t.valid_to is null or t.valid_to > '2026-04-01') and ";
             String byContractEnd = "from fuhito_period_of_service e where e.realm_id = 'ex-new-realm' and exists "
                     + "(select t.id "
@@ -327,15 +327,15 @@ class SchemaIT {
                     and t.status = 'ACTIVE')""".formatted(realmOfUnit("a", "ex-new-unit-7"), terms),
                     "explain select * " + byContractEnd + " order by e.id fetch first 100 rows only",
                     "explain select count(e.id) " + byContractEnd, "explain select * " + terms + ofPeriodsOfService,
-                    "explain select * from fuhito_employment_terms t where " + ofPeriodsOfService
+                    "explain select * from fuhito_period_of_service_terms t where " + ofPeriodsOfService
                             + " order by t.period_of_service_id, t.valid_from")) {
-                assertPlanHas(statement, explain, "uk_fuhito_employment_terms_from");
+                assertPlanHas(statement, explain, "uk_fuhito_period_of_service_terms_from");
             }
             assertTrue(assertThrows(java.sql.SQLException.class, () -> statement.execute("""
-                    insert into fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, status,
+                    insert into fuhito_period_of_service_terms (id, realm_id, period_of_service_id, valid_from, status,
                     attributes)
                     values ('ex-new-terms-0', 'ex-new-realm', 'ex-new-employment-7', '2026-05-01', 'ACTIVE', '{}')"""))
-                    .getMessage().contains("ex_fuhito_employment_terms_period"));
+                    .getMessage().contains("ex_fuhito_period_of_service_terms_period"));
             connection.rollback();
         }
     }

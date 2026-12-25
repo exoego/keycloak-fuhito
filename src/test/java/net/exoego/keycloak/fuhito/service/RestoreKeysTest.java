@@ -7,10 +7,10 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
@@ -27,8 +27,8 @@ class RestoreKeysTest {
     private static RealmExport termsExport(LocalDate... periods) {
         List<RealmExport.Terms> terms = new ArrayList<>();
         for (int i = 0; i < periods.length; i += 2) {
-            terms.add(new RealmExport.Terms(idNamed("t-" + i, EmploymentTermsId::new), periods[i], periods[i + 1], null,
-                    null, "ACTIVE", null, null, null, Map.of()));
+            terms.add(new RealmExport.Terms(idNamed("t-" + i, PeriodOfServiceTermsId::new), periods[i], periods[i + 1],
+                    null, null, "ACTIVE", null, null, null, Map.of()));
         }
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, null,
                 List.of(new RealmExport.PeriodOfServiceRow(idNamed("e-1", PeriodOfServiceId::new), 1L,
@@ -70,17 +70,17 @@ class RestoreKeysTest {
                 LocalDate.parse("2021-04-01"), LocalDate.parse("2021-04-01"),
                 null)));
         assertError("restore.overlap", termsExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2021-04-02"),
-                LocalDate.parse("2021-04-01"), null), "employment-terms",
+                LocalDate.parse("2021-04-01"), null), "period-of-service-terms",
                 "t-2", "validFrom", "t-0");
     }
 
     @Test
     void theRowThatStartsLaterIsTheOneThatFails() {
         assertError("restore.overlap", termsExport(LocalDate.parse("2021-04-01"), null, LocalDate.parse("2020-04-01"),
-                LocalDate.parse("2022-04-01")), "employment-terms",
+                LocalDate.parse("2022-04-01")), "period-of-service-terms",
                 "t-0", "validFrom", "t-2");
         assertError("restore.overlap", termsExport(LocalDate.parse("2020-04-01"), null, LocalDate.parse("2020-04-01"),
-                null), "employment-terms", "t-2",
+                null), "period-of-service-terms", "t-2",
                 "validFrom", "t-0");
     }
 

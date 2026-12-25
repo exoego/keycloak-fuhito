@@ -14,9 +14,9 @@ Which way a law requires depends on the law, the country, and the reason for kee
 | The staff number | Employments |
 | The number of a license or certificate | Qualifications |
 | The ID in another system | The IDs that systems have for people, periods of service, assignments, qualifications, reporting lines, and roles over org units |
-| Why the person was on leave | Employment terms |
+| Why the person was on leave | The terms of a period of service |
 | Why a period of service ended | Periods of service |
-| Free values that the realm defines | The attributes of people, employment terms, assignments, and qualifications |
+| Free values that the realm defines | The attributes of people, the terms of periods of service, assignments, and qualifications |
 | Text that can name the person | The title, the note, and the external reference of change orders |
 | Where and when the person worked, with job title and occupation | Periods of service, assignments, reporting lines, and roles over org units |
 

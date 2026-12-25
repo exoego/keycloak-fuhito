@@ -66,7 +66,7 @@ final class MemberQueries {
 
     // For one unit, the realm of the assignment comes from a sub-select, and the terms take it from there.
     private static final QueryText WITH_STATUS = QueryText.ofConstant("""
-             and exists (select 1 from EmploymentTermsEntity e where e.realmId = a.realmId
+             and exists (select 1 from PeriodOfServiceTermsEntity e where e.realmId = a.realmId
             and e.periodOfServiceId = a.periodOfServiceId and e.status = :status and e.""")
             .followedBy(TreeQuery.onDate("e")).followedBy(")");
 

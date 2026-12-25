@@ -25,7 +25,7 @@ import net.exoego.keycloak.fuhito.service.MaskedPeople;
  */
 public class JpaMaskedPeople implements MaskedPeople {
 
-    private static final String MASKED = "select m.personId from UserMaskEntity m where m.realmId = :realmId";
+    private static final String MASKED = "select m.personId from PersonMaskEntity m where m.realmId = :realmId";
 
     // The person of each record of a kind, as a realm and an ID. A reporting line has two.
     private static final Map<ExternalIdRow.ResourceKind, List<QueryText>> OWNERS = Map.of(
@@ -87,7 +87,7 @@ public class JpaMaskedPeople implements MaskedPeople {
         }
         if (people.isEmpty() || people.containsKey(personId)) {
             return people.computeIfAbsent(personId, id -> !em.createQuery("""
-                            select m.id from UserMaskEntity m where m.realmId = :realmId
+                            select m.id from PersonMaskEntity m where m.realmId = :realmId
                             and m.personId = :personId""", String.class)
                     .setParameter("realmId", realmId.value())
                     .setParameter("personId", id.value())

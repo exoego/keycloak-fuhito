@@ -61,6 +61,7 @@ import net.exoego.keycloak.fuhito.service.OrgUnitRange;
 import net.exoego.keycloak.fuhito.service.OrgUnitService;
 import net.exoego.keycloak.fuhito.service.OrgUnitStores;
 import net.exoego.keycloak.fuhito.service.OrganizationLinkService;
+import net.exoego.keycloak.fuhito.service.PersonMaskingService;
 import net.exoego.keycloak.fuhito.service.PersonService;
 import net.exoego.keycloak.fuhito.service.PromotionService;
 import net.exoego.keycloak.fuhito.service.QualificationService;
@@ -77,7 +78,6 @@ import net.exoego.keycloak.fuhito.service.SyncWork;
 import net.exoego.keycloak.fuhito.service.Today;
 import net.exoego.keycloak.fuhito.service.UnitDays;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
-import net.exoego.keycloak.fuhito.service.UserMaskingService;
 import net.exoego.keycloak.fuhito.store.JobRunStore;
 import net.exoego.keycloak.fuhito.store.OrganizationDirectory;
 import net.exoego.keycloak.fuhito.store.UserAttributeSource;
@@ -218,8 +218,8 @@ final class RealmServices {
         return new HierarchyService(new JpaHierarchyStore(entityManager, realmId), units);
     }
 
-    UserMaskingService userMaskingService() {
-        return new UserMaskingService(new JpaUserDataMasker(entityManager, realmId),
+    PersonMaskingService personMaskingService() {
+        return new PersonMaskingService(new JpaUserDataMasker(entityManager, realmId),
                 new JpaPeriodOfServiceStore(entityManager, realmId), clock, Clock.systemUTC());
     }
 

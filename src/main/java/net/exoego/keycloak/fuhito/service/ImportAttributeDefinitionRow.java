@@ -29,7 +29,7 @@ public record ImportAttributeDefinitionRow(
         String externalId,
         @Schema(
                 description = "The kind of resource. A row of a stored definition may leave it out.",
-                enumeration = {"ORG_UNIT", "PERSON", "EMPLOYMENT_TERMS", "ASSIGNMENT", "QUALIFICATION",
+                enumeration = {"ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE_TERMS", "ASSIGNMENT", "QUALIFICATION",
                     "REF_ITEM"})
         String target,
         @Schema(description = "The name in `attributes`, which no other definition of the target has. A row of "

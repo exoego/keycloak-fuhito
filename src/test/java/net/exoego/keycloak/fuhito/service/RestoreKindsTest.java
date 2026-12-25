@@ -11,11 +11,11 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -48,7 +48,7 @@ class RestoreKindsTest {
                 null, null, "ja", Map.of(), idNamed("UNIT_TYPE", RefItemId::new),
                 idNamed("WORK_LOCATION", RefItemId::new), idNamed("COST_CENTER", RefItemId::new), 0, Map.of())),
                 List.of(), List.of(), null);
-        RealmExport.Terms terms = new RealmExport.Terms(idNamed("t-1", EmploymentTermsId::new),
+        RealmExport.Terms terms = new RealmExport.Terms(idNamed("t-1", PeriodOfServiceTermsId::new),
                 LocalDate.parse("2020-04-01"), null, idNamed("EMPLOYMENT_TYPE", RefItemId::new),
                 idNamed(gradeId, RefItemId::new), "ON_LEAVE", idNamed("LEAVE_REASON", RefItemId::new), null, null,
                 Map.of());
@@ -96,7 +96,7 @@ class RestoreKindsTest {
                 List.of(newDefinition("REF_ITEM", "site"),
                         new RealmExport.Definition(idNamed("d-2", AttributeDefinitionId::new), 1L, "PERSON", "note",
                         "STRING", null, false, false)), "GRADE")));
-        assertBroken(documentWith(itemsOf(), List.of(), "UNIT_ROLE"), "employment-terms", "t-1", "gradeId",
+        assertBroken(documentWith(itemsOf(), List.of(), "UNIT_ROLE"), "period-of-service-terms", "t-1", "gradeId",
                 "ref_item.unknown");
     }
 

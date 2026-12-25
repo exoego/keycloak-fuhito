@@ -81,7 +81,7 @@ class RestoreKeyCasesTest {
                         + "\"validFrom\": \"2021-04-01\"}", "org-unit-parents", "l-2", "hierarchy", "l-1"),
                 new Case("/periodsOfService/0/terms", "{\"id\": \"t-2\", \"validFrom\": \"2021-04-01\", "
                         + "\"status\": \"ON_LEAVE\", \"attributes\": {}}",
-                        "employment-terms", "t-2", "validFrom", "t-1"),
+                        "period-of-service-terms", "t-2", "validFrom", "t-1"),
                 new Case("/assignments/0/periods", "{\"rowId\": \"r-2\", \"periodOfServiceId\": \"e-1\", "
                         + "\"orgUnitId\": \"u-2\", \"validFrom\": \"2021-04-01\", \"attributes\": {}}",
                         "assignments", "r-2", "validFrom", "r-1"),

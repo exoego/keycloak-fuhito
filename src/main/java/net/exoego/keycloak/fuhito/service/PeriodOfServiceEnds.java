@@ -16,10 +16,10 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.Employer;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PropagatedChange;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.UnitRole;
@@ -170,16 +170,16 @@ final class PeriodOfServiceEnds {
     }
 
     private void endTerms(List<PeriodOfServiceId> periodOfServiceIds, LocalDate to) {
-        Map<PeriodOfServiceId, List<EmploymentTerms>> terms = store.termsOf(periodOfServiceIds).stream()
-                .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
-        List<EmploymentTermsId> removed = new ArrayList<>();
-        List<EmploymentTerms> ended = new ArrayList<>();
+        Map<PeriodOfServiceId, List<PeriodOfServiceTerms>> terms = store.termsOf(periodOfServiceIds).stream()
+                .collect(Collectors.groupingBy(PeriodOfServiceTerms::periodOfServiceId));
+        List<PeriodOfServiceTermsId> removed = new ArrayList<>();
+        List<PeriodOfServiceTerms> ended = new ArrayList<>();
         for (PeriodOfServiceId id : periodOfServiceIds) {
-            List<EmploymentTerms> of = terms.getOrDefault(id, List.of());
+            List<PeriodOfServiceTerms> of = terms.getOrDefault(id, List.of());
             if (to != null) {
                 of.stream().filter(t -> !t.period().from().isBefore(to)).forEach(t -> removed.add(t.id()));
             }
-            EmploymentTerms last = of.stream()
+            PeriodOfServiceTerms last = of.stream()
                     .filter(t -> to == null || t.period().from().isBefore(to))
                     .reduce((first, second) -> second)
                     .orElseThrow();

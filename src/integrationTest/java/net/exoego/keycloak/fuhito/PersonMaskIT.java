@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class UserMaskIT {
+class PersonMaskIT {
 
     static JsonNode createdBody(HttpResponse<String> response) throws Exception {
         assertEquals(201, response.statusCode(), response.body());
@@ -40,15 +40,15 @@ class UserMaskIT {
     }
 
     static TestRealm realmWithRefItems() throws Exception {
-        TestRealm realm = TestRealm.withEmployer("user-mask");
+        TestRealm realm = TestRealm.withEmployer("person-mask");
         realm.refItem("EMPLOYMENT_TYPE", "full-time", "常勤");
         realm.refItem("JOB_TITLE", "chief", "主任");
         realm.refItem("OCCUPATION", "nurse", "看護師");
         realm.refItem("QUALIFICATION", "license", "免許");
         realm.refItem("LEAVE_REASON", "sick-leave", "病気休職");
         realm.refItem("END_REASON", "dismissal", "解雇");
-        realm.defineAttribute("EMPLOYMENT_TERMS", "住所", "STRING");
-        realm.defineAttribute("EMPLOYMENT_TERMS", "理由", "STRING");
+        realm.defineAttribute("PERIOD_OF_SERVICE_TERMS", "住所", "STRING");
+        realm.defineAttribute("PERIOD_OF_SERVICE_TERMS", "理由", "STRING");
         realm.defineAttribute("ASSIGNMENT", "内線", "STRING");
         realm.defineAttribute("QUALIFICATION", "発行", "STRING");
         return realm;
@@ -202,9 +202,9 @@ class UserMaskIT {
 
         // Erasing is still possible after masking, and removes the mark too.
         String person = Api.jsonBody(api.sendGet("/users/" + removed + "/history")).get("personId").asText();
-        assertEquals("1", KeycloakEnvironment.runSql("select count(*) from fuhito_user_mask where person_id = '" + person + "'"));
+        assertEquals("1", KeycloakEnvironment.runSql("select count(*) from fuhito_person_mask where person_id = '" + person + "'"));
         assertEquals(204, api.sendDelete("/users/" + removed + "/data").statusCode());
-        assertEquals("0", KeycloakEnvironment.runSql("select count(*) from fuhito_user_mask where person_id = '" + person + "'"));
+        assertEquals("0", KeycloakEnvironment.runSql("select count(*) from fuhito_person_mask where person_id = '" + person + "'"));
     }
 
     @Test

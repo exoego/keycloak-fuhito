@@ -10,7 +10,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
@@ -167,8 +167,8 @@ public record RealmExport(
             RefItemId endReasonId, String source, PeriodOfServiceId continuesPeriodOfServiceId, List<Terms> terms) {
     }
 
-    @Schema(name = "ExportEmploymentTerms")
-    public record Terms(EmploymentTermsId id, LocalDate validFrom, LocalDate validTo, RefItemId employmentTypeId,
+    @Schema(name = "ExportPeriodOfServiceTerms")
+    public record Terms(PeriodOfServiceTermsId id, LocalDate validFrom, LocalDate validTo, RefItemId employmentTypeId,
             RefItemId gradeId, String status, RefItemId leaveReasonId, BigDecimal workPercent,
             LocalDate contractEndDate, Map<String, Object> attributes) {
     }

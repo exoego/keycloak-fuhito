@@ -58,7 +58,7 @@ Reads, the mask, and the erase work by person. Each has a shortcut by the ID of 
 | Employment | 雇用 | A person at an employer, with the staff number that the employer gives. It holds the periods of service of the person there. No request writes it. A new period of service finds it by the staff number, or starts it. |
 | Period of service | 在籍期間 | The relationship between a person and an employer, for a period. The employer is a legal entity of the realm, or an external employer. It never changes for one period of service. It also covers people who are not direct employees, such as agency staff (派遣社員) and contractors. Their employer is the agency or the contractor, an external employer. Leaving ends the period of service. |
 | External Employer | 外部の雇用主 | An employer outside the realm, such as a staffing agency or a contractor. It is a reference item of the kind `EXTERNAL_EMPLOYER`, not an org unit. |
-| Employment Terms | 雇用条件 | The conditions of a period of service that change over time. They are the employment type, the grade, the status with its leave reason, the work ratio, and the contract end date. |
+| Terms of a period of service | 雇用条件 | The conditions of a period of service that change over time. They are the employment type, the grade, the status with its leave reason, the work ratio, and the contract end date. |
 | Contract End Date | 契約期間満了日 | The last day of the fixed-term contract in force. An indefinite contract has none. |
 | Employment Type | 雇用形態 | The category of the contract, for example full-time, part-time, or temporary. |
 | Grade | 等級 | A rank level used for pay or seniority. |
@@ -177,7 +177,7 @@ An org unit, a person, a period of service, an assignment, and a qualification k
 
 ## Free attributes
 
-Org units, people, employment terms, assignments, qualifications, and reference items have `attributes`, a JSON object for values that the realm needs.
+Org units, people, the terms of periods of service, assignments, qualifications, and reference items have `attributes`, a JSON object for values that the realm needs.
 A realm defines each name with `POST /attribute-definitions` before a write gives it, so that products use one name for one thing.
 
 - The attributes of one write are at most 64 KB as JSON, counted in bytes of UTF-8. A larger write fails with `attribute.too_large`.
@@ -321,7 +321,7 @@ A kind of reference data that a realm added keeps its names the same way, with o
 - One root org unit for each hospital.
 - Each hospital has departments and wards below it. Its committees are lateral units below the hospital.
 - A physician has a primary assignment in one hospital and a concurrent assignment in another.
-- A part-time nurse has employment terms with a part-time employment type and a work ratio.
+- The terms of the period of service of a part-time nurse have a part-time employment type and a work ratio.
 - A nurse on parental leave has the status "on leave" and the leave reason "parental leave". The assignment stays.
 - A nurse who accepted an offer has a period of service that starts on the first day. Reads before that date do not show the nurse as a member.
 - A reorganization on April 1 is one change order that renames and moves many units on that date.

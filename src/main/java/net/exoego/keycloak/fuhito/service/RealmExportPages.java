@@ -15,7 +15,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.BusinessDay;
 import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.HierarchyCode;
@@ -205,9 +205,9 @@ public final class RealmExportPages {
     }
 
     private ExportPage periodsOfService(List<PeriodOfService> found) {
-        Map<PeriodOfServiceId, List<EmploymentTerms>> terms = found.isEmpty() ? Map.of()
+        Map<PeriodOfServiceId, List<PeriodOfServiceTerms>> terms = found.isEmpty() ? Map.of()
                 : export.termsOf(found.stream().map(PeriodOfService::id).toList()).stream()
-                        .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId));
+                        .collect(Collectors.groupingBy(PeriodOfServiceTerms::periodOfServiceId));
         return toPage(found, e -> e.id().value(), e -> new PeriodOfServiceRow(e.id(),
                 e.version(), e.employmentId(), e.personId(),
                 e.employer().legalEntityId(),

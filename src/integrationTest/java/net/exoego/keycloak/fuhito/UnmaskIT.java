@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.UserMaskIT.createdBody;
+import static net.exoego.keycloak.fuhito.PersonMaskIT.createdBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,13 +22,13 @@ class UnmaskIT {
 
     @Test
     void aPersonTakesEveryWriteAgainAfterTheMaskIsTakenAway() throws Exception {
-        TestRealm realm = UserMaskIT.realmWithRefItems();
+        TestRealm realm = PersonMaskIT.realmWithRefItems();
         Api api = realm.api;
         String unit = createdBody(api.postJson("/org-units",
                 "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": "
                 + "\"1病棟\"}}, \"validFrom\": \"2020-04-01\"}")).get("id").asText();
         String left = realm.createUser("left");
-        List<String> ids = UserMaskIT.hireUser(realm, left, unit, "N-001");
+        List<String> ids = PersonMaskIT.hireUser(realm, left, unit, "N-001");
         String person = Api.jsonBody(api.postJson("/users/" + left + "/mask", "")).get("personId").asText();
         long masked = Api.jsonBody(api.sendGet("/people/" + person)).get("version").asLong();
         String back = "{\"userId\": \"" + left + "\", \"validFrom\": \"2030-04-01\", \"staffNumber\": \"N-001\"}";

@@ -73,7 +73,7 @@ class PeriodsOfServiceIT {
 
     @Test
     void startsATemporaryPartTimePeriodOfService() throws Exception {
-        realm.defineAttribute("EMPLOYMENT_TERMS", "note", "STRING");
+        realm.defineAttribute("PERIOD_OF_SERVICE_TERMS", "note", "STRING");
         JsonNode periodOfService = createdBody(api.postJson("/periods-of-service", "{\"userId\": \"" + doctor + "\", "
                 + "\"validFrom\": \"2026-04-01\", \"validTo\": \"2027-04-01\", \"staffNumber\": \"000777\", "
                 + "\"employmentType\": \"temporary\", \"grade\": \"g3\", \"workPercent\": 60.5, "
@@ -341,7 +341,7 @@ class PeriodsOfServiceIT {
 
     @Test
     void anEmptyListFailsInTheAttributesOfTheTerms() throws Exception {
-        realm.textList("EMPLOYMENT_TERMS", "shifts");
+        realm.textList("PERIOD_OF_SERVICE_TERMS", "shifts");
         String user = "{\"userId\": \"" + realm.createUser("empty-lists") + "\", \"validFrom\": \"2026-04-01\", ";
         HttpResponse<String> start = api.postJson("/periods-of-service", user + "\"attributes\": {\"shifts\": []}}");
         assertEquals("invalid.blank", errorOf(400, start));

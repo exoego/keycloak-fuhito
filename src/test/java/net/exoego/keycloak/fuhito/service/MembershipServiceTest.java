@@ -596,7 +596,7 @@ class MembershipServiceTest {
         AssignmentId third = assignToUnit(rehire, ward,
                 regularMemberFrom(LocalDate.parse("2028-04-01")).withPrimary(true).withDisplayOrder(0));
 
-        UserHistory history = service.historyOf(userId("clerk"), periodsOfService, assignments);
+        PersonHistory history = service.historyOf(userId("clerk"), periodsOfService, assignments);
 
         assertEquals(userId("clerk"), history.userId());
         assertEquals(CLERK, history.personId());

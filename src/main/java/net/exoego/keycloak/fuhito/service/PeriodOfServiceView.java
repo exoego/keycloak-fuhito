@@ -8,7 +8,7 @@ import net.exoego.keycloak.fuhito.domain.ExternalEmployerCode;
 import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 
 /**
  * A period of service with all its terms over time.
@@ -29,7 +29,7 @@ public record PeriodOfServiceView(PeriodOfService periodOfService, ExternalEmplo
      * @param grade the code of the grade, or null
      * @param leaveReason the code of the leave reason, or null
      */
-    public record TermsView(EmploymentTerms terms, EmploymentTypeCode employmentType, GradeCode grade,
+    public record TermsView(PeriodOfServiceTerms terms, EmploymentTypeCode employmentType, GradeCode grade,
             LeaveReasonCode leaveReason) {
     }
 }

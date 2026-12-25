@@ -26,7 +26,7 @@ class AttributeNullsIT {
     static {
         TABLES.put("ORG_UNIT", "fuhito_org_unit_version");
         TABLES.put("PERSON", "fuhito_person");
-        TABLES.put("EMPLOYMENT_TERMS", "fuhito_employment_terms");
+        TABLES.put("PERIOD_OF_SERVICE_TERMS", "fuhito_period_of_service_terms");
         TABLES.put("ASSIGNMENT", "fuhito_assignment");
         TABLES.put("QUALIFICATION", "fuhito_qualification");
         TABLES.put("REF_ITEM", "fuhito_ref_item");

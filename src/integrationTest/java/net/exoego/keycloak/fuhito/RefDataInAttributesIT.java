@@ -48,11 +48,11 @@ class RefDataInAttributesIT {
         createKind(api, "site");
         createKind(api, "region");
         realm.refItem("QUALIFICATION", "license", "免許");
-        for (String target : List.of("ORG_UNIT", "PERSON", "EMPLOYMENT_TERMS", "ASSIGNMENT", "QUALIFICATION",
+        for (String target : List.of("ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE_TERMS", "ASSIGNMENT", "QUALIFICATION",
                 "REF_ITEM")) {
             createDefinition(api, target, "site", "site", false);
         }
-        createDefinition(api, "EMPLOYMENT_TERMS", "sites", "site", true);
+        createDefinition(api, "PERIOD_OF_SERVICE_TERMS", "sites", "site", true);
         createDefinition(api, "PERSON", "region", "region", false);
         String tokyo = realm.refItem("site", "tokyo", "東京");
         String osaka = realm.refItem("site", "osaka", "大阪");
@@ -86,8 +86,8 @@ class RefDataInAttributesIT {
                 + ", \"attributes\": {\"site\": \"sendai\"}}").statusCode());
 
         assertInUse(api, tokyo, "PERSON", "site");
-        assertInUse(api, osaka, "EMPLOYMENT_TERMS", "sites");
-        assertInUse(api, nagoya, "EMPLOYMENT_TERMS", "sites");
+        assertInUse(api, osaka, "PERIOD_OF_SERVICE_TERMS", "sites");
+        assertInUse(api, nagoya, "PERIOD_OF_SERVICE_TERMS", "sites");
         // Only the version before 2021 has it.
         assertInUse(api, kyoto, "ORG_UNIT", "site");
         assertInUse(api, fukuoka, "ASSIGNMENT", "site");
@@ -109,11 +109,11 @@ class RefDataInAttributesIT {
         TestRealm realm = TestRealm.newRealm("ref-kind-in-definition");
         Api api = realm.api;
         createKind(api, "shift-system");
-        String definition = createDefinition(api, "EMPLOYMENT_TERMS", "shiftSystem", "shift-system", false);
+        String definition = createDefinition(api, "PERIOD_OF_SERVICE_TERMS", "shiftSystem", "shift-system", false);
 
         JsonNode error = errorOf(409, api.deleteWithVersion("/ref-kinds/shift-system"));
         assertEquals("ref_kind.in_use", error.get("error").asText());
-        assertEquals(List.of("shift-system", "EMPLOYMENT_TERMS", "shiftSystem"), List.of(
+        assertEquals(List.of("shift-system", "PERIOD_OF_SERVICE_TERMS", "shiftSystem"), List.of(
                 error.get("params").get("code").asText(), error.get("params").get("target").asText(),
                 error.get("params").get("name").asText()));
 

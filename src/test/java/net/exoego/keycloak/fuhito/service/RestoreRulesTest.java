@@ -9,12 +9,12 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
@@ -74,8 +74,8 @@ class RestoreRulesTest {
                 idNamed(employmentId, EmploymentId::new), idNamed(personId, PersonId::new),
                 idNamed(employerId, OrgUnitId::new), idNamed(externalEmployerId, RefItemId::new),
                 LocalDate.parse("2020-04-01"), null, "S-1", null, null, null,
-                List.of(new RealmExport.Terms(idNamed("t-" + id, EmploymentTermsId::new), LocalDate.parse("2020-04-01"),
-                null, null, null, "ACTIVE", null, null, null, Map.of())));
+                List.of(new RealmExport.Terms(idNamed("t-" + id, PeriodOfServiceTermsId::new),
+                        LocalDate.parse("2020-04-01"), null, null, null, "ACTIVE", null, null, null, Map.of())));
     }
 
     private static RealmExport.AssignmentRows newAssignment(String id) {
@@ -115,7 +115,7 @@ class RestoreRulesTest {
         return new RealmExport.PeriodOfServiceRow(idNamed(id, PeriodOfServiceId::new), 1L,
                 idNamed("m-" + id, EmploymentId::new), idNamed("p-1", PersonId::new), idNamed("u-1", OrgUnitId::new),
                 null, from, to, null, null, null, idNamed(continues, PeriodOfServiceId::new),
-                List.of(new RealmExport.Terms(idNamed("t-" + id, EmploymentTermsId::new), from, to, null, null,
+                List.of(new RealmExport.Terms(idNamed("t-" + id, PeriodOfServiceTermsId::new), from, to, null, null,
                 "ACTIVE", null, null, null, Map.of())));
     }
 

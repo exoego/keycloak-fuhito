@@ -162,17 +162,17 @@ final class RestoreRules {
         terms.sort(Comparator.comparing(RealmExport.Terms::validFrom));
         // The terms cover the period of service with no gaps.
         if (!period.from().equals(terms.getFirst().validFrom())) {
-            throw brokenRule("employment-terms", terms.getFirst().id(), "validFrom", null);
+            throw brokenRule("period-of-service-terms", terms.getFirst().id(), "validFrom", null);
         }
-        requireNoGaps("employment-terms", terms, RealmExport.Terms::id,
+        requireNoGaps("period-of-service-terms", terms, RealmExport.Terms::id,
                 t -> new ValidPeriod(t.validFrom(), t.validTo()));
         if (!Objects.equals(period.to(), terms.getLast().validTo())) {
-            throw brokenRule("employment-terms", terms.getLast().id(), "validTo", null);
+            throw brokenRule("period-of-service-terms", terms.getLast().id(), "validTo", null);
         }
         for (RealmExport.Terms t : terms) {
-            checkRule("employment-terms", t.id(), "leaveReasonId",
+            checkRule("period-of-service-terms", t.id(), "leaveReasonId",
                     () -> EmploymentRules.requireLeave(EmploymentStatus.valueOf(t.status()), t.leaveReasonId()));
-            checkRule("employment-terms", t.id(), "contractEndDate", () -> EmploymentRules.requireContractEnd(
+            checkRule("period-of-service-terms", t.id(), "contractEndDate", () -> EmploymentRules.requireContractEnd(
                     t.contractEndDate(), t.validFrom()));
         }
     }

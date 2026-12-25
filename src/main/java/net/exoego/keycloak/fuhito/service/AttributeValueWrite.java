@@ -22,7 +22,7 @@ public record AttributeValueWrite(AttributeDefinition.Target target, String reso
         return switch (target) {
             case ORG_UNIT -> ResourceType.FUHITO_ORG_UNIT;
             case PERSON -> ResourceType.FUHITO_PERSON;
-            case EMPLOYMENT_TERMS -> ResourceType.FUHITO_PERIOD_OF_SERVICE;
+            case PERIOD_OF_SERVICE_TERMS -> ResourceType.FUHITO_PERIOD_OF_SERVICE;
             case ASSIGNMENT -> ResourceType.FUHITO_ASSIGNMENT;
             case QUALIFICATION -> ResourceType.FUHITO_QUALIFICATION;
             case REF_ITEM -> ResourceType.FUHITO_REF_ITEM;
@@ -34,7 +34,7 @@ public record AttributeValueWrite(AttributeDefinition.Target target, String reso
         return switch (target) {
             case ORG_UNIT -> "fuhito/org-units/";
             case PERSON -> "fuhito/people/";
-            case EMPLOYMENT_TERMS -> "fuhito/periods-of-service/";
+            case PERIOD_OF_SERVICE_TERMS -> "fuhito/periods-of-service/";
             case ASSIGNMENT -> "fuhito/assignments/";
             case QUALIFICATION -> "fuhito/qualifications/";
             case REF_ITEM -> "fuhito/ref-items/";

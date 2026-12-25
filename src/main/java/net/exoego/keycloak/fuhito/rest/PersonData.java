@@ -16,7 +16,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.rest.UsersResource.MaskRepresentation;
 import net.exoego.keycloak.fuhito.service.OrgUnitAccess;
 import net.exoego.keycloak.fuhito.service.PersonService;
-import net.exoego.keycloak.fuhito.service.UserMaskingService;
+import net.exoego.keycloak.fuhito.service.PersonMaskingService;
 import net.exoego.keycloak.fuhito.store.UserDirectory;
 import net.exoego.keycloak.fuhito.store.WriteScopes;
 
@@ -28,7 +28,7 @@ final class PersonData {
     private static final ResourceType RESOURCE_TYPE = ResourceType.FUHITO_PERSON_DATA;
 
     private final RequestContext context;
-    private final UserMaskingService masking;
+    private final PersonMaskingService masking;
     private final UserDirectory users;
     private final Consumer<PersonId> erase;
     private final PersonService people;
@@ -36,7 +36,7 @@ final class PersonData {
     private final OrgUnitAccess access;
 
     // sloplint-allow(custom/too-many-params): each parameter is a collaborator of its own type, so no two can swap
-    PersonData(RequestContext context, UserMaskingService masking, UserDirectory users, Consumer<PersonId> erase,
+    PersonData(RequestContext context, PersonMaskingService masking, UserDirectory users, Consumer<PersonId> erase,
             PersonService people, WriteScopes scopes, OrgUnitAccess access) {
         this.access = access;
         this.scopes = scopes;

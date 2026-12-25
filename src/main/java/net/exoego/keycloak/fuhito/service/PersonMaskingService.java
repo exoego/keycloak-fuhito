@@ -13,10 +13,10 @@ import net.exoego.keycloak.fuhito.store.PeriodOfServiceStore;
 import net.exoego.keycloak.fuhito.store.UserDataMasker;
 
 /**
- * Masks the personal data of a user who left. The records stay, so that applications that refer to them by ID
+ * Masks the personal data of a person who left. The records stay, so that applications that refer to them by ID
  * still find them.
  */
-public class UserMaskingService {
+public class PersonMaskingService {
 
     private final UserDataMasker masker;
     private final PeriodOfServiceStore periodsOfService;
@@ -31,7 +31,7 @@ public class UserMaskingService {
      * @param clock the clock that decides what "today" is
      * @param timestamps the clock for the time of the masking
      */
-    public UserMaskingService(UserDataMasker masker, PeriodOfServiceStore periodsOfService, Clock clock,
+    public PersonMaskingService(UserDataMasker masker, PeriodOfServiceStore periodsOfService, Clock clock,
             Clock timestamps) {
         this.timestamps = timestamps;
         this.masker = masker;

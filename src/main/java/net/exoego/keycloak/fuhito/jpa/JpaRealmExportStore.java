@@ -27,7 +27,7 @@ import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -183,8 +183,8 @@ public class JpaRealmExportStore implements RealmExportStore {
     public Map<PersonId, Instant> maskedAt(Collection<PersonId> personIds) {
         Map<PersonId, Instant> result = new HashMap<>();
         em.createQuery(QueryText.ofTemplate("""
-                        select m from UserMaskEntity m where m.realmId = :realmId and %s""",
-                                ManyIds.isOneOf("m.personId", "ids")).toQueryString(), UserMaskEntity.class)
+                        select m from PersonMaskEntity m where m.realmId = :realmId and %s""",
+                                ManyIds.isOneOf("m.personId", "ids")).toQueryString(), PersonMaskEntity.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("ids", ManyIds.textsOf(personIds))
                 .getResultList().stream()
@@ -198,7 +198,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
+    public List<PeriodOfServiceTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return new JpaPeriodOfServiceStore(em, realmId).termsOf(periodOfServiceIds);
     }
 
@@ -274,7 +274,7 @@ public class JpaRealmExportStore implements RealmExportStore {
             Map.entry("org-unit-successions", OrgUnitSuccessionEntity.class),
             Map.entry("people", PersonEntity.class),
             Map.entry("periods-of-service", PeriodOfServiceEntity.class),
-            Map.entry("employment-terms", EmploymentTermsEntity.class),
+            Map.entry("period-of-service-terms", PeriodOfServiceTermsEntity.class),
             Map.entry("assignments", AssignmentEntity.class),
             Map.entry("reporting-lines", ReportingLineEntity.class),
             Map.entry("unit-roles", UnitRoleEntity.class),
@@ -417,7 +417,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public void restoreMask(PersonId personId, Instant maskedAt) {
-        UserMaskEntity mark = new UserMaskEntity();
+        PersonMaskEntity mark = new PersonMaskEntity();
         mark.id = UUID.randomUUID().toString();
         mark.realmId = realmId.value();
         mark.personId = personId.value();

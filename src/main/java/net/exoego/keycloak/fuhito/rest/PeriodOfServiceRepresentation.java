@@ -121,7 +121,7 @@ public record PeriodOfServiceRepresentation(
         List<Terms> terms) {
 
     @Schema(
-            name = "EmploymentTerms", description = "The conditions of a period of service for a period.",
+            name = "PeriodOfServiceTerms", description = "The conditions of a period of service for a period.",
             requiredProperties = {"version", "validFrom"})
     public record Terms(
             @Schema(description = "The version of the period of service that the caller read.", writeOnly = true)

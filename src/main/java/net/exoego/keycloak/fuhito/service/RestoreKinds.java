@@ -102,10 +102,10 @@ final class RestoreKinds {
                     RefKind.EXTERNAL_EMPLOYER);
             checkItem("periods-of-service", e.id(), "endReasonId", e.endReasonId(), RefKind.END_REASON);
             for (RealmExport.Terms t : orEmpty(e.terms())) {
-                checkItem("employment-terms", t.id(), "employmentTypeId", t.employmentTypeId(),
+                checkItem("period-of-service-terms", t.id(), "employmentTypeId", t.employmentTypeId(),
                         RefKind.EMPLOYMENT_TYPE);
-                checkItem("employment-terms", t.id(), "gradeId", t.gradeId(), RefKind.GRADE);
-                checkItem("employment-terms", t.id(), "leaveReasonId", t.leaveReasonId(), RefKind.LEAVE_REASON);
+                checkItem("period-of-service-terms", t.id(), "gradeId", t.gradeId(), RefKind.GRADE);
+                checkItem("period-of-service-terms", t.id(), "leaveReasonId", t.leaveReasonId(), RefKind.LEAVE_REASON);
             }
         }
         for (RealmExport.AssignmentRows assignment : orEmpty(document.assignments())) {

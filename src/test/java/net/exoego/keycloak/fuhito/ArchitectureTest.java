@@ -69,8 +69,8 @@ class ArchitectureTest {
         assertEquals(Set.of("AttributeDefinitionEntity", "HierarchyEntity", "RealmKindEntity", "RefItemEntity",
                 "RefItemNameEntity", "RefKindNameEntity",
                 "ChangeLogEntity",
-                "AssignmentVersionEntity", "EmploymentTermsEntity", "OrgUnitVersionNameEntity", "PersonNameEntity",
-                "UserMaskEntity",
+                "AssignmentVersionEntity", "PeriodOfServiceTermsEntity", "OrgUnitVersionNameEntity", "PersonNameEntity",
+                "PersonMaskEntity",
                 "ChangeLogCounterEntity", "ErasureEntity", "JobRunEntity", "RealmWriteEntity", "RemovedIdEntity",
                 "RemovedIdKeyEntity"), unfiltered);
     }

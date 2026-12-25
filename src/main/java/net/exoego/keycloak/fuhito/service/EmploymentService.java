@@ -13,13 +13,13 @@ import java.util.stream.Stream;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.Employment;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
@@ -198,21 +198,21 @@ public class EmploymentService {
         LocalDate from = Checks.requiredValue("validFrom", request.validFrom());
         PersonId personId = getPeriodOfService(id).periodOfService().personId();
         guards.units().requireResource(personId);
-        EmploymentTerms current = store.termsOf(id).stream()
+        PeriodOfServiceTerms current = store.termsOf(id).stream()
                 .filter(t -> t.period().containsDate(from))
                 .findFirst()
                 .orElseThrow(() -> FuhitoException.notFound("period_of_service.not_valid_on",
                         Map.of("id", id, "date", from.toString())));
 
         if (current.period().from().equals(from)) {
-            EmploymentTerms corrected = rules.buildTerms(current.id(), id, current.period(), request, current);
+            PeriodOfServiceTerms corrected = rules.buildTerms(current.id(), id, current.period(), request, current);
             rules.requireUnmasked(personId, corrected);
             store.updateTerms(corrected);
         } else {
             List<ValidPeriod> parts = current.period().splitAt(from);
             // Build the new terms first, so that a bad value fails before anything is written.
-            EmploymentTerms next = rules.buildTerms(ExtensionId.randomId(EmploymentTermsId::new), id, parts.get(1),
-                    request, current);
+            PeriodOfServiceTerms next = rules.buildTerms(ExtensionId.randomId(PeriodOfServiceTermsId::new), id,
+                    parts.get(1), request, current);
             rules.requireUnmasked(personId, next);
             store.updateTerms(current.withPeriod(parts.getFirst()));
             store.insertTerms(next);
@@ -437,11 +437,11 @@ public class EmploymentService {
     private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService) {
         return toViews(periodsOfService, store.termsOf(periodsOfService.stream().map(PeriodOfService::id).toList())
                 .stream()
-                .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId)));
+                .collect(Collectors.groupingBy(PeriodOfServiceTerms::periodOfServiceId)));
     }
 
     private List<PeriodOfServiceView> toViews(List<PeriodOfService> periodsOfService,
-            Map<PeriodOfServiceId, List<EmploymentTerms>> terms) {
+            Map<PeriodOfServiceId, List<PeriodOfServiceTerms>> terms) {
         CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.concat(
                 periodsOfService.stream().flatMap(e -> Stream.of(e.employer().externalEmployerId(), e.endReasonId())),
                 terms.values().stream().flatMap(List::stream)

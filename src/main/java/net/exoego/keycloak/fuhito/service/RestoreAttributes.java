@@ -57,8 +57,9 @@ final class RestoreAttributes {
         orEmpty(document.people()).forEach(p -> checkRow(rules, AttributeDefinition.Target.PERSON, "people", p.id(),
                 p.attributes()));
         for (RealmExport.PeriodOfServiceRow periodOfService : orEmpty(document.periodsOfService())) {
-            orEmpty(periodOfService.terms()).forEach(t -> checkRow(rules, AttributeDefinition.Target.EMPLOYMENT_TERMS,
-                    "employment-terms", t.id(), t.attributes()));
+            orEmpty(periodOfService.terms()).forEach(t -> checkRow(rules,
+                    AttributeDefinition.Target.PERIOD_OF_SERVICE_TERMS, "period-of-service-terms", t.id(),
+                    t.attributes()));
         }
         for (RealmExport.AssignmentRows assignment : orEmpty(document.assignments())) {
             orEmpty(assignment.periods()).forEach(r -> checkRow(rules, AttributeDefinition.Target.ASSIGNMENT,

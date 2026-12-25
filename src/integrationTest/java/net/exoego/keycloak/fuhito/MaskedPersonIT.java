@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.fuhito.UserMaskIT.createdBody;
+import static net.exoego.keycloak.fuhito.PersonMaskIT.createdBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,7 +31,7 @@ class MaskedPersonIT {
 
     @BeforeAll
     static void maskOneOfTwoPeople() throws Exception {
-        realm = UserMaskIT.realmWithRefItems();
+        realm = PersonMaskIT.realmWithRefItems();
         realm.refItem("UNIT_ROLE", "approver", "承認者");
         realm.refItem("UNIT_ROLE", "reviewer", "確認者");
         realm.refItem("UNIT_ROLE", "auditor", "監査者");
@@ -43,8 +43,8 @@ class MaskedPersonIT {
         left = realm.createUser("left");
         String other = realm.createUser("other");
         String boss = realm.createUser("boss");
-        List<String> ids = UserMaskIT.hireUser(realm, left, unit, "N-001");
-        List<String> otherIds = UserMaskIT.hireUser(realm, other, unit, "N-002");
+        List<String> ids = PersonMaskIT.hireUser(realm, left, unit, "N-001");
+        List<String> otherIds = PersonMaskIT.hireUser(realm, other, unit, "N-002");
         addRecords(RECORDS, ids, createRole(ids.get(0), "approver", ""), createLine(ids.get(1), boss));
         addRecords(OTHER_RECORDS, otherIds, createRole(otherIds.get(0), "approver", ""),
                 createLine(otherIds.get(1), left));

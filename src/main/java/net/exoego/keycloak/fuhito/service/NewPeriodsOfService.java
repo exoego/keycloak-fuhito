@@ -12,14 +12,14 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -48,7 +48,7 @@ final class NewPeriodsOfService {
     private final Map<PersonId, Optional<Person>> persons = new HashMap<>();
     private final EmploymentsByStaffNumber employments;
     private final Map<PeriodOfServiceId, PeriodOfService> started = new LinkedHashMap<>();
-    private final List<EmploymentTerms> terms = new ArrayList<>();
+    private final List<PeriodOfServiceTerms> terms = new ArrayList<>();
     private final List<ExternalIdRow> rows = new ArrayList<>();
     private final List<PeriodOfServiceId> inserted = new ArrayList<>();
 
@@ -106,7 +106,7 @@ final class NewPeriodsOfService {
         TermsChange firstTerms = new TermsChange(request.validFrom(), request.employmentType(), request.grade(),
                 request.status(), request.leaveReason(), request.workPercent(), request.contractEndDate(),
                 request.attributes());
-        EmploymentTerms first = rules.buildTerms(ExtensionId.randomId(EmploymentTermsId::new), null, period,
+        PeriodOfServiceTerms first = rules.buildTerms(ExtensionId.randomId(PeriodOfServiceTermsId::new), null, period,
                 firstTerms, null);
         Person person = findPerson(personId).orElseThrow(
                 () -> FuhitoException.invalidValue("period_of_service.person_unknown",

@@ -35,9 +35,9 @@ public class JpaReportingLineStore implements ReportingLineStore {
     // every term of a realm that the statistics do not know yet.
     private static QueryText presentOnDate(@CompileTimeConstant final String row, @CompileTimeConstant final String t) {
         return QueryText.ofTemplate("""
-                exists (select 1 from EmploymentTermsEntity %2$s where %2$s.periodOfServiceId = %1$s.periodOfServiceId
-                    and %2$s.status = 'ACTIVE' and %2$s.%3$s)""", QueryText.ofConstant(row), QueryText.ofConstant(t),
-                onDate(t));
+                exists (select 1 from PeriodOfServiceTermsEntity %2$s
+                    where %2$s.periodOfServiceId = %1$s.periodOfServiceId and %2$s.status = 'ACTIVE'
+                    and %2$s.%3$s)""", QueryText.ofConstant(row), QueryText.ofConstant(t), onDate(t));
     }
 
     private static QueryText isActingHead(@CompileTimeConstant final String row, @CompileTimeConstant final String k) {

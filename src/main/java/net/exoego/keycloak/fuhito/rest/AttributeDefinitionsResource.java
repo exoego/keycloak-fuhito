@@ -85,7 +85,7 @@ public class AttributeDefinitionsResource {
     public List<AttributeDefinitionRepresentation> listAttributeDefinitions(
             @Parameter(
                     description = "The kind of resource to keep.",
-                    schema = @Schema(enumeration = {"ORG_UNIT", "PERSON", "EMPLOYMENT_TERMS", "ASSIGNMENT",
+                    schema = @Schema(enumeration = {"ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE_TERMS", "ASSIGNMENT",
                         "QUALIFICATION", "REF_ITEM"}))
             @QueryParam("target") AttributeDefinition.Target target) {
         context.requireReadStructure();

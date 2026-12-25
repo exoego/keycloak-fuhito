@@ -6,10 +6,10 @@ import java.util.Map;
 
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 
 /**
@@ -104,7 +104,7 @@ public class LeaveService {
 
     private static TermsChange withStatus(TermsView current, LocalDate validFrom, EmploymentStatus status,
             LeaveReasonCode reason) {
-        EmploymentTerms terms = current.terms();
+        PeriodOfServiceTerms terms = current.terms();
         return new TermsChange(validFrom, current.employmentType(), current.grade(), status, reason,
                 terms.workPercent(), terms.contractEndDate(), terms.attributes());
     }

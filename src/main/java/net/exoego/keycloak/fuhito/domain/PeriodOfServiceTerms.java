@@ -18,7 +18,7 @@ import java.util.Map;
  * @param contractEndDate the last day of the fixed-term contract in force, or null for an indefinite contract
  * @param attributes free values that the realm defines
  */
-public record EmploymentTerms(EmploymentTermsId id, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
+public record PeriodOfServiceTerms(PeriodOfServiceTermsId id, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
         RefItemId employmentTypeId, RefItemId gradeId, EmploymentStatus status, RefItemId leaveReasonId,
         BigDecimal workPercent, LocalDate contractEndDate, Map<String, Object> attributes) {
 
@@ -28,7 +28,7 @@ public record EmploymentTerms(EmploymentTermsId id, PeriodOfServiceId periodOfSe
      * @param newPeriod the period
      * @return the terms
      */
-    public EmploymentTerms withPeriod(ValidPeriod newPeriod) {
+    public PeriodOfServiceTerms withPeriod(ValidPeriod newPeriod) {
         return copyForPeriod(id, periodOfServiceId, newPeriod);
     }
 
@@ -40,9 +40,9 @@ public record EmploymentTerms(EmploymentTermsId id, PeriodOfServiceId periodOfSe
      * @param newPeriod the period
      * @return the terms
      */
-    public EmploymentTerms copyForPeriod(EmploymentTermsId newId, PeriodOfServiceId newPeriodOfServiceId,
+    public PeriodOfServiceTerms copyForPeriod(PeriodOfServiceTermsId newId, PeriodOfServiceId newPeriodOfServiceId,
             ValidPeriod newPeriod) {
-        return new EmploymentTerms(newId, newPeriodOfServiceId, newPeriod, employmentTypeId, gradeId, status,
+        return new PeriodOfServiceTerms(newId, newPeriodOfServiceId, newPeriod, employmentTypeId, gradeId, status,
                 leaveReasonId, workPercent, contractEndDate, attributes);
     }
 }

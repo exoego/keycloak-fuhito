@@ -125,7 +125,7 @@ public class CsvImportService {
         CHANGE_ORDERS("changeOrders", null),
         REF_ITEMS("refItems", AttributeDefinition.Target.REF_ITEM),
         ORG_UNITS("orgUnits", AttributeDefinition.Target.ORG_UNIT),
-        PERIODS_OF_SERVICE("periodsOfService", AttributeDefinition.Target.EMPLOYMENT_TERMS),
+        PERIODS_OF_SERVICE("periodsOfService", AttributeDefinition.Target.PERIOD_OF_SERVICE_TERMS),
         ASSIGNMENTS("assignments", AttributeDefinition.Target.ASSIGNMENT),
         PEOPLE("people", AttributeDefinition.Target.PERSON);
 

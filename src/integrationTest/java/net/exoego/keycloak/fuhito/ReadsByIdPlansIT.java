@@ -94,9 +94,9 @@ class ReadsByIdPlansIT {
                     BY_ASSIGNMENT);
 
             String periodOfService = ofRecord("x", "fuhito_period_of_service", "id", "ex-new-employment-7");
-            assertIndexes(statement, "delete from fuhito_employment_terms x"
+            assertIndexes(statement, "delete from fuhito_period_of_service_terms x"
                     + " where x.period_of_service_id = 'ex-new-employment-7' and " + periodOfService,
-                    "pk_fuhito_period_of_service", "uk_fuhito_employment_terms_from");
+                    "pk_fuhito_period_of_service", "uk_fuhito_period_of_service_terms_from");
             assertIndexes(statement, "delete from fuhito_period_of_service x where x.id = 'ex-new-employment-7' and "
                     + periodOfService, "pk_fuhito_period_of_service");
             assertIndexes(statement, "delete from fuhito_org_unit x where x.id = 'ex-new-unit-2999' and "
@@ -146,9 +146,10 @@ class ReadsByIdPlansIT {
                     "idx_fuhito_period_of_service_person", "idx_fuhito_assignment_period_of_service");
             assertIndexes(statement, "delete from fuhito_assignment_version v"
                     + " where v.id = any('{ex-new-assignment-20}')", "pk_fuhito_assignment_version");
-            assertIndexes(statement, "delete from fuhito_employment_terms x where x.period_of_service_id in (%s) and %s"
+            assertIndexes(statement, """
+                    delete from fuhito_period_of_service_terms x where x.period_of_service_id in (%s) and %s"""
                     .formatted(periodsOfService, ofPerson("x")), "pk_fuhito_person",
-                    "idx_fuhito_period_of_service_person", "uk_fuhito_employment_terms_from");
+                    "idx_fuhito_period_of_service_person", "uk_fuhito_period_of_service_terms_from");
             assertIndexes(statement, "delete from fuhito_qualification q where q.person_id = %s and %s"
                     .formatted(PERSON, ofPerson("q")), "pk_fuhito_person", "idx_fuhito_qualification_person");
             assertIndexes(statement, "delete from fuhito_period_of_service e where e.person_id = %s and %s"
@@ -167,11 +168,11 @@ class ReadsByIdPlansIT {
                     select a.id from fuhito_assignment a join fuhito_period_of_service e on e.id =
                     a.period_of_service_id
                     where a.org_unit_id = 'ex-new-unit-7' and %s and a.is_head
-                    and exists (select 1 from fuhito_employment_terms t where t.period_of_service_id =
+                    and exists (select 1 from fuhito_period_of_service_terms t where t.period_of_service_id =
                     a.period_of_service_id
                     and t.status = 'ACTIVE' and %s)""".formatted(ON.formatted("a"), ON.formatted("t")));
-            assertTrue(head.contains("uk_fuhito_employment_terms_from"), head::toString);
-            assertFalse(head.contains("idx_fuhito_employment_terms_to"), head::toString);
+            assertTrue(head.contains("uk_fuhito_period_of_service_terms_from"), head::toString);
+            assertFalse(head.contains("idx_fuhito_period_of_service_terms_to"), head::toString);
 
             assertIndexes(statement, "select * from fuhito_reporting_line l"
                     + " where l.assignment_id = 'ex-new-assignment-7' order by l.valid_from, l.id",
@@ -190,9 +191,9 @@ class ReadsByIdPlansIT {
         withOldStatistics(statement -> {
             assertIndexes(statement, "select * from fuhito_period_of_service e where e.person_id = " + PERSON,
                     "idx_fuhito_period_of_service_person");
-            assertIndexes(statement, "select * from fuhito_employment_terms t"
+            assertIndexes(statement, "select * from fuhito_period_of_service_terms t"
                     + " where t.period_of_service_id = any('{ex-new-employment-20}')",
-                    "uk_fuhito_employment_terms_from");
+                    "uk_fuhito_period_of_service_terms_from");
             assertIndexes(statement, "select * from fuhito_assignment a"
                     + " where a.period_of_service_id = any('{ex-new-employment-20}')",
                     "idx_fuhito_assignment_period_of_service");

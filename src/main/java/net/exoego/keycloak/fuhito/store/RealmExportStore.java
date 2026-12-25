@@ -12,7 +12,7 @@ import net.exoego.keycloak.fuhito.domain.ChangeOrder;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrganizationId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
 import net.exoego.keycloak.fuhito.domain.Hierarchy;
 import net.exoego.keycloak.fuhito.domain.OrgUnit;
@@ -169,7 +169,7 @@ public interface RealmExportStore {
      * @param periodOfServiceIds the IDs
      * @return the terms, by period of service and then oldest first
      */
-    List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds);
+    List<PeriodOfServiceTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds);
 
     /**
      * Pages through the IDs of the assignments.

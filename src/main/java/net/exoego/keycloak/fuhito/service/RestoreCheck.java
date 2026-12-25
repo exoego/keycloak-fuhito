@@ -123,7 +123,7 @@ final class RestoreCheck {
         values.checkRows("people", document.people(), "id", "attributes");
         values.checkRows("periods-of-service", document.periodsOfService(), "id", "employmentId", "personId",
                 "validFrom");
-        orEmpty(document.periodsOfService()).forEach(e -> values.checkRows("employment-terms", e.terms(), "id",
+        orEmpty(document.periodsOfService()).forEach(e -> values.checkRows("period-of-service-terms", e.terms(), "id",
                 "validFrom", "status", "attributes"));
         values.checkRows("assignments", document.assignments(), "assignmentId");
         orEmpty(document.assignments()).forEach(a -> values.checkRows("assignments", a.periods(), "rowId",
@@ -275,7 +275,7 @@ final class RestoreCheck {
             case "external-ids.externalId" -> ExternalId.ofField("externalId", (String) value).value();
             case "change-orders.externalReference" -> Checks.unpaddedText(field, (String) value);
             case "change-orders.note" -> ChangeOrderService.checkedNote((String) value);
-            case "employment-terms.workPercent", "assignments.allocationPercent" ->
+            case "period-of-service-terms.workPercent", "assignments.allocationPercent" ->
                     Checks.optionalPercent(field, (BigDecimal) value);
             case "org-units.timeZone" -> BusinessDay.textOf(BusinessDay.unitZoneOf((String) value));
             case "org-units.dayStart" -> {
@@ -313,7 +313,7 @@ final class RestoreCheck {
             case "attribute-definitions.type" ->
                     Checks.optionalEnum(field, AttributeDefinition.Type.class, value, null);
             case "ref-items.unitCategory" -> Checks.optionalEnum(field, UnitCategory.class, value, null);
-            case "employment-terms.status" -> Checks.optionalEnum(field, EmploymentStatus.class, value, null);
+            case "period-of-service-terms.status" -> Checks.optionalEnum(field, EmploymentStatus.class, value, null);
             case "reporting-lines.kind" -> Checks.optionalEnum(field, ReportingLine.LineKind.class, value, null);
             case "external-ids.resourceType" ->
                     Checks.optionalEnum(field, ExternalIdRow.ResourceKind.class, value, null);

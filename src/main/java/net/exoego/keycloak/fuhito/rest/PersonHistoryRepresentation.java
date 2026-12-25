@@ -8,14 +8,14 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
 import net.exoego.keycloak.fuhito.service.ExternalIdLists;
 import net.exoego.keycloak.fuhito.service.ExternalIdService;
-import net.exoego.keycloak.fuhito.service.UserHistory;
+import net.exoego.keycloak.fuhito.service.PersonHistory;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(
-        name = "UserHistory",
+        name = "PersonHistory",
         description = "Everything that is stored about one person over time.",
         requiredProperties = {"periodsOfService", "assignments"})
-public record UserHistoryRepresentation(
+public record PersonHistoryRepresentation(
         @Schema(description = "The ID of the person. A user with no person has none.")
         String personId,
         @Schema(description = "The ID of the Keycloak user that the person is linked to.")
@@ -31,13 +31,13 @@ public record UserHistoryRepresentation(
         List<AssignmentRepresentation> assignments) {
 
     // The IDs of every period of service and of every assignment are read with one query for each.
-    static UserHistoryRepresentation ofHistory(UserHistory history, Optional<Instant> maskedAt,
+    static PersonHistoryRepresentation ofHistory(PersonHistory history, Optional<Instant> maskedAt,
             ExternalIdService externalIds) {
         ExternalIdLists periodOfServiceIds = externalIds.readLists(
                 history.periodsOfService().stream().map(view -> view.periodOfService().id()).toList());
         ExternalIdLists assignmentIds = externalIds.readLists(
                 history.assignments().stream().map(view -> view.assignmentId()).toList());
-        return new UserHistoryRepresentation(ExtensionId.textOf(history.personId()),
+        return new PersonHistoryRepresentation(ExtensionId.textOf(history.personId()),
                 KeycloakId.textOf(history.userId()),
                 maskedAt.map(Instant::toString).orElse(null),
                 history.periodsOfService().stream().map(view -> PeriodOfServiceRepresentation.ofView(view,

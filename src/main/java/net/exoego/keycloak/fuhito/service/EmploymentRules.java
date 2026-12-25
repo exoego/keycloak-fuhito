@@ -8,13 +8,13 @@ import java.util.Optional;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.LeaveReasonCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemCode;
@@ -41,8 +41,8 @@ final class EmploymentRules {
     }
 
     // Terms may keep a reference item that was deactivated after they got it.
-    EmploymentTerms buildTerms(EmploymentTermsId termsId, PeriodOfServiceId periodOfServiceId, ValidPeriod period,
-            TermsChange values, EmploymentTerms current) {
+    PeriodOfServiceTerms buildTerms(PeriodOfServiceTermsId termsId, PeriodOfServiceId periodOfServiceId,
+            ValidPeriod period, TermsChange values, PeriodOfServiceTerms current) {
         EmploymentStatus status = values.status() == null ? EmploymentStatus.ACTIVE : values.status();
         RefItem employmentType = usableItem(values.employmentType(),
                 current == null ? null : current.employmentTypeId());
@@ -50,13 +50,13 @@ final class EmploymentRules {
         RefItem leaveReason = usableItem(values.leaveReason(), current == null ? null : current.leaveReasonId());
         requireLeave(status, values.leaveReason());
         requireContractEnd(values.contractEndDate(), period.from());
-        return new EmploymentTerms(termsId, periodOfServiceId, period, idOf(employmentType), idOf(grade), status,
+        return new PeriodOfServiceTerms(termsId, periodOfServiceId, period, idOf(employmentType), idOf(grade), status,
                 idOf(leaveReason), Checks.optionalPercent("workPercent", values.workPercent()),
-                values.contractEndDate(),
-                attributeRules.checkAttributes(AttributeDefinition.Target.EMPLOYMENT_TERMS, values.attributes()));
+                values.contractEndDate(), attributeRules.checkAttributes(
+                        AttributeDefinition.Target.PERIOD_OF_SERVICE_TERMS, values.attributes()));
     }
 
-    void requireUnmasked(PersonId personId, EmploymentTerms terms) {
+    void requireUnmasked(PersonId personId, PeriodOfServiceTerms terms) {
         guards.masked().requireNone(personId, "leaveReason", terms.leaveReasonId());
         guards.masked().requireNone(personId, "attributes", terms.attributes());
     }

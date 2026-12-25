@@ -12,7 +12,7 @@ import java.util.UUID;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.ChangeOrderId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRowId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -76,8 +76,9 @@ class RestoreCheckTest {
     }
 
     private static RealmExport workPercent(String percent) {
-        RealmExport.Terms terms = new RealmExport.Terms(new EmploymentTermsId(TERMS), LocalDate.parse("2020-04-01"),
-                null, null, null, "ACTIVE", null, new BigDecimal(percent), null, Map.of());
+        RealmExport.Terms terms = new RealmExport.Terms(new PeriodOfServiceTermsId(TERMS),
+                LocalDate.parse("2020-04-01"), null, null, null, "ACTIVE", null, new BigDecimal(percent), null,
+                Map.of());
         return exportOf(null, null,
                 List.of(new RealmExport.PeriodOfServiceRow(new PeriodOfServiceId(PERIOD_OF_SERVICE), 1L,
                 new EmploymentId(PERIOD_OF_SERVICE), new PersonId(PERSON), new OrgUnitId(UNIT), null,
@@ -94,8 +95,8 @@ class RestoreCheckTest {
 
     private static RealmExport termsExport(LocalDate validFrom, LocalDate validTo, LocalDate contractEndDate,
             String status) {
-        RealmExport.Terms terms = new RealmExport.Terms(new EmploymentTermsId(TERMS), validFrom, validTo, null, null,
-                status, null, null, contractEndDate, Map.of());
+        RealmExport.Terms terms = new RealmExport.Terms(new PeriodOfServiceTermsId(TERMS), validFrom, validTo, null,
+                null, status, null, null, contractEndDate, Map.of());
         return exportOf(null, null,
                 List.of(new RealmExport.PeriodOfServiceRow(new PeriodOfServiceId(PERIOD_OF_SERVICE), 1L,
                 new EmploymentId(PERIOD_OF_SERVICE), new PersonId(PERSON), new OrgUnitId(UNIT), null,
@@ -208,7 +209,7 @@ class RestoreCheckTest {
         assertBadValue(unitExport("h r", null, null), "org-units", UNIT, "source");
         assertBadValue(unitExport(null, "Mars/Base", null), "org-units", UNIT, "timeZone");
         assertBadValue(unitExport(null, null, "9am"), "org-units", UNIT, "dayStart");
-        assertBadValue(workPercent("1000"), "employment-terms", TERMS, "workPercent");
+        assertBadValue(workPercent("1000"), "period-of-service-terms", TERMS, "workPercent");
         assertBadValue(externalId("x".repeat(256)), "external-ids", EXTERNAL_ID, "externalId");
         assertBadValue(attributeExport(" beds"), "attribute-definitions", DEFINITION, "name");
         assertDoesNotThrow(() -> checkDocument(unitExport("hr", "Asia/Tokyo", "04:00")));
@@ -267,9 +268,9 @@ class RestoreCheckTest {
     @Test
     void aPeriodEndsAfterItStarts() {
         assertBadValue(termsExport(LocalDate.parse("2021-04-01"), LocalDate.parse("2020-04-01"), null),
-                "employment-terms", TERMS, "validTo");
+                "period-of-service-terms", TERMS, "validTo");
         assertBadValue(termsExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2020-04-01"), null),
-                "employment-terms", TERMS, "validTo");
+                "period-of-service-terms", TERMS, "validTo");
         assertDoesNotThrow(() -> checkDocument(termsExport(LocalDate.parse("2020-04-01"),
                 LocalDate.parse("2020-04-02"), null)));
         assertBadValue(namesExport(LocalDate.parse("2020-04-01"), LocalDate.parse("2020-04-01")), "ref-item-names",
@@ -279,9 +280,8 @@ class RestoreCheckTest {
 
     @Test
     void aChoiceIsOneThatAWriteTakes() {
-        assertBroken(termsExport(LocalDate.parse("2020-04-01"), null, null, "RETIRED"), "employment-terms", TERMS,
-                "status",
-                "invalid.choice");
+        assertBroken(termsExport(LocalDate.parse("2020-04-01"), null, null, "RETIRED"), "period-of-service-terms",
+                TERMS, "status", "invalid.choice");
         assertDoesNotThrow(() -> checkDocument(termsExport(LocalDate.parse("2020-04-01"), null, null, "ON_LEAVE")));
     }
 
