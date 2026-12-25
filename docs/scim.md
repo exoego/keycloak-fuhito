@@ -85,6 +85,7 @@ When the end of the unit moves later, the assignment keeps its end. The first ru
 ### How to run it
 
 `POST /attribute-sync/run` runs the sync. `?dryRun=true` reports what it would do and writes nothing.
+The sync runs only when it is called. The extension has no timer for it, so that each run has a caller. A scheduler such as cron calls the endpoint, for example once a day. The change log then has the user of that caller, such as its service account, in `actorUserId` of each write.
 `GET /attribute-sync/last-run` reads the state and the counts of the last run, for a caller whose long call a proxy ended. The state is `RUNNING`, `DONE`, or `FAILED`. A run that still shows `RUNNING` after six hours reads as `ABANDONED`, for example because its node stopped. A realm with no run yet gets 404 and `job.never_ran`. A dry run writes nothing, so it is not kept as the last run.
 
 The response counts the periods of service that were started and the assignments that were added, moved, changed, and ended.
@@ -161,4 +162,3 @@ The check does not see how a value got into an attribute. A mapper of an identit
 ## Open points
 
 - The dates are the dates of the sync, not the dates of the real change. An identity provider does not send the real date.
-- A daily sync is a call. The extension has no timer for it.
