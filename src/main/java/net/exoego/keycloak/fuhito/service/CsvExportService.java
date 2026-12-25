@@ -61,7 +61,7 @@ public class CsvExportService {
     public static final List<String> LISTS = List.of("ref-kinds", "attribute-definitions", "ref-items",
             "hierarchies", "org-units", "org-unit-parents", "people", "periods-of-service", "assignments",
             "reporting-lines", "unit-roles", "qualifications", "external-ids", "change-orders");
-    private static final Set<String> UNDATED = Set.of("ref-kinds", "attribute-definitions", "hierarchies", "people",
+    private static final Set<String> UNDATED = Set.of("ref-kinds", "attribute-definitions", "hierarchies",
             "external-ids", "change-orders");
 
     private final RefItemService refItems;
@@ -169,7 +169,7 @@ public class CsvExportService {
             case "org-unit-parents" -> csv -> writeOrgUnitParents(csv, asOf, japanese);
             case "ref-items" -> csv -> writeRefItems(csv, asOf, japanese);
             case "org-units" -> csv -> writeOrgUnits(csv, asOf, japanese);
-            case "people" -> csv -> writePeople(csv, japanese);
+            case "people" -> csv -> writePeople(csv, asOf, japanese);
             case "periods-of-service" -> csv -> writePeriodsOfService(csv, asOf, japanese);
             case "assignments" -> csv -> writeAssignments(csv, asOf, japanese);
             case "reporting-lines" -> csv -> writeReportingLines(csv, asOf, japanese);
@@ -292,9 +292,9 @@ public class CsvExportService {
 
     // The list of people can be large. It is read twice in pages, first for the languages of the names. The link
     // to a Keycloak user is left out: a blank cell keeps it, and the ID of a removed user would not load again.
-    private void writePeople(Consumer<String> csv, boolean japanese) {
+    private void writePeople(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         SortedSet<Locale> languages = new TreeSet<>(LanguageTags.BY_TAG);
-        eachPageOfPeople(page -> page.stream().map(Person::names).filter(Objects::nonNull)
+        eachPageOfPeople(asOf, page -> page.stream().map(Person::names).filter(Objects::nonNull)
                 .forEach(names -> addOtherLanguages(names, languages)));
         List<String> attributes = definitions.apply(AttributeDefinition.Target.PERSON).stream()
                 .map(AttributeDefinition::name)
@@ -306,7 +306,7 @@ public class CsvExportService {
                 + language.toLanguageTag())));
         attributes.forEach(attribute -> header.add(CsvImportService.ATTRIBUTE_COLUMN + attribute));
         writeHeader(csv, header);
-        eachPageOfPeople(page -> {
+        eachPageOfPeople(asOf, page -> {
             ExternalIdLists ids = externalIds.readLists(page.stream().map(person -> person.id()).toList());
             for (Person person : page) {
                 Localized<PersonName> names = person.names();
@@ -496,8 +496,8 @@ public class CsvExportService {
         });
     }
 
-    private void eachPageOfPeople(Consumer<List<Person>> each) {
-        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME, null), person -> person.id().value(), each);
+    private void eachPageOfPeople(LocalDate asOf, Consumer<List<Person>> each) {
+        eachPage(after -> people.listAfter(after, ROWS_AT_A_TIME, asOf), person -> person.id().value(), each);
     }
 
     private <T> void eachPage(Function<String, List<T>> pageAfter, Function<T, String> cursorOf,

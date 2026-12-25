@@ -84,7 +84,7 @@ class CsvExportPagesIT {
         countsOf.put("qualifications", "qualifications");
         countsOf.put("external-ids", "externalIds");
         countsOf.put("change-orders", "changeOrders");
-        List<String> undated = List.of("people", "qualifications", "external-ids", "change-orders");
+        List<String> undated = List.of("qualifications", "external-ids", "change-orders");
         for (Map.Entry<String, String> list : countsOf.entrySet()) {
             HttpResponse<String> exported = api.sendGet("/imports/csv/" + list.getKey()
                     + (undated.contains(list.getKey()) ? "" : "?asOf=2026-05-01"));

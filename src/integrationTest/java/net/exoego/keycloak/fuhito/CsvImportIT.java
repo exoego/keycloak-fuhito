@@ -354,10 +354,10 @@ class CsvImportIT {
     @Test
     void anExportTakesADateOnlyForAListWithDates() throws Exception {
         Api api = TestRealm.newRealm("csv-export-dates").api;
-        List<String> undated = List.of("ref-kinds", "attribute-definitions", "hierarchies", "people", "external-ids",
+        List<String> undated = List.of("ref-kinds", "attribute-definitions", "hierarchies", "external-ids",
                 "change-orders");
-        List<String> dated = List.of("ref-items", "org-units", "org-unit-parents", "periods-of-service", "assignments",
-                "reporting-lines", "unit-roles", "qualifications");
+        List<String> dated = List.of("ref-items", "org-units", "org-unit-parents", "people", "periods-of-service",
+                "assignments", "reporting-lines", "unit-roles", "qualifications");
         List<String> expected = new ArrayList<>();
         List<String> got = new ArrayList<>();
         for (String list : Stream.concat(undated.stream(), dated.stream()).toList()) {
@@ -372,11 +372,11 @@ class CsvImportIT {
             }
         }
         assertEquals(expected, got);
-        assertEquals("The list \"people\" has no date, so it takes no asOf. Leave it out.",
-                Api.jsonBody(api.sendGet("/imports/csv/people?asOf=2026-05-01")).get("message").asText());
-        assertEquals("リスト「people」には日付がないため、asOf は指定できません。指定しないでください。",
-                Api.jsonBody(api.withAcceptLanguage("ja").sendGet("/imports/csv/people?asOf=2026-05-01")).get("message")
-                        .asText());
+        assertEquals("The list \"hierarchies\" has no date, so it takes no asOf. Leave it out.",
+                Api.jsonBody(api.sendGet("/imports/csv/hierarchies?asOf=2026-05-01")).get("message").asText());
+        assertEquals("リスト「hierarchies」には日付がないため、asOf は指定できません。指定しないでください。",
+                Api.jsonBody(api.withAcceptLanguage("ja").sendGet("/imports/csv/hierarchies?asOf=2026-05-01"))
+                        .get("message").asText());
     }
 
     @Test
