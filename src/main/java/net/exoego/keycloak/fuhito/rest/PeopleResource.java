@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -17,7 +18,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
-import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.domain.ChangeLogEntry.Change;
 import net.exoego.keycloak.fuhito.service.Cursor;
@@ -67,10 +67,11 @@ public class PeopleResource {
     @GET
     @Operation(
             operationId = "listPeople",
-            summary = "Lists the people of the realm, ordered by ID.",
+            summary = "Lists the people of the realm with the names of a date, ordered by ID.",
             description = "To read every person, follow the `Link` header of each response. A late page then "
                     + "costs as much as the first one. With `first`, the database counts past the skipped "
-                    + "people.")
+                    + "people. Each person has the names of the date. A date before the first names of a person "
+                    + "gets its first names.")
     @APIResponse(
             responseCode = "200",
             description = "The people.",
@@ -84,23 +85,15 @@ public class PeopleResource {
     @BadRequest
     @ApiErrors
     public Response listPeople(
-            @Parameter(description = "The ID of a Keycloak user, to return only the person that is linked to it.")
-            @QueryParam("userId") UserId userId,
-            @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
-                    + "a person with a Keycloak user, also the first name or the last name of the user. The username "
-                    + "and the email of the user are not searched.")
-            @QueryParam("q") String q,
-            @Parameter(description = "A staff number that a period of service of the person has.")
-            @QueryParam("staffNumber") StaffNumber staffNumber,
+            @BeanParam PersonFilterParams filters,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
-            @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its format "
-                    + "and the values of the last row of that page.")
+            @Parameter(description = "The cursor from the `Link` header of the page before. It is the name of its "
+                    + "format and the values of the last row of that page.")
             @QueryParam("after") String after) {
         context.requireRead();
         return Calls.runOperation(context, () -> Pages.ofEntries(context,
-                toRepresentations(service.listPeople(userId, q,
-                staffNumber, first, max, after)),
+                toRepresentations(service.listPeople(filters.toSearch(), first, max, after)),
                 Page.ofRequest(first, max).max(), person -> Cursor.encodeValues(Cursor.PEOPLE, person.id().value())));
     }
 
@@ -110,19 +103,10 @@ public class PeopleResource {
     @APIResponse(responseCode = "200", description = "The number of people on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation countPeople(
-            @Parameter(description = "The ID of a Keycloak user, to count only the person that is linked to it.")
-            @QueryParam("userId") UserId userId,
-            @Parameter(description = "A text that the name or the phonetic name of any language has, in any case. For "
-                    + "a person with a Keycloak user, also the first name or the last name of the user. The username "
-                    + "and the email of the user are not searched.")
-            @QueryParam("q") String q,
-            @Parameter(description = "A staff number that a period of service of the person has.")
-            @QueryParam("staffNumber") StaffNumber staffNumber) {
+    public CountRepresentation countPeople(@BeanParam PersonFilterParams filters) {
         context.requireRead();
-        return Calls.runOperation(context, () -> new CountRepresentation(
-                service.countPeople(userId, q,
-                staffNumber)));
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.countPeople(filters.toSearch())));
     }
 
     @POST
@@ -130,7 +114,7 @@ public class PeopleResource {
             operationId = "createPerson",
             summary = "Creates a person.",
             description = "The body needs `primaryLanguage` and `names`, or `userId` of a Keycloak user that has a "
-                    + "name.")
+                    + "name. With `validFrom`, the names hold from that date. Without it, they hold for every date.")
     @Parameter(ref = "changeOrder")
     @APIResponse(
             responseCode = "201",
@@ -144,7 +128,7 @@ public class PeopleResource {
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             Calls.checkedBody(body);
-            var person = toRepresentation(service.createPerson(body.toValues()));
+            var person = toRepresentation(service.createPerson(body.toValues(), body.validFrom()));
             context.recordChange(Change.CREATE, RESOURCE_TYPE, person.id().value(), pathOf(person.id()), person);
             return Response.status(Response.Status.CREATED).entity(person).build();
         });
@@ -152,15 +136,17 @@ public class PeopleResource {
 
     @GET
     @Path("{id}")
-    @Operation(operationId = "getPerson", summary = "Returns one person.")
+    @Operation(operationId = "getPerson", summary = "Returns one person with the names of a date.")
     @APIResponse(responseCode = "200", description = "The person.")
     @NotFound
     @BadRequest
     @ApiErrors
     public PersonRepresentation getPerson(
-            @Parameter(ref = "id") @PathParam("id") PersonId id) {
+            @Parameter(ref = "id") @PathParam("id") PersonId id,
+            @Parameter(description = "The date of the names. The default is today in the time zone of the realm.")
+            @QueryParam("asOf") LocalDate asOf) {
         context.requireRead();
-        return Calls.runOperation(context, () -> toRepresentation(service.getPerson(id)));
+        return Calls.runOperation(context, () -> toRepresentation(service.getPerson(id, asOf)));
     }
 
     @PUT
@@ -170,7 +156,12 @@ public class PeopleResource {
             summary = "Replaces the names, the attributes, and the link to a Keycloak user.",
             description = "A body with no `userId` removes the link. The person keeps `source`. With `source` and "
                     + "`externalId`, the person gets that ID of that system. Another `source` with no `externalId` "
-                    + "fails with 400 and `invalid.value_fixed`. A change of the link changes the read of each "
+                    + "fails with 400 and `invalid.value_fixed`. Only the names have dates. With `validFrom`, the new "
+                    + "names hold from that date until the next stored names, and the old names stay for the dates "
+                    + "before. A date that starts stored names corrects them. Without `validFrom`, the write changes "
+                    + "the names of today. The response has the names of that date. A body with no names removes "
+                    + "the names of every period, and the person then has the name of its Keycloak user. A change "
+                    + "of the link changes the read of each "
                     + "period of service, assignment, qualification, and role over org units of the person, and of "
                     + "each " + "reporting line where the person is the manager. Each of them gets a new version and a "
                     + "propagated change in the change log.")
@@ -191,8 +182,9 @@ public class PeopleResource {
                 () -> scopes.personData(id), () -> {
             PersonView stored = service.getPerson(id);
             Writes.requireSource(stored.person().source(), body.source(), body.externalId());
-            Writes.requireRead(body, () -> toRepresentation(stored), PersonRepresentation.READ_ONLY);
-            PersonService.Replaced replaced = service.replacePerson(id, body.toValues());
+            Writes.requireRead(body, () -> toRepresentation(service.getPerson(id, body.validFrom())),
+                    PersonRepresentation.READ_ONLY);
+            PersonService.Replaced replaced = service.replacePerson(id, body.toValues(), body.validFrom());
             var person = toRepresentation(replaced.view());
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id), person, replaced.propagated());
             return person;

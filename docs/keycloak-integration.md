@@ -329,7 +329,7 @@ The date of the org unit decides these.
 | The sync from user attributes | The date of the org unit that the department matches |
 
 The date of the realm decides everything else.
-That is `GET /org-units` with no `asOf`, the periods of service, the qualifications, the managers and the reports, the end date that the removal of a user writes, and the check before masking.
+That is `GET /org-units` with no `asOf`, the names of people, the periods of service, the qualifications, the managers and the reports, the end date that the removal of a user writes, and the check before masking.
 
 A person can work in two time zones.
 A change on April 1 then shows in one of them some hours before the other.

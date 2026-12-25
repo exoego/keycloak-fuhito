@@ -176,7 +176,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     @Override
     public Page<Person> allPeople() {
         Page<PersonEntity> rows = pageOf(PersonEntity.class, Function.identity());
-        return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.readPage(afterId, max));
+        return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.readPage(afterId, max), null);
     }
 
     @Override

@@ -74,8 +74,8 @@ WHERE v.realm_id = :'realm' AND v.org_unit_id = u.id AND u.n > 550 AND u.n % 10 
 
 INSERT INTO fuhito_person (id, realm_id, attributes)
 SELECT bench_id('p-' || n), :'realm', '{}' FROM generate_series(0, :people - 1) n;
-INSERT INTO fuhito_person_name (person_id, language, realm_id, is_primary, name)
-SELECT bench_id('p-' || n), 'en', :'realm', true, 'Person ' || n FROM generate_series(0, :people - 1) n;
+INSERT INTO fuhito_person_name (period_id, language, realm_id, person_id, is_primary, name)
+SELECT bench_id('pn-' || n), 'en', :'realm', bench_id('p-' || n), true, 'Person ' || n FROM generate_series(0, :people - 1) n;
 INSERT INTO fuhito_employment (id, realm_id, person_id, employer_id, staff_number)
 SELECT bench_id('m-' || n), :'realm', bench_id('p-' || n), bench_id('u-0'), 'S' || n FROM generate_series(0, :people - 1) n;
 INSERT INTO fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id, employer_id)

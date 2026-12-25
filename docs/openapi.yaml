@@ -3680,14 +3680,15 @@ components:
             most one person.
         name:
           type: string
-          description: "The name in the language of the request. It is the one whose\
-            \ key is the first tag of `Accept-Language` by `q`, with case ignored.\
-            \ Else it is the one of the language alone, such as `en` for `en-GB`,\
-            \ else the primary one. A tag goes through no mapping, so `iw` does not\
-            \ find `he`. A tag with `q=0` is never used. A request with no `Accept-Language`,\
-            \ or with no tag left, reads the primary one. When the record has no names,\
-            \ it is the name of the linked user from Keycloak. A write of a stored\
-            \ person with another value fails with 400 and `invalid.value_fixed`."
+          description: "The name of the date of the read in the language of the request.\
+            \ It is the one whose key is the first tag of `Accept-Language` by `q`,\
+            \ with case ignored. Else it is the one of the language alone, such as\
+            \ `en` for `en-GB`, else the primary one. A tag goes through no mapping,\
+            \ so `iw` does not find `he`. A tag with `q=0` is never used. A request\
+            \ with no `Accept-Language`, or with no tag left, reads the primary one.\
+            \ When the record has no names, it is the name of the linked user from\
+            \ Keycloak. A write of a stored person with another value fails with 400\
+            \ and `invalid.value_fixed`."
           readOnly: true
         nameSource:
           type: string
@@ -3718,11 +3719,33 @@ components:
             \ such as `en-US` and not `en-us`, or `he` and not `iw`. Another form\
             \ fails with 400 and `invalid.language_tag`. A person with no linked user\
             \ needs them. A person with a linked user can have none, and a response\
-            \ then has the name of the user in `name`."
+            \ then has the name of the user in `name`. A read has the names of its\
+            \ date. A write of a stored person with none removes the names of every\
+            \ period."
         attributes:
           type: object
           additionalProperties: {}
           description: Free values that the realm defines.
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: "The first date of the names. A create without it gives names\
+            \ that hold for every date. A change without it changes the names of today.\
+            \ A change with it keeps the old names for the dates before. A write with\
+            \ it and no names fails with 400 and `person.valid_from_needs_names`.\
+            \ A read leaves it out for names that hold from the start, and for a person\
+            \ with no names."
+        validTo:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the names. It is missing for no end. A
+            write of a stored person with another value than the end of the names
+            that it changes fails with 400 and `invalid.value_fixed`.
+          readOnly: true
         externalId:
           type: string
           maxLength: 255
@@ -3790,6 +3813,9 @@ components:
           type: string
           maxLength: 255
           description: The reading of the name for sorting.
+    PersonNamePeriodId:
+      format: uuid
+      type: string
     Promotion:
       required:
       - version
@@ -8554,10 +8580,12 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /people:
     get:
-      summary: "Lists the people of the realm, ordered by ID."
+      summary: "Lists the people of the realm with the names of a date, ordered by\
+        \ ID."
       description: "To read every person, follow the `Link` header of each response.\
         \ A late page then costs as much as the first one. With `first`, the database\
-        \ counts past the skipped people."
+        \ counts past the skipped people. Each person has the names of the date. A\
+        \ date before the first names of a person gets its first names."
       operationId: listPeople
       tags:
       - people
@@ -8568,10 +8596,16 @@ paths:
         in: query
         schema:
           type: string
-      - description: "A text that the name or the phonetic name of any language has,\
-          \ in any case. For a person with a Keycloak user, also the first name or\
-          \ the last name of the user. The username and the email of the user are\
-          \ not searched."
+      - description: The date of the names. The default is today in the time zone
+          of the realm. A date before the first names of a person gets its first names.
+        name: asOf
+        in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
+      - description: "A text that the name or the phonetic name of the date in any\
+          \ language has, in any case. A name of another date is not searched. For\
+          \ a person with a Keycloak user, also the first name or the last name of\
+          \ the user. The username and the email of the user are not searched."
         name: q
         in: query
         schema:
@@ -8581,8 +8615,8 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/StaffNumber"
-      - description: "The ID of a Keycloak user, to return only the person that is\
-          \ linked to it."
+      - description: "The ID of a Keycloak user, to keep only the person that is linked\
+          \ to it."
         name: userId
         in: query
         schema:
@@ -8618,7 +8652,8 @@ paths:
     post:
       summary: Creates a person.
       description: "The body needs `primaryLanguage` and `names`, or `userId` of a\
-        \ Keycloak user that has a name."
+        \ Keycloak user that has a name. With `validFrom`, the names hold from that\
+        \ date. Without it, they hold for every date."
       operationId: createPerson
       tags:
       - people
@@ -8656,10 +8691,16 @@ paths:
       tags:
       - people
       parameters:
-      - description: "A text that the name or the phonetic name of any language has,\
-          \ in any case. For a person with a Keycloak user, also the first name or\
-          \ the last name of the user. The username and the email of the user are\
-          \ not searched."
+      - description: The date of the names. The default is today in the time zone
+          of the realm. A date before the first names of a person gets its first names.
+        name: asOf
+        in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
+      - description: "A text that the name or the phonetic name of the date in any\
+          \ language has, in any case. A name of another date is not searched. For\
+          \ a person with a Keycloak user, also the first name or the last name of\
+          \ the user. The username and the email of the user are not searched."
         name: q
         in: query
         schema:
@@ -8669,8 +8710,8 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/StaffNumber"
-      - description: "The ID of a Keycloak user, to count only the person that is\
-          \ linked to it."
+      - description: "The ID of a Keycloak user, to keep only the person that is linked\
+          \ to it."
         name: userId
         in: query
         schema:
@@ -8698,10 +8739,16 @@ paths:
       description: "A body with no `userId` removes the link. The person keeps `source`.\
         \ With `source` and `externalId`, the person gets that ID of that system.\
         \ Another `source` with no `externalId` fails with 400 and `invalid.value_fixed`.\
-        \ A change of the link changes the read of each period of service, assignment,\
-        \ qualification, and role over org units of the person, and of each reporting\
-        \ line where the person is the manager. Each of them gets a new version and\
-        \ a propagated change in the change log."
+        \ Only the names have dates. With `validFrom`, the new names hold from that\
+        \ date until the next stored names, and the old names stay for the dates before.\
+        \ A date that starts stored names corrects them. Without `validFrom`, the\
+        \ write changes the names of today. The response has the names of that date.\
+        \ A body with no names removes the names of every period, and the person then\
+        \ has the name of its Keycloak user. A change of the link changes the read\
+        \ of each period of service, assignment, qualification, and role over org\
+        \ units of the person, and of each reporting line where the person is the\
+        \ manager. Each of them gets a new version and a propagated change in the\
+        \ change log."
       operationId: replacePerson
       tags:
       - people
@@ -8738,11 +8785,17 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     get:
-      summary: Returns one person.
+      summary: Returns one person with the names of a date.
       operationId: getPerson
       tags:
       - people
       parameters:
+      - description: The date of the names. The default is today in the time zone
+          of the realm.
+        name: asOf
+        in: query
+        schema:
+          $ref: "#/components/schemas/LocalDate"
       - $ref: "#/components/parameters/id"
       responses:
         "200":

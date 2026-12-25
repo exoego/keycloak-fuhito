@@ -10,7 +10,7 @@ Which way a law requires depends on the law, the country, and the reason for kee
 | Data | Where |
 |---|---|
 | The Keycloak user ID | The person record, change orders, and the change log |
-| The names and the phonetic names in each language | The person record |
+| The names and the phonetic names in each language, of every period | The person record |
 | The staff number | Employments |
 | The number of a license or certificate | Qualifications |
 | The ID in another system | The IDs that systems have for people, periods of service, assignments, qualifications, reporting lines, and roles over org units |
@@ -33,7 +33,7 @@ A person with no Keycloak user has the name only in the person record.
 | How | Remove the user from Keycloak, or do nothing | `POST /people/{id}/mask` | `DELETE /people/{id}/data` |
 | Records and their IDs | Stay | Stay | Gone |
 | Org units, job titles, occupations, dates | Stay | Stay | Gone |
-| The names in the person record | Stay | Cleared | Gone, with the person record |
+| The names in the person record, of every period | Stay | Cleared | Gone, with the person record |
 | Staff number, license numbers, the IDs in other systems, leave reasons, end reasons, free attributes | Stay | Cleared | Gone |
 | A later write that gives a person one of its IDs in other systems | Passes | Fails until the ID is allowed again | Fails until the ID is allowed again |
 | A later write that names its Keycloak user | Finds the person | Finds the masked person | Fails until the user is allowed again |

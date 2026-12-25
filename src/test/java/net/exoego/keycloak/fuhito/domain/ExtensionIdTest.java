@@ -44,8 +44,8 @@ class ExtensionIdTest {
             AssignmentRowId::new, AttributeDefinitionId::new, ChangeOrderId::new, EmploymentId::new,
             PeriodOfServiceTermsId::new, ExternalIdRowId::new, HierarchyId::new, OrgUnitId::new, OrgUnitLinkId::new,
             OrgUnitSuccessionId::new, OrgUnitVersionId::new, PeriodOfServiceId::new, PersonId::new,
-            QualificationId::new, RefItemId::new, RefItemPeriodId::new, RefKindId::new, ReportingLineId::new,
-            UnitRoleId::new);
+            PersonNamePeriodId::new, QualificationId::new, RefItemId::new, RefItemPeriodId::new, RefKindId::new,
+            ReportingLineId::new, UnitRoleId::new);
 
     @Test
     void everyTypeOfIdTakesOnlyTheTextOfAUuidInLowerCase() throws Exception {

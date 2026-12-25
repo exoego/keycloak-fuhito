@@ -9,7 +9,8 @@ import java.util.function.Function;
  * for another.
  */
 public sealed interface ExtensionId permits AnyResourceId, AssignmentRowId, EmploymentId, PeriodOfServiceTermsId,
-        ExternalIdRowId, OrgUnitLinkId, OrgUnitSuccessionId, OrgUnitVersionId, RefItemPeriodId, ResourceId {
+        ExternalIdRowId, OrgUnitLinkId, OrgUnitSuccessionId, OrgUnitVersionId, PersonNamePeriodId, RefItemPeriodId,
+        ResourceId {
 
     /**
      * Returns the text of the ID.

@@ -177,42 +177,47 @@ class PersonServiceTest {
         assertEquals(List.of(id, id, id), store.countedUp);
     }
 
+    private static PersonSearch ofUser(String name) {
+        return new PersonSearch(userId(name), null, null, null);
+    }
+
+    private List<PersonId> idsOnPage(PersonSearch search, Integer first, Integer max, String after) {
+        return service.listPeople(search, first, max, after).stream().map(v -> v.person().id()).toList();
+    }
+
     @Test
     void listsEveryoneInPagesOrOnlyThePersonOfAUser() {
         PersonId a = service.createPerson(namedPerson("A")).person().id();
         PersonId b = service.createPerson(linkedPerson("hanako", null)).person().id();
         PersonId c = service.createPerson(namedPerson("C")).person().id();
         List<PersonId> sorted = Stream.of(a, b, c).sorted(Comparator.comparing(PersonId::value)).toList();
+        PersonSearch everyone = PersonSearch.EVERYONE;
 
-        assertEquals(sorted, service.listPeople(null, null, null).stream().map(v -> v.person().id()).toList());
-        assertEquals(sorted.subList(1, 2),
-                service.listPeople(null, 1, 1).stream().map(v -> v.person().id()).toList());
-        assertEquals(sorted, service.listPeople(null, 0, 100).stream().map(v -> v.person().id()).toList());
-        assertTrue(service.listPeople(null, 0, 0).isEmpty());
-        assertEquals(List.of(b),
-                service.listPeople(userId("hanako"), null, null).stream().map(v -> v.person().id()).toList());
-        assertTrue(service.listPeople(userId("taro"), null, null).isEmpty());
-        assertEquals(1, service.countPeople(userId("hanako"), null, null));
+        assertEquals(sorted, idsOnPage(everyone, null, null, null));
+        assertEquals(sorted.subList(1, 2), idsOnPage(everyone, 1, 1, null));
+        assertEquals(sorted, idsOnPage(everyone, 0, 100, null));
+        assertTrue(idsOnPage(everyone, 0, 0, null).isEmpty());
+        assertEquals(List.of(b), idsOnPage(ofUser("hanako"), null, null, null));
+        assertTrue(idsOnPage(ofUser("taro"), null, null, null).isEmpty());
+        assertEquals(1, service.countPeople(ofUser("hanako")));
         // The user is one more filter, and the paging values work with it.
-        assertTrue(service.listPeople(userId("hanako"), "A", null, null, null, null).isEmpty());
-        assertEquals(0, service.countPeople(userId("hanako"), "A", null));
-        assertTrue(service.listPeople(userId("hanako"), 1, null).isEmpty());
-        assertTrue(service.listPeople(userId("hanako"), null, 0).isEmpty());
-        assertEquals("invalid.cursor",
-                failureOf(() -> service.listPeople(userId("hanako"), null, null, "!")).errorCode());
+        PersonSearch hanakoNamedA = new PersonSearch(userId("hanako"), "A", null, null);
+        assertTrue(idsOnPage(hanakoNamedA, null, null, null).isEmpty());
+        assertEquals(0, service.countPeople(hanakoNamedA));
+        assertTrue(idsOnPage(ofUser("hanako"), 1, null, null).isEmpty());
+        assertTrue(idsOnPage(ofUser("hanako"), null, 0, null).isEmpty());
+        assertEquals("invalid.cursor", failureOf(() -> idsOnPage(ofUser("hanako"), null, null, "!")).errorCode());
 
         // A cursor goes on after the person that it names.
         assertEquals(sorted.subList(1, 3),
-                service.listPeople(null, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0).value())).stream()
-                .map(v -> v.person().id()).toList());
+                idsOnPage(everyone, null, null, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0).value())));
         assertEquals(sorted.subList(2, 3),
-                service.listPeople(null, null, 1, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(1).value())).stream()
-                .map(v -> v.person().id()).toList());
-        assertTrue(service.listPeople(null, null, null,
+                idsOnPage(everyone, null, 1, Cursor.encodeValues(Cursor.PEOPLE, sorted.get(1).value())));
+        assertTrue(idsOnPage(everyone, null, null,
                 Cursor.encodeValues(Cursor.PEOPLE, sorted.get(2).value())).isEmpty());
-        assertEquals("invalid.cursor", failureOf(() -> service.listPeople(null, null, null, "!")).errorCode());
+        assertEquals("invalid.cursor", failureOf(() -> idsOnPage(everyone, null, null, "!")).errorCode());
         assertEquals("invalid.cursor_with_first",
-                failureOf(() -> service.listPeople(null, 1, null,
+                failureOf(() -> idsOnPage(everyone, 1, null,
                         Cursor.encodeValues(Cursor.PEOPLE, sorted.get(0).value()))).errorCode());
     }
 

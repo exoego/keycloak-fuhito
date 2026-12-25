@@ -25,6 +25,7 @@ The change log entry has the time of 2027-02-10.
 | Period of service | The period of service itself, and its terms |
 | Assignment | Its details |
 | Reference item | Its names |
+| Person | Its names |
 
 Each resource keeps its ID through all changes.
 The code of an org unit is part of its details, so a reorganization can give a unit a new code on a date.
@@ -50,6 +51,29 @@ The item itself has no dates either. Data of any date may use it.
 A new code is still the way when the meaning changes, for example when one job title splits into two. Add a new item, move the data to it from the date, and deactivate the old item.
 
 Checked by `RefItemsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `RefItemsIT.createsAnItemWithNamesFromADate`, and `UnitRolesIT.listsTheRolesOfADateAcrossTheRealmInPagesByIdWithTheirNames`.
+
+### People keep their old names
+
+A person keeps its old names for old dates. A name changes for many reasons, such as a marriage or a naturalization.
+Only the names have valid periods. One period has the names of every language and the primary language.
+The link to a Keycloak user, the attributes, and the IDs of other systems have no dates. The person itself has no dates either.
+
+- `POST /people` takes `validFrom`. Without it, the first names hold for every date.
+- `PUT /people/{id}` with `validFrom` keeps the old names for the dates before it. A date inside stored names, a date in the past, and the first date of stored names follow the rules of a change on a date below.
+- `PUT /people/{id}` without `validFrom` changes the names of today, and makes no new period. This fits a fix of a typo.
+- A `PUT` can give `name`, `phoneticName`, and `validTo` of a read. They must be the ones of the names that the `PUT` changes. Others fail with 400 and `invalid.value_fixed`. So a read of an old date with no `validFrom` does not change the names of today.
+- A date before the first names of a person gets its first names. A write on such a date gives names from that date until the first names start.
+- Names that are the same as the names of the date make no new period. Another primary language is a change of the names.
+- The periods of a person have no gap, and the last one has no end.
+- `GET /people`, `GET /people/count`, and `GET /people/{id}` take `asOf`. A person has the names of that date, with their `validFrom` and `validTo`. The text `q` matches the names of that date only, so an old name finds a person only on an old date.
+- A `PUT` with no names removes the names of every period of a person with a Keycloak user. `validFrom` with no names fails with 400 and `person.valid_from_needs_names`. A person with no user still needs names.
+- A person with no names shows the name of its Keycloak user on every date. Keycloak keeps no old names.
+- A write of names counts up the version of the person, and adds an entry to the change log. The change log has no name.
+- A mask and an erase remove the names of every period.
+- The reason of a change of names is not stored.
+- An import row changes the names of today. The CSV file of `GET /imports/csv/people` has the names of today. The export has the names of the last period only, and a restore stores them for every date.
+
+Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, and `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`.
 
 ## Reading
 

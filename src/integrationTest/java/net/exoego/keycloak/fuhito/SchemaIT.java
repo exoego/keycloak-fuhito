@@ -341,16 +341,39 @@ class SchemaIT {
     }
 
     @Test
-    void theDatabaseRejectsASecondPrimaryNameOfOnePerson() throws Exception {
+    void theDatabaseRejectsASecondPrimaryNameOfOnePeriodOfAPerson() throws Exception {
         KeycloakEnvironment.runSql("insert into fuhito_person (id, realm_id, attributes) values ('ex-person', 'ex-realm-5', '{}')");
-        String insert = "insert into fuhito_person_name (person_id, language, realm_id, is_primary, name) values ";
-        KeycloakEnvironment.runSql(insert + "('ex-person', 'ja', 'ex-realm-5', true, '山田 花子')");
-        KeycloakEnvironment.runSql(insert + "('ex-person', 'en', 'ex-realm-5', false, 'Hanako Yamada')");
+        String insert = "insert into fuhito_person_name (period_id, language, realm_id, person_id, is_primary, name)"
+                + " values ";
+        KeycloakEnvironment.runSql(insert + "('ex-pn1', 'ja', 'ex-realm-5', 'ex-person', true, '山田 花子')");
+        KeycloakEnvironment.runSql(insert + "('ex-pn1', 'en', 'ex-realm-5', 'ex-person', false, 'Hanako Yamada')");
 
-        assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-person', 'zh-Hant', 'ex-realm-5', true, '山田花子')")
+        assertTrue(KeycloakEnvironment.sqlError(insert
+                + "('ex-pn1', 'zh-Hant', 'ex-realm-5', 'ex-person', true, '山田花子')")
                 .contains("uk_fuhito_person_name_primary"));
-        assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-person', 'en', 'ex-realm-5', false, 'Hanako')")
+        assertTrue(KeycloakEnvironment.sqlError(insert + "('ex-pn1', 'en', 'ex-realm-5', 'ex-person', false, 'Hanako')")
                 .contains("pk_fuhito_person_name"));
+    }
+
+    @Test
+    void theDatabaseRejectsOverlappingNamesOfOnePerson() throws Exception {
+        KeycloakEnvironment.runSql("insert into fuhito_person (id, realm_id, attributes)"
+                + " values ('ex-person-2', 'ex-realm-9', '{}')");
+        String insert = "insert into fuhito_person_name (period_id, language, realm_id, person_id, valid_from,"
+                + " valid_to, is_primary, name) values ";
+        KeycloakEnvironment.runSql(insert
+                + "('ex-pn2', 'ja', 'ex-realm-9', 'ex-person-2', null, '2021-04-01', true, '山田 花子')");
+        // The other languages of a period overlap its primary row.
+        KeycloakEnvironment.runSql(insert
+                + "('ex-pn2', 'en', 'ex-realm-9', 'ex-person-2', null, '2021-04-01', false, 'Hanako Yamada')");
+
+        // Names with no first date hold from the start, so they overlap any earlier names.
+        assertTrue(KeycloakEnvironment.sqlError(insert
+                + "('ex-pn3', 'ja', 'ex-realm-9', 'ex-person-2', '2015-04-01', '2016-04-01', true, 'b')")
+                .contains("ex_fuhito_person_name_period"));
+
+        KeycloakEnvironment.runSql(insert
+                + "('ex-pn4', 'ja', 'ex-realm-9', 'ex-person-2', '2021-04-01', null, true, '佐藤 花子')");
     }
 
     @Test

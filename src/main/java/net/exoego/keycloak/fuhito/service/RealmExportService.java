@@ -201,10 +201,11 @@ public class RealmExportService {
         writeList("org-units", () -> restoreOrgUnits(Optional.ofNullable(document.orgUnits()).orElse(List.of()),
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
-            stores.people().insertNew(new Person(p.id(), users.get(p.username()),
+            Person person = new Person(p.id(), users.get(p.username()),
                     Localized.ofDocument(p.primaryLanguage(), p.names(), PersonName::checkedNames), p.attributes(),
                     SourceSystem.ofStored(p.source()),
-                    versionOrFirst(p.version())));
+                    versionOrFirst(p.version()));
+            stores.people().insertNew(person, PersonService.firstNamesOf(person));
             if (p.maskedAt() != null) {
                 stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
             }

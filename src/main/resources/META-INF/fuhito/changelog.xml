@@ -417,10 +417,12 @@
                              constraintName="UK_FUHITO_PERSON_USER"/>
         <sql>CREATE INDEX IDX_FUHITO_PERSON_EXPORT ON FUHITO_PERSON ((REALM_ID || ''), ID)</sql>
 
-        <!-- The names of a person have one row for each language, and one row of each person is the primary one. A
-             person with a Keycloak user may have no rows. -->
+        <!-- The names of a person have valid periods, as the names of a reference item have them. They have one row
+             for each language of a period with the dates on each row, and one row of each period is the primary
+             one. A missing VALID_FROM means that the names hold from the start. A person with a Keycloak user may
+             have no rows. -->
         <createTable tableName="FUHITO_PERSON_NAME">
-            <column name="PERSON_ID" type="VARCHAR(36)">
+            <column name="PERIOD_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
             <column name="LANGUAGE" type="VARCHAR(64)">
@@ -429,6 +431,11 @@
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
+            <column name="PERSON_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VALID_FROM" type="DATE"/>
+            <column name="VALID_TO" type="DATE"/>
             <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
@@ -437,9 +444,17 @@
             </column>
             <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
         </createTable>
-        <addPrimaryKey tableName="FUHITO_PERSON_NAME" columnNames="PERSON_ID, LANGUAGE"
+        <addPrimaryKey tableName="FUHITO_PERSON_NAME" columnNames="PERIOD_ID, LANGUAGE"
                        constraintName="PK_FUHITO_PERSON_NAME"/>
-        <sql>CREATE UNIQUE INDEX UK_FUHITO_PERSON_NAME_PRIMARY ON FUHITO_PERSON_NAME (PERSON_ID) WHERE IS_PRIMARY</sql>
+        <addUniqueConstraint tableName="FUHITO_PERSON_NAME" columnNames="PERSON_ID, VALID_FROM, LANGUAGE"
+                             constraintName="UK_FUHITO_PERSON_NAME_FROM"/>
+        <sql>CREATE UNIQUE INDEX UK_FUHITO_PERSON_NAME_PRIMARY ON FUHITO_PERSON_NAME (PERIOD_ID) WHERE IS_PRIMARY</sql>
+        <!-- Every period has one primary row, so the constraint compares those. -->
+        <sql>
+            ALTER TABLE FUHITO_PERSON_NAME ADD CONSTRAINT EX_FUHITO_PERSON_NAME_PERIOD
+            EXCLUDE USING gist (PERSON_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (IS_PRIMARY)
+        </sql>
         <!-- A search of people by a text reads the names of the realm. Without this index, it read the names of
              every realm. It is on REALM_ID || '' for the reason of the EXPORT indexes. -->
         <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
