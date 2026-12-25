@@ -14,8 +14,7 @@ public record EffectiveChangeRepresentation(
         @Schema(description = "The date that a period of the resource starts or ends on.")
         LocalDate effectiveDate,
         @Schema(enumeration = {"FUHITO_ORG_UNIT", "FUHITO_PERIOD_OF_SERVICE", "FUHITO_ASSIGNMENT",
-        "FUHITO_REPORTING_LINE",
-                "FUHITO_QUALIFICATION", "FUHITO_UNIT_ROLE"})
+            "FUHITO_REPORTING_LINE", "FUHITO_QUALIFICATION", "FUHITO_UNIT_ROLE", "FUHITO_REF_ITEM"})
         String resourceType,
         String resourceId,
         @Schema(description = "The path of the resource below the realm.", examples = {"fuhito/org-units/123"})
@@ -29,6 +28,7 @@ public record EffectiveChangeRepresentation(
             case REPORTING_LINE -> ReportingLinesResource.RESOURCE_TYPE;
             case QUALIFICATION -> QualificationsResource.RESOURCE_TYPE;
             case UNIT_ROLE -> UnitRolesResource.RESOURCE_TYPE;
+            case REF_ITEM -> RefItemsResource.RESOURCE_TYPE;
         };
         String collection = switch (change.kind()) {
             case ORG_UNIT -> "org-units";
@@ -37,6 +37,7 @@ public record EffectiveChangeRepresentation(
             case REPORTING_LINE -> "reporting-lines";
             case QUALIFICATION -> "qualifications";
             case UNIT_ROLE -> "unit-roles";
+            case REF_ITEM -> "ref-items";
         };
         return new EffectiveChangeRepresentation(change.date(), type.name(), change.resourceId(),
                 "fuhito/" + collection + "/" + change.resourceId());

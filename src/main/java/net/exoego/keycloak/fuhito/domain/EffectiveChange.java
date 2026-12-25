@@ -27,6 +27,8 @@ public record EffectiveChange(LocalDate date, DatedResource kind, String resourc
         /** A qualification. */
         QUALIFICATION,
         /** A role over an org unit. */
-        UNIT_ROLE
+        UNIT_ROLE,
+        /** The names of a reference item. */
+        REF_ITEM
     }
 }
