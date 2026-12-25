@@ -17,8 +17,8 @@ import net.exoego.keycloak.fuhito.store.EffectiveChangeStore;
  */
 public class JpaEffectiveChangeStore implements EffectiveChangeStore {
 
-    // Only this read compares REALM_ID || '' with a start, so only it takes the indexes of the starts in the change set
-    // 0.1.0-effective-change-indexes.
+    // Only this read compares REALM_ID || '' with a start, so only it takes IDX_FUHITO_ORG_UNIT_LINK_FROM and
+    // IDX_FUHITO_UNIT_ROLE_FROM.
     private static final QueryText REALM_OF_START = QueryText.ofConstant("(x.realmId || '')");
 
     private static final QueryText REALM = QueryText.ofConstant("x.realmId");

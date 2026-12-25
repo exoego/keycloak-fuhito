@@ -71,7 +71,7 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     // The criteria API names the entity by its class, so no query text is put together. Only pages compare
     // REALM_ID || '', here and in Rows.ofPage, so only they take the index of the export of each table, for the reason
-    // in the change set 0.1.0-export-page-indexes.
+    // at IDX_FUHITO_REF_KIND_EXPORT in changelog.xml.
     private <E, R> List<R> pageRows(Class<E> entity, Class<R> result,
             BiFunction<CriteriaBuilder, Root<E>, Selection<R>> select, String afterId, int max) {
         CriteriaBuilder builder = em.getCriteriaBuilder();
