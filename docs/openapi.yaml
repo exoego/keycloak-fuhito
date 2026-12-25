@@ -3804,6 +3804,7 @@ components:
           readOnly: true
     PersonHistory:
       required:
+      - versions
       - periodsOfService
       - assignments
       description: Everything that is stored about one person over time.
@@ -3820,6 +3821,12 @@ components:
           description: "When the personal data of the person was masked, in UTC. It\
             \ is missing when it never was."
           format: date-time
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonNames"
+          description: "The names of each period, oldest first. A person with no names\
+            \ of its own has none, and so has a masked person."
         periodsOfService:
           type: array
           items:
@@ -3849,6 +3856,42 @@ components:
     PersonNamePeriodId:
       format: uuid
       type: string
+    PersonNames:
+      type: object
+      required:
+      - name
+      - primaryLanguage
+      - names
+      description: The names of a person for a period.
+      properties:
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date. It is missing for names that hold from the
+            start.
+        validTo:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date after the period. It is missing for no end.
+        name:
+          type: string
+          description: "The name in the language of the request, as `GET /people/{id}`\
+            \ gives it."
+        phoneticName:
+          type: string
+          description: The phonetic name in the language of the request.
+        primaryLanguage:
+          type: string
+          description: The language tag of the primary names. It is a key of `names`.
+        names:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/PersonName"
+          description: The names by language tag.
     Promotion:
       required:
       - version
@@ -8948,8 +8991,8 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /people/{id}/history:
     get:
-      summary: "Returns every period of service and every assignment of a person,\
-        \ with all their periods."
+      summary: "Returns every period of the names, every period of service, and every\
+        \ assignment of a person, with all their periods."
       operationId: getPersonHistory
       tags:
       - people
@@ -11171,8 +11214,8 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
   /users/{userId}/history:
     get:
-      summary: "Returns every period of service and every assignment of a user, with\
-        \ all their periods."
+      summary: "Returns every period of the names, every period of service, and every\
+        \ assignment of a user, with all their periods."
       operationId: getUserHistory
       tags:
       - users

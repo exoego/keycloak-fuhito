@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -15,6 +16,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
+import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.UserId;
 import net.exoego.keycloak.fuhito.service.AssignmentService;
 import net.exoego.keycloak.fuhito.service.EmploymentService;
@@ -319,7 +321,8 @@ public class UsersResource {
     @Path("{userId}/history")
     @Operation(
             operationId = "getUserHistory",
-            summary = "Returns every period of service and every assignment of a user, with all their periods.")
+            summary = "Returns every period of the names, every period of service, and every assignment of a "
+                    + "user, with all their periods.")
     @APIResponse(responseCode = "200", description = "The history of the user.")
     @NotFound
     @BadRequest
@@ -328,9 +331,13 @@ public class UsersResource {
             @Parameter(ref = "userId") @PathParam("userId") String userText) {
         UserId userId = new UserId(userText);
         context.requireRead();
-        return Calls.runOperation(context,
-                () -> PersonHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
-                        people.ofUser(userId).flatMap(person -> data.maskedAt(person.id())), externalIds));
+        return Calls.runOperation(context, () -> {
+            Optional<Person> person = people.ofUser(userId);
+            return PersonHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
+                    new PersonHistoryRepresentation.OwnData(person.flatMap(found -> data.maskedAt(found.id())),
+                            person.map(people::namesOf).orElse(List.of())),
+                    externalIds, context.nameLanguage());
+        });
     }
 
     @GET

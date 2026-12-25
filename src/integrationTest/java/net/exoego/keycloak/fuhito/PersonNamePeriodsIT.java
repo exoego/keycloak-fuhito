@@ -287,6 +287,38 @@ class PersonNamePeriodsIT {
     }
 
     @Test
+    void theHistoryOfAPersonListsTheNamesOfEveryPeriod() throws Exception {
+        String user = realm.createUser("historic", "Hanako", "Keycloak");
+        String link = ", \"userId\": \"" + user + "\"";
+        String id = createdBody(api.postJson("/people", YAMADA + link + "}")).get("id").asText();
+        okBody(api.putWithVersion("/people/" + id, SATO + link + ", \"validFrom\": \"2021-04-01\"}"));
+
+        JsonNode versions = okBody(api.sendGet("/people/" + id + "/history")).get("versions");
+
+        assertEquals(2, versions.size(), versions.toString());
+        JsonNode first = versions.get(0);
+        assertFalse(first.has("validFrom"));
+        assertEquals("2021-04-01", first.get("validTo").asText());
+        assertEquals("山田 花子", first.get("name").asText());
+        assertEquals("やまだ はなこ", first.get("phoneticName").asText());
+        assertEquals("ja", first.get("primaryLanguage").asText());
+        assertEquals("Hanako Yamada", first.get("names").get("en").get("name").asText());
+        assertEquals("2021-04-01", versions.get(1).get("validFrom").asText());
+        assertFalse(versions.get(1).has("validTo"));
+        assertEquals("佐藤 花子", versions.get(1).get("name").asText());
+        assertEquals("Hanako Yamada", okBody(api.withAcceptLanguage("en").sendGet("/people/" + id + "/history"))
+                .get("versions").get(0).get("name").asText());
+        assertEquals(versions, okBody(api.sendGet("/users/" + user + "/history")).get("versions"));
+
+        // A person with no names of its own has no versions. Keycloak keeps no old names.
+        okBody(api.putWithVersion("/people/" + id, "{\"userId\": \"" + user + "\"}"));
+        assertEquals(0, okBody(api.sendGet("/people/" + id + "/history")).get("versions").size());
+        // A user with no person has none either.
+        String stranger = realm.createUser("stranger");
+        assertEquals(0, okBody(api.sendGet("/users/" + stranger + "/history")).get("versions").size());
+    }
+
+    @Test
     void aMaskRemovesTheNamesOfEveryPeriod() throws Exception {
         String id = createdBody(api.postJson("/people", YAMADA + "}")).get("id").asText();
         okBody(api.putWithVersion("/people/" + id, SATO + ", \"validFrom\": \"2021-04-01\"}"));
@@ -296,6 +328,7 @@ class PersonNamePeriodsIT {
         assertEquals("0", KeycloakEnvironment.runSql("select count(*) from fuhito_person_name where person_id = '"
                 + id + "'"));
         assertFalse(okBody(api.sendGet("/people/" + id + "?asOf=2020-01-01")).has("name"));
+        assertEquals(0, okBody(api.sendGet("/people/" + id + "/history")).get("versions").size());
         assertFalse(foundBy(api, "山田 花子", "2020-01-01").contains(id));
         assertEquals("person.masked", errorOf(409, api.putWithVersion("/people/" + id,
                 YAMADA + ", \"validFrom\": \"2015-04-01\"}")));

@@ -61,7 +61,7 @@ class PersonNamePeriodsTest {
     }
 
     private List<String> periodsOf(PersonId id) {
-        return service.namesOf(id).stream()
+        return service.namesOf(service.findPerson(id).orElseThrow()).stream()
                 .map(n -> n.validFrom() + ".." + n.validTo() + " " + n.names().primaryValue().name())
                 .toList();
     }
