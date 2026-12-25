@@ -411,7 +411,7 @@ An entry has the date, the type of the resource, its ID, and its path. It says t
 Read the resource with `asOf` to see what.
 
 - `from` is today by default, in the time zone of the realm. `to` is the day after `from` by default. The range does not include `to`.
-- The resources are org units, periods of service, assignments, reporting lines, roles over org units, and qualifications. A new parent of an org unit counts as a change of the org unit.
+- The resources are org units, periods of service, assignments, reporting lines, roles over org units, qualifications, and reference items. A new parent of an org unit counts as a change of the org unit. A reference item is listed on the date that its names change.
 - The entries come from the rows as they are now. A change that was removed before its date is not listed, and a change that was moved is listed on its new date.
 - A resource comes once for each date, also when several of its details change on that date.
 - The list is read in pages with `first` and `max`.

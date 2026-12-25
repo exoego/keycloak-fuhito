@@ -1586,4 +1586,18 @@
             <column name="ORG_UNIT_ID"/>
         </createIndex>
     </changeSet>
+
+    <!-- The read of what takes effect on a date also finds the names of reference items by the realm and the date.
+         Without these indexes, it read the names of every realm. No other read names a start or an end of names
+         with no open one, so no other read can take them. -->
+    <changeSet id="0.1.0-effective-change-ref-item-name-indexes" author="keycloak-fuhito" dbms="postgresql">
+        <sql>
+            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_FROM ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_FROM)
+            WHERE VALID_FROM IS NOT NULL
+        </sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_TO ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
+    </changeSet>
 </databaseChangeLog>

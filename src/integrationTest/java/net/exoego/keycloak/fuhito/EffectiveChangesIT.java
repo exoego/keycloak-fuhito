@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * A ward that opens in April 2030, gets a new name in October, and loses its nurse in April 2031.
+ * A ward that opens in April 2030, gets a new name in October, and loses its nurse in April 2031. The license of the
+ * nurse gets a new name in August 2030.
  * Everything is stored long before those dates.
  */
 class EffectiveChangesIT {
@@ -23,12 +24,16 @@ class EffectiveChangesIT {
     private static String periodOfService;
     private static String assignment;
     private static String qualification;
+    private static String license;
 
     @BeforeAll
     static void storeTheFuture() throws Exception {
         realm = TestRealm.withEmployer("effective");
         api = realm.api;
-        realm.refItem("QUALIFICATION", "license", "免許");
+        license = realm.refItem("QUALIFICATION", "license", "免許");
+        assertEquals(200, api.putWithVersion("/ref-items/" + license, "{\"primaryLanguage\": \"ja\", \"names\": "
+                + "{\"ja\": {\"name\": \"看護師免許\"}, \"en\": {\"name\": \"Nursing license\"}}, "
+                + "\"validFrom\": \"2030-08-01\"}").statusCode());
         String nurse = realm.createUser("nurse");
         hospital = createdId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"病院\"}}, \"validFrom\": \"2030-04-01\"}"));
         ward = createdId(api.postJson("/org-units", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"1病棟\"}}, \"parentId\": \"" + hospital
@@ -73,21 +78,36 @@ class EffectiveChangesIT {
     void aChangeAnEndAndAnExpiryEachComeOnceOnTheirDate() throws Exception {
         assertEquals(List.of("2030-10-01 FUHITO_ORG_UNIT " + ward),
                 entriesOf(api.sendGet("/effective-changes?from=2030-10-01&to=2030-10-02")));
-        assertEquals(List.of("2030-05-01 FUHITO_QUALIFICATION " + qualification, "2030-10-01 FUHITO_ORG_UNIT " + ward,
-                "2031-04-01 FUHITO_ASSIGNMENT " + assignment, "2035-05-01 FUHITO_QUALIFICATION " + qualification),
+        assertEquals(List.of("2030-05-01 FUHITO_QUALIFICATION " + qualification, "2030-08-01 FUHITO_REF_ITEM " + license,
+                "2030-10-01 FUHITO_ORG_UNIT " + ward, "2031-04-01 FUHITO_ASSIGNMENT " + assignment,
+                "2035-05-01 FUHITO_QUALIFICATION " + qualification),
                 entriesOf(api.sendGet("/effective-changes?from=2030-04-02&to=2040-01-01")));
         assertEquals(List.of(), entriesOf(api.sendGet("/effective-changes?from=2030-04-02&to=2030-05-01")));
         // The end of one version and the start of the next count once, as in the list.
         assertEquals(1, api.readCount("/effective-changes/count?from=2030-10-01&to=2030-10-02"));
-        assertEquals(4, api.readCount("/effective-changes/count?from=2030-04-02&to=2040-01-01"));
+        assertEquals(5, api.readCount("/effective-changes/count?from=2030-04-02&to=2040-01-01"));
+    }
+
+    @Test
+    void theNewNamesOfAReferenceItemComeOnceOnTheirDate() throws Exception {
+        HttpResponse<String> response = api.sendGet("/effective-changes?from=2030-08-01");
+
+        // The names of two languages start on the date, and the names of before end on it.
+        assertEquals(List.of("2030-08-01 FUHITO_REF_ITEM " + license), entriesOf(response));
+        assertEquals("fuhito/ref-items/" + license, Api.jsonBody(response).get(0).get("resourcePath").asText());
+        assertEquals(1, api.readCount("/effective-changes/count?from=2030-08-01"));
+        assertEquals("看護師免許", Api.jsonBody(api.sendGet("/ref-items/" + license + "?asOf=2030-08-01")).get("name")
+                .asText());
+        assertEquals("免許", Api.jsonBody(api.sendGet("/ref-items/" + license + "?asOf=2030-07-31")).get("name")
+                .asText());
     }
 
     @Test
     void pagesTheEntries() throws Exception {
         List<String> all = entriesOf(api.sendGet("/effective-changes?from=2030-01-01&to=2040-01-01"));
 
-        assertEquals(8, all.size());
-        assertEquals(8, api.readCount("/effective-changes/count?from=2030-01-01&to=2040-01-01"));
+        assertEquals(9, all.size());
+        assertEquals(9, api.readCount("/effective-changes/count?from=2030-01-01&to=2040-01-01"));
         assertEquals(4, api.readCount("/effective-changes/count?from=2030-04-01"));
         assertEquals(all.subList(3, 5), entriesOf(api.sendGet("/effective-changes?from=2030-01-01&to=2040-01-01&first=3&max=2")));
     }

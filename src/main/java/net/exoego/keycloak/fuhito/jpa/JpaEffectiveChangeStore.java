@@ -55,7 +55,8 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
                     Source.ofEntity("AssignmentEntity", "assignmentId", DatedResource.ASSIGNMENT),
                     Source.ofEntity("ReportingLineEntity", "id", DatedResource.REPORTING_LINE),
                     Source.ofEntity("QualificationEntity", "id", DatedResource.QUALIFICATION),
-                    Source.ofEntity("UnitRoleEntity", "id", DatedResource.UNIT_ROLE).withIndexedStart())
+                    Source.ofEntity("UnitRoleEntity", "id", DatedResource.UNIT_ROLE).withIndexedStart(),
+                    Source.ofEntity("RefItemNameEntity", "refItemId", DatedResource.REF_ITEM))
             .flatMap(Source::dateSelects)
             .toList());
 
