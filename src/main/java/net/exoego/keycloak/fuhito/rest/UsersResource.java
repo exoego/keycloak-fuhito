@@ -136,15 +136,16 @@ public class UsersResource {
 
     @Schema(
             name = "Mask",
-            description = "The result of a masking.",
-            requiredProperties = {"personId", "version", "maskedAt", "keycloakNameCleared"})
+            description = "The mask of a person after a masking, or after the mask was taken away.",
+            requiredProperties = {"personId", "version", "keycloakNameCleared"})
     public record MaskRepresentation(
             String personId,
-            @Schema(description = "The version of the person after the mask.")
+            @Schema(description = "The version of the person after the write.")
             long version,
             @Schema(description = "The ID of the Keycloak user that the person is linked to.")
             String userId,
-            @Schema(description = "When the data was first masked, in UTC.", format = "date-time")
+            @Schema(description = "When the data was first masked, in UTC. It is missing after the mask was taken "
+                    + "away.", format = "date-time")
             String maskedAt,
             @Schema(description = """
                     True when this request emptied the name of the linked Keycloak user. \
@@ -161,20 +162,19 @@ public class UsersResource {
             description = "What the mask cleared stays cleared. The person and the records of the person take every "
                     + "write again. A user whose data is not masked gets 404 with `person.not_masked`.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "204", description = "The mask is gone.")
+    @APIResponse(responseCode = "200", description = "The person with no mask.")
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response unmaskUser(
+    public MaskRepresentation unmaskUser(
             @Parameter(ref = "userId") @PathParam("userId") String userText) {
         UserId userId = new UserId(userText);
         context.requireWrite();
         return Calls.runOperation(context, () -> {
             context.lockRows(scopes.userData(userId));
             requireKnown(userId);
-            data.unmaskPerson(people.ofUser(userId).map(person -> person.id()).orElseThrow(
+            return data.unmaskPerson(people.ofUser(userId).map(person -> person.id()).orElseThrow(
                     () -> FuhitoException.notFound("person.not_masked", Map.of("id", userId))));
-            return Response.noContent().build();
         });
     }
 

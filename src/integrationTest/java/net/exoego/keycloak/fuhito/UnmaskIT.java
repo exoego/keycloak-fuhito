@@ -37,8 +37,16 @@ class UnmaskIT {
         assertEquals(409, api.sendDelete("/people/" + person + "/mask?version=" + (masked - 1)).statusCode());
         assertEquals(400, api.sendDelete("/people/" + person + "/mask").statusCode());
 
-        assertEquals(204, api.deleteWithVersion("/people/" + person + "/mask").statusCode());
+        HttpResponse<String> unmasked = api.deleteWithVersion("/people/" + person + "/mask");
+        assertEquals(200, unmasked.statusCode(), unmasked.body());
 
+        // The answer has the version for the write of the name that follows, and no time of a mask.
+        JsonNode mask = Api.jsonBody(unmasked);
+        assertEquals(person, mask.get("personId").asText());
+        assertEquals(left, mask.get("userId").asText());
+        assertEquals(masked + 1, mask.get("version").asLong());
+        assertFalse(mask.has("maskedAt"));
+        assertFalse(mask.get("keycloakNameCleared").asBoolean());
         JsonNode history = Api.jsonBody(api.sendGet("/people/" + person + "/history"));
         assertFalse(history.has("maskedAt"));
         assertEquals(masked + 1, Api.jsonBody(api.sendGet("/people/" + person)).get("version").asLong());
@@ -73,7 +81,12 @@ class UnmaskIT {
         String person = Api.jsonBody(api.postJson("/users/" + gone + "/mask", "")).get("personId").asText();
         assertTrue(Api.jsonBody(api.sendGet("/users/" + gone + "/history")).has("maskedAt"));
 
-        assertEquals(204, api.sendDelete("/users/" + gone + "/mask").statusCode());
+        HttpResponse<String> unmasked = api.sendDelete("/users/" + gone + "/mask");
+        assertEquals(200, unmasked.statusCode(), unmasked.body());
+        assertEquals(person, Api.jsonBody(unmasked).get("personId").asText());
+        assertEquals(Api.jsonBody(api.sendGet("/people/" + person)).get("version").asLong(),
+                Api.jsonBody(unmasked).get("version").asLong());
+        assertFalse(Api.jsonBody(unmasked).has("maskedAt"));
 
         assertFalse(Api.jsonBody(api.sendGet("/users/" + gone + "/history")).has("maskedAt"));
         notMasked(person, api.sendDelete("/users/" + gone + "/mask"));
