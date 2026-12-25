@@ -256,6 +256,8 @@ class ReadsOfAClientIT {
         assertEquals(tanaka.periodOfService, history.get(0).get("id").asText());
         assertEquals(1, readJson("/employments?personId=" + tanaka.person).size());
         assertEquals(2, Api.jsonBody(admin.sendGet("/employments?personId=" + tanaka.person)).size());
+        assertEquals(1, wardApp.readCount("/employments/count?personId=" + tanaka.person));
+        assertEquals(2, admin.readCount("/employments/count?personId=" + tanaka.person));
         assertOk(admin.deleteWithVersion("/assignments/" + assignment));
         assertOk(admin.deleteWithVersion("/periods-of-service/" + second));
     }

@@ -72,11 +72,15 @@ final class PersonData {
     }
 
     // The entry is an update, as the one of a mask is. A delete tells of an erase.
-    void unmaskPerson(PersonId personId) {
+    MaskRepresentation unmaskPerson(PersonId personId) {
         access.requireResource(personId);
         masking.unmaskPerson(personId);
+        Person person = people.getPerson(personId).person();
+        var mask = new MaskRepresentation(personId.value(), person.version(), KeycloakId.textOf(person.userId()),
+                null, false);
         context.recordChange(Change.UPDATE, RESOURCE_TYPE, personId.value(),
-                "fuhito/people/" + personId + "/mask", null);
+                "fuhito/people/" + personId + "/mask", mask);
+        return mask;
     }
 
     void erasePerson(PersonId personId) {

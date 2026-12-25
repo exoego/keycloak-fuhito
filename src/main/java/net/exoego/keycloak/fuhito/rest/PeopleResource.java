@@ -425,19 +425,16 @@ public class PeopleResource {
                     + "write again, and the history of the person has no `maskedAt`. A person whose data is not "
                     + "masked gets 404 with `person.not_masked`.")
     @Parameter(ref = "changeOrder")
-    @APIResponse(responseCode = "204", description = "The mask is gone.")
+    @APIResponse(responseCode = "200", description = "The person with no mask.")
     @BadRequest
     @NotFound
     @ApiErrors
-    public Response unmaskPerson(
+    public UsersResource.MaskRepresentation unmaskPerson(
             @Parameter(ref = "id") @PathParam("id") PersonId id,
             @Parameter(ref = "personVersion") @QueryParam("version") Long version) {
         context.requireWrite();
         return Calls.runGuarded(context, version, () -> currentVersion(id),
-                () -> scopes.personData(id), () -> {
-            data.unmaskPerson(service.getPerson(id).person().id());
-            return Response.noContent().build();
-        });
+                () -> scopes.personData(id), () -> data.unmaskPerson(service.getPerson(id).person().id()));
     }
 
     @DELETE

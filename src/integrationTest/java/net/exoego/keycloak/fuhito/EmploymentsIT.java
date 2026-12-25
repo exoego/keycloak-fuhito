@@ -69,6 +69,14 @@ class EmploymentsIT {
         assertEquals(List.of(employment), idsOf(okBody(api.sendGet("/employments?staffNumber=N-1&employerId="
                 + first.get("employerId").asText()))));
         assertEquals(3, okBody(api.sendGet("/employments?personId=" + first.get("personId").asText())).size());
+
+        // A count takes the filters of the list.
+        assertEquals(1, api.readCount("/employments/count?staffNumber=N-1&employerId="
+                + first.get("employerId").asText()));
+        assertEquals(3, api.readCount("/employments/count?personId=" + first.get("personId").asText()));
+        assertEquals(okBody(api.sendGet("/employments")).size(), api.readCount("/employments/count"));
+        assertEquals("ref_item.unknown",
+                Api.jsonBody(api.sendGet("/employments/count?externalEmployer=nope")).get("error").asText());
         assertEquals("employment.not_found", Api.jsonBody(api.sendGet("/employments/none")).get("error").asText());
 
         // The removal of the last period of service of an employment removes the employment too.

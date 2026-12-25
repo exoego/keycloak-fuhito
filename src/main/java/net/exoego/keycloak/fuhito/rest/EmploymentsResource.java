@@ -74,6 +74,20 @@ public class EmploymentsResource {
     }
 
     @GET
+    @Path("count")
+    @Operation(
+            operationId = "countEmployments",
+            summary = "Counts the employments that `GET /employments` lists with the same filters.")
+    @APIResponse(responseCode = "200", description = "The number of employments on all pages.")
+    @BadRequest
+    @ApiErrors
+    public CountRepresentation countEmployments(@BeanParam EmploymentFilterParams filters) {
+        context.requireRead();
+        return Calls.runOperation(context,
+                () -> new CountRepresentation(service.countEmployments(filters.toSearch())));
+    }
+
+    @GET
     @Path("{id}")
     @Operation(operationId = "getEmployment", summary = "Returns an employment with its periods of service.")
     @APIResponse(responseCode = "200", description = "The employment.")

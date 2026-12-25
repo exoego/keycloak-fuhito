@@ -346,6 +346,9 @@ class EmploymentServiceTest {
                 Page.ofRequest(null, null), null).stream().map(v -> v.employment().id()).toList());
         assertEquals(4, service.listEmployments(new EmploymentSearch(null, null, null, ALICE),
                 Page.ofRequest(null, null), null).size());
+        assertEquals(1, service.countEmployments(new EmploymentSearch(TestIds.staffNumber("1001"), COMPANY_A, null,
+                null)));
+        assertEquals(4, service.countEmployments(new EmploymentSearch(null, null, null, ALICE)));
         assertEquals("employment.not_found", assertThrows(FuhitoException.class,
                 () -> service.getEmployment(employmentId("none"))).errorCode());
     }

@@ -127,7 +127,7 @@ class RemovedIdsIT {
                 .put("name", "山田 太郎");
 
         errorParamsOf(409, "person.masked", api.putJson("/people/" + person, back.toString()));
-        assertEquals(204, api.deleteWithVersion("/people/" + person + "/mask").statusCode());
+        assertEquals(200, api.deleteWithVersion("/people/" + person + "/mask").statusCode());
         back.put("version", back.get("version").asLong() + 1);
         errorParamsOf(409, "external_id.removed", api.putJson("/people/" + person, back.toString()));
         assertEquals(204, api.sendDelete("/removed-ids?source=hr&externalId=P-1").statusCode());

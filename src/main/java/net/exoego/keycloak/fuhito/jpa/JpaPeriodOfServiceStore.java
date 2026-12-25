@@ -102,35 +102,45 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         em.flush();
     }
 
-    // A read of the whole realm takes the index of the export, for the reason in Rows.ofPage.
-    @Override
-    public List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max) {
+    // A page of the whole realm takes the index of the export, for the reason in Rows.ofPage.
+    private <T> TypedQuery<T> employmentsQuery(EmploymentSearch search, String afterId, boolean count,
+            Class<T> type) {
         boolean wholeRealm = search.staffNumber() == null && search.employerId() == null
                 && search.externalEmployerId() == null && search.personId() == null;
-        QueryText text = QueryText.ofConstant("select m from EmploymentEntity m where ")
-                .followedBy(wholeRealm ? Rows.ofPage("m.realmId") : QueryText.ofConstant("m.realmId = :realmId"))
+        QueryText text = QueryText.ofConstant(count ? "select count(m) from EmploymentEntity m where "
+                        : "select m from EmploymentEntity m where ")
+                .followedBy(wholeRealm && !count ? Rows.ofPage("m.realmId")
+                        : QueryText.ofConstant("m.realmId = :realmId"))
                 .followedBy(search.staffNumber() == null ? "" : " and m.staffNumber = :staffNumber")
                 .followedBy(search.employerId() == null ? "" : " and m.employerId = :employerId")
                 .followedBy(search.externalEmployerId() == null ? ""
                         : " and m.externalEmployerId = :externalEmployerId")
                 .followedBy(search.personId() == null ? "" : " and m.personId = :personId")
                 .followedBy(afterId == null ? "" : " and m.id > :afterId")
-                .followedBy(" order by m.id");
+                .followedBy(count ? "" : " order by m.id");
         Map<String, String> values = new LinkedHashMap<>();
         values.put("staffNumber", StaffNumber.textOf(search.staffNumber()));
         values.put("employerId", ExtensionId.textOf(search.employerId()));
         values.put("externalEmployerId", ExtensionId.textOf(search.externalEmployerId()));
         values.put("personId", ExtensionId.textOf(search.personId()));
+        values.put("afterId", afterId);
         values.values().removeIf(Objects::isNull);
-        TypedQuery<EmploymentEntity> query = em.createQuery(text.toQueryString(), EmploymentEntity.class)
-                .setParameter("realmId", realmId.value());
+        TypedQuery<T> query = em.createQuery(text.toQueryString(), type).setParameter("realmId", realmId.value());
         values.forEach(query::setParameter);
-        if (afterId != null) {
-            query.setParameter("afterId", afterId);
-        }
-        return query.setFirstResult(first).setMaxResults(max).getResultList().stream()
+        return query;
+    }
+
+    @Override
+    public List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max) {
+        return employmentsQuery(search, afterId, false, EmploymentEntity.class)
+                .setFirstResult(first).setMaxResults(max).getResultList().stream()
                 .map(JpaPeriodOfServiceStore::toDomain)
                 .toList();
+    }
+
+    @Override
+    public long countEmployments(EmploymentSearch search) {
+        return employmentsQuery(search, null, true, Long.class).getSingleResult();
     }
 
     @Override

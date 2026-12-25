@@ -495,6 +495,17 @@ public class EmploymentService {
         return employmentViews(store.searchEmployments(search.toStore(refItems), afterId, page.first(), page.max()));
     }
 
+    /**
+     * Counts the employments that match the filters.
+     *
+     * @param search the filters
+     * @return the number of employments
+     * @throws FuhitoException when a value is bad
+     */
+    public long countEmployments(EmploymentSearch search) {
+        return store.countEmployments(search.toStore(refItems));
+    }
+
     private List<EmploymentView> employmentViews(List<Employment> employments) {
         Map<EmploymentId, List<PeriodOfService>> periods = store.findByEmployments(employments.stream()
                 .map(Employment::id).toList()).stream()
