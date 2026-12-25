@@ -191,7 +191,7 @@ Its provider ID is `fuhito-unit-roles-mapper`. It is a mapper of its own, so a c
 - The claim name can be set on the mapper. The default is `unitRoles`.
 - The roles come in the order of their start. A user with no role gets an empty list.
 - Today is the date of the realm, as for `GET /users/{userId}/unit-roles`.
-- The rest is as for the mapper "Org assignments" above. This holds for the language of the names, the tokens that get the claim, a read that fails, who can read the claim, and the size of the claim.
+- The rest is as for the mapper "Org assignments". See "Assignments in tokens" above. This holds for the language of the names, the tokens that get the claim, a read that fails, who can read the claim, and the size of the claim.
 
 | Field | Meaning |
 |---|---|
@@ -721,17 +721,17 @@ A read that takes `asOf` fails with 400 when it cannot use the date, so that no 
 
 A list that grows with the realm is read in pages. These lists take `first` and `max`.
 
-- `GET /org-units`, and the children, the subtree, the members, and the role holders of an org unit.
-- `GET /people`, and the reports and the unit roles of a person. The same reads by the ID of a Keycloak user under `/users/{userId}` are paged too.
+- `GET /org-units`, and the children, the subtree, the members, and the role holders of an org unit. These are `GET /org-units/{id}/children`, `GET /org-units/{id}/subtree`, `GET /org-units/{id}/members`, and `GET /org-units/{id}/role-holders`.
+- `GET /people`, and the reports and the unit roles of a person. These are `GET /people/{id}/reports` and `GET /people/{id}/unit-roles`. The same reads by the ID of a Keycloak user are paged too. These are `GET /users/{userId}/reports` and `GET /users/{userId}/unit-roles`.
 - `GET /employments`, `GET /periods-of-service`, `GET /assignments`, `GET /qualifications`, and `GET /unit-roles`.
 - `GET /hierarchies` and `GET /ref-items`.
-- `GET /change-orders`, the writes of a change order, `GET /change-log`, and `GET /effective-changes`.
+- `GET /change-orders`, the writes of a change order in `GET /change-orders/{id}/changes`, `GET /change-log`, and `GET /effective-changes`.
 
 `first` is the number of entries to skip. `max` is the largest number of entries to return.
 `max` is 100 by default, and takes a number from 0 to 1000. `first` takes a number from 0. A number outside these limits fails with 400 and `invalid.out_of_range`, which names the parameter and the limits. It is not read as another number.
 A read with fewer entries than `max` has reached the end.
 
-A list that has a cursor is better read with it. These are the lists of org units, people, employments, periods of service, assignments, qualifications, and unit roles, and the members of an org unit.
+A list that has a cursor is better read with it. These are `GET /org-units`, `GET /people`, `GET /employments`, `GET /periods-of-service`, `GET /assignments`, `GET /qualifications`, `GET /unit-roles`, and `GET /org-units/{id}/members`.
 
 - A response with a full page has the header `Link` with the URL of the next page and `rel="next"`. Follow it until a response has no such header.
 - The URL has the parameter `after` with a cursor. The cursor says where the next page starts, so a late page costs as much as the first one. With `first`, the database counts past every skipped row.
