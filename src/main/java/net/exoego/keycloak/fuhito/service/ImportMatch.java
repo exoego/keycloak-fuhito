@@ -1,6 +1,5 @@
 package net.exoego.keycloak.fuhito.service;
 
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
@@ -151,20 +150,5 @@ final class ImportMatch<I extends ResourceId<I>> {
             Checks.requiredValue(field, given);
         }
         return checkFixed(id, field, stored, given);
-    }
-
-    /**
-     * Checks a row of a stored thing that clears its end. With no end of its own, the thing ends with the one that it
-     * belongs to, and it can only end earlier.
-     *
-     * @param id the ID of the stored thing
-     * @param stored the stored end, or null
-     * @param end the end of the one that it belongs to, or null
-     * @throws FuhitoException when the thing ends before the one that it belongs to
-     */
-    static void clearedEnd(ExtensionId id, LocalDate stored, LocalDate end) {
-        if (stored != null && !stored.equals(end)) {
-            throw FuhitoException.dataConflict("import.end_kept", Map.of("id", id, "validTo", stored.toString()));
-        }
     }
 }

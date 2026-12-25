@@ -3360,7 +3360,7 @@ class ImportServiceTest {
     }
 
     @Test
-    void aRowOfAStoredLineKeepsItsEndAndCannotRemoveIt() {
+    void aRowOfAStoredLineKeepsItsEndUnlessItGivesNull() {
         importTwoUnits();
         importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)),
                 List.of(assignmentRow("A1", "E1", "W", true, null)));
@@ -3378,9 +3378,11 @@ class ImportServiceTest {
                 {"externalId": "L1"},
                 {"externalId": "L2", "validTo": null}
                 """).countsByList().get("reportingLines"));
-        assertEquals(List.of("import.end_kept "), errorFields(applyRows("2026-05-01", "reportingLines", """
+        assertEquals(new Counts(0, 1, 0), applyRows("2026-05-01", "reportingLines", """
                 {"externalId": "L1", "validTo": null}
-                """)));
+                """).countsByList().get("reportingLines"));
+        assertEquals(List.of("DOTTED null", "SOLID null"), lineStore.lines.stream()
+                .map(line -> line.kind() + " " + line.period().to()).sorted().toList());
         assertEquals(List.of("import.value_fixed kind"), errorFields(applyRows("2026-05-01", "reportingLines", """
                 {"externalId": "L1", "kind": null}
                 """)));
@@ -3398,7 +3400,7 @@ class ImportServiceTest {
     }
 
     @Test
-    void aRowOfAStoredRoleKeepsItsEndAndCannotRemoveIt() {
+    void aRowOfAStoredRoleKeepsItsEndUnlessItGivesNull() {
         importTwoUnits();
         importPeople(LocalDate.parse("2026-04-01"), List.of(periodOfService("E1", "nurse", null, null, null)), null);
         createItem(RefKind.UNIT_ROLE, "approver");
@@ -3412,9 +3414,11 @@ class ImportServiceTest {
                 {"externalId": "R1"},
                 {"externalId": "R2", "validTo": null}
                 """).countsByList().get("unitRoles"));
-        assertEquals(List.of("import.end_kept "), errorFields(applyRows("2026-05-01", "unitRoles", """
+        assertEquals(new Counts(0, 1, 0), applyRows("2026-05-01", "unitRoles", """
                 {"externalId": "R1", "validTo": null}
-                """)));
+                """).countsByList().get("unitRoles"));
+        assertEquals(List.of("false null", "true null"), roleStore.roles.stream()
+                .map(role -> role.includesDescendants() + " " + role.period().to()).sorted().toList());
         assertEquals(List.of("import.value_fixed includesDescendants"),
                 errorFields(applyRows("2026-05-01", "unitRoles", """
                 {"externalId": "R1", "includesDescendants": null}

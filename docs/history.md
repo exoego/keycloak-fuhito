@@ -121,7 +121,7 @@ The rules differ by resource, because the right answer to "what about the stored
 An org unit and an assignment reject the end, so that a planned change is not lost by accident.
 A period of service removes the stored future, because a person who leaves has no future terms.
 
-The end of an org unit, an assignment, or a period of service can move earlier or later.
+The end of each of the five resources can move earlier or later.
 `DELETE .../end` removes it.
 
 - An earlier end of an org unit needs the same as a first end. The parents that ended with it end on the new date.
@@ -130,8 +130,11 @@ The end of an org unit, an assignment, or a period of service can move earlier o
 - The end of a period of service that another one continues, as after a transfer, does not move past the start of that one. A later end and `DELETE .../end` then fail with `period_of_service.continues_holds`. An end on that start or before it is fine, and so is a gap. The import has the same rule.
 - A later end of a primary assignment, or no end, must not reach another primary assignment of the period of service. It fails with `assignment.primary_exists`. So after a move of a primary assignment, the old one cannot hold on beside the new one. An assignment that is not primary can, because a person may hold two posts.
 - An earlier end of a period of service removes every assignment of it that would start on the end or later, also one that ends on the start of another assignment of the person. A transfer, a merger, and the import do the same.
+- With no end of its own, a reporting line lasts as long as its assignment, and a role over an org unit as long as its period of service. So `DELETE .../end` gives them that end.
+- A later end of a reporting line, or no end, keeps the rules of a new line. The line stays inside its assignment, or the write fails with `reporting_line.outside_assignment`. A solid line must not reach another solid line of the assignment, or the write fails with `reporting_line.solid_exists`.
+- A later end of a role over an org unit, or no end, keeps the rules of a new role. The role stays inside its period of service and inside the life of its org unit, or the write fails with `unit_role.outside_period_of_service` or `unit_role.org_unit_not_valid`. It must not reach the same role of the period of service over the unit, or the write fails with `unit_role.overlap`.
 
-Checked by `EndRemovalsIT` and `EndedOnStartIT.aMoveBeforeALaterAssignmentGivesThatOneTheNewAssignment`.
+Checked by `EndRemovalsIT`, `MovedEndsIT`, and `EndedOnStartIT.aMoveBeforeALaterAssignmentGivesThatOneTheNewAssignment`.
 
 ## A delete and an end
 

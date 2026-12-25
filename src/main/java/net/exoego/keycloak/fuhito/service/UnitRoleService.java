@@ -135,18 +135,22 @@ public class UnitRoleService {
                 .filter(RefItem::active)
                 .orElseThrow(() -> FuhitoException.invalidValue("ref_item.unknown",
                         Map.of("kind", role.refKind().name(), "code", role)));
-        store.findByPeriodOfService(periodOfServiceId).stream()
-                .filter(other -> other.orgUnitId().equals(orgUnitId) && other.roleId().equals(item.id())
-                        && other.period().overlapsPeriod(period))
+        UnitRole added = new UnitRole(ExtensionId.randomId(UnitRoleId::new), periodOfServiceId,
+                periodOfService.personId(), periodOfService.userId(), orgUnitId, item.id(),
+                Boolean.TRUE.equals(includesDescendants), period, 1);
+        requireNoSameRoleOnItsDates(added);
+        store.insertNew(added);
+        return new View(added, role);
+    }
+
+    private void requireNoSameRoleOnItsDates(UnitRole role) {
+        store.findByPeriodOfService(role.periodOfServiceId()).stream()
+                .filter(other -> !other.id().equals(role.id()) && other.orgUnitId().equals(role.orgUnitId())
+                        && other.roleId().equals(role.roleId()) && other.period().overlapsPeriod(role.period()))
                 .findFirst()
                 .ifPresent(other -> {
                     throw FuhitoException.dataConflict("unit_role.overlap", Map.of("id", other.id()));
                 });
-        UnitRole added = new UnitRole(ExtensionId.randomId(UnitRoleId::new), periodOfServiceId,
-                periodOfService.personId(), periodOfService.userId(), orgUnitId, item.id(),
-                Boolean.TRUE.equals(includesDescendants), period, 1);
-        store.insertNew(added);
-        return new View(added, role);
     }
 
     /**
@@ -292,24 +296,52 @@ public class UnitRoleService {
     }
 
     /**
-     * Ends a role earlier.
+     * Sets the end of a role. The end can move earlier or later.
      *
      * @param id the ID
      * @param validTo the first date on which the role no longer holds
      * @return the changed role
-     * @throws FuhitoException when the role does not exist or the date is not inside it
+     * @throws FuhitoException when the role does not exist, the date is not after its start, or a later end takes the
+     *         role out of its period of service or the life of its org unit, or onto a date of the same role
      */
     public View endUnitRole(UnitRoleId id, LocalDate validTo) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         UnitRole role = getUnitRole(id).role();
-        if (!to.isAfter(role.period().from()) || (role.period().to() != null && to.isAfter(role.period().to()))) {
-            throw FuhitoException.dataConflict("unit_role.end_outside",
-                    Map.of("validFrom", role.period().from().toString(), "validTo", to.toString()));
-        }
-        access.requireResource(id);
+        return setEnd(role, Checks.validPeriod(role.period().from(), to).to());
+    }
+
+    /**
+     * Removes the end of a role. The role then lasts as long as its period of service.
+     *
+     * @param id the ID
+     * @return the changed role
+     * @throws FuhitoException when the role does not exist, or the longer role is not inside the life of its org unit
+     *         or shares a date with the same role
+     */
+    public View removeEnd(UnitRoleId id) {
+        UnitRole role = getUnitRole(id).role();
+        return setEnd(role, periodOfServiceOf(role).period().to());
+    }
+
+    private View setEnd(UnitRole role, LocalDate to) {
         UnitRole changed = role.withPeriod(role.period().endingAt(to));
+        access.requireResource(role.id());
+        boolean longer = role.period().to() != null && (to == null || to.isAfter(role.period().to()));
+        if (longer) {
+            requireInsidePeriodOfService(role.periodOfServiceId(), periodOfServiceOf(role).period(),
+                    changed.period());
+            List<OrgUnitVersion> versions = sources.orgUnits().versionsOf(role.orgUnitId());
+            requireInsideOrgUnit(role.orgUnitId(), new ValidPeriod(versions.getFirst().period().from(),
+                    versions.getLast().period().to()), changed.period());
+            access.requireUnit(role.orgUnitId(), changed.period());
+            requireNoSameRoleOnItsDates(changed);
+        }
         store.updateExisting(changed);
-        return getUnitRole(id);
+        return getUnitRole(role.id());
+    }
+
+    private PeriodOfService periodOfServiceOf(UnitRole role) {
+        return sources.periodsOfService().findById(role.periodOfServiceId()).orElseThrow();
     }
 
     /**

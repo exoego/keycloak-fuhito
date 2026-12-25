@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.CodeKind;
@@ -107,14 +108,17 @@ final class UnitRoleImport {
         return new Role(row, source, periodOfServiceId, orgUnitId, role, below, stored.map(UnitRoleService.View::role));
     }
 
-    // With no end of its own, a role ends with its period of service. A role can only end earlier.
+    // With no end of its own, a role ends with its period of service.
     private Outcome changeStored(UnitRole before, ImportUnitRoleRow row) {
         LocalDate end = before.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(before.id(), end,
-                    periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to());
-            return Outcome.UNCHANGED;
+            if (Objects.equals(end,
+                    periodsOfService.findById(before.periodOfServiceId()).orElseThrow().period().to())) {
+                return Outcome.UNCHANGED;
+            }
+            report.addWrite(new UnitRoleWrite(false, "/end", roles.removeEnd(before.id())));
+            return Outcome.CHANGED;
         }
         if (validTo.equals(end)) {
             return Outcome.UNCHANGED;

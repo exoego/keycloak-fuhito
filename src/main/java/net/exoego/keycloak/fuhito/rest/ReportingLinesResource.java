@@ -117,7 +117,13 @@ public class ReportingLinesResource {
 
     @PUT
     @Path("{id}/end")
-    @Operation(operationId = "endReportingLine", summary = "Ends a reporting line earlier.")
+    @Operation(
+            operationId = "endReportingLine",
+            summary = "Sets the end of a reporting line.",
+            description = "The end can move earlier or later. A later end that takes the line out of its "
+                    + "assignment fails with 409 and `reporting_line.outside_assignment`. A later end of a solid "
+                    + "line that would then share a date with another solid line of the assignment fails with 409 "
+                    + "and `reporting_line.solid_exists`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The changed line.")
     @BadRequest
@@ -130,6 +136,32 @@ public class ReportingLinesResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             var line = toRepresentation(service.endReportingLine(id, body.validTo()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", line);
+            return line;
+        });
+    }
+
+    @DELETE
+    @Path("{id}/end")
+    @Operation(
+            operationId = "removeReportingLineEnd",
+            summary = "Removes the end of a reporting line.",
+            description = "The line then lasts as long as its assignment. A solid line that would then share a date "
+                    + "with another solid line of the assignment fails with 409 and `reporting_line.solid_exists`.")
+    @Parameter(ref = "changeOrder")
+    @APIResponse(responseCode = "200", description = "The changed line.")
+    @BadRequest
+    @NotFound
+    @ApiErrors
+    public ReportingLineRepresentation removeReportingLineEnd(
+            @Parameter(ref = "id") @PathParam("id") ReportingLineId id,
+            @Parameter(
+                    description = "The version of the line that the caller read.",
+                    required = true)
+            @QueryParam("version") Long version) {
+        context.requireWrite();
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
+            var line = toRepresentation(service.removeEnd(id));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", line);
             return line;
         });

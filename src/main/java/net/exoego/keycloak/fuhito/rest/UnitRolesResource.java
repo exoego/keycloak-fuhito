@@ -179,7 +179,14 @@ public class UnitRolesResource {
 
     @PUT
     @Path("{id}/end")
-    @Operation(operationId = "endUnitRole", summary = "Ends a role over an org unit earlier.")
+    @Operation(
+            operationId = "endUnitRole",
+            summary = "Sets the end of a role over an org unit.",
+            description = "The end can move earlier or later. A later end that takes the role out of its period of "
+                    + "service fails with 409 and `unit_role.outside_period_of_service`, and one that takes it out "
+                    + "of the life of its org unit fails with 409 and `unit_role.org_unit_not_valid`. A later end "
+                    + "that would then share a date with the same role of the period of service over the unit "
+                    + "fails with 409 and `unit_role.overlap`.")
     @Parameter(ref = "changeOrder")
     @APIResponse(responseCode = "200", description = "The role with its new end.")
     @BadRequest
@@ -192,6 +199,34 @@ public class UnitRolesResource {
         context.requireWrite();
         return Calls.runGuarded(context, body, () -> currentVersion(id), () -> {
             var role = toRepresentation(service.endUnitRole(id, body.validTo()));
+            context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", role);
+            return role;
+        });
+    }
+
+    @DELETE
+    @Path("{id}/end")
+    @Operation(
+            operationId = "removeUnitRoleEnd",
+            summary = "Removes the end of a role over an org unit.",
+            description = "The role then lasts as long as its period of service. A role that would then last longer "
+                    + "than its org unit fails with 409 and `unit_role.org_unit_not_valid`. A role that would then "
+                    + "share a date with the same role of the period of service over the unit fails with 409 and "
+                    + "`unit_role.overlap`.")
+    @Parameter(ref = "changeOrder")
+    @APIResponse(responseCode = "200", description = "The role with no end of its own.")
+    @BadRequest
+    @NotFound
+    @ApiErrors
+    public UnitRoleRepresentation removeUnitRoleEnd(
+            @Parameter(ref = "id") @PathParam("id") UnitRoleId id,
+            @Parameter(
+                    description = "The version of the role that the caller read.",
+                    required = true)
+            @QueryParam("version") Long version) {
+        context.requireWrite();
+        return Calls.runGuarded(context, version, () -> currentVersion(id), () -> {
+            var role = toRepresentation(service.removeEnd(id));
             context.recordChange(Change.UPDATE, RESOURCE_TYPE, id.value(), pathOf(id) + "/end", role);
             return role;
         });

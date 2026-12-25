@@ -98,7 +98,7 @@ public class ReportingLineService {
             throw FuhitoException.invalidValue("reporting_line.assignment_unknown",
                     Map.of("assignmentId", assignmentId));
         }
-        ValidPeriod life = new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to());
+        ValidPeriod life = lifeOf(assignmentId);
         ValidPeriod period = Checks.validPeriod(from, to == null ? life.to() : to);
         requireInsideAssignment(assignmentId, life, period);
         access.requireResource(rows.getFirst().periodOfServiceId());
@@ -167,25 +167,53 @@ public class ReportingLineService {
     }
 
     /**
-     * Ends a reporting line earlier.
+     * Sets the end of a reporting line. The end can move earlier or later.
      *
      * @param id the ID
      * @param validTo the first date on which the line no longer holds
      * @return the changed line
-     * @throws FuhitoException when the date is not inside the line
+     * @throws FuhitoException when the date is not after the start of the line, or a later end takes the line out of
+     *         its assignment or onto a date of another solid line of the assignment
      */
     public ReportingLine endReportingLine(ReportingLineId id, LocalDate validTo) {
         LocalDate to = Checks.requiredValue("validTo", validTo);
         ReportingLine line = getReportingLine(id);
-        boolean inside = to.isAfter(line.period().from())
-                && (line.period().to() == null || !to.isAfter(line.period().to()));
-        if (!inside) {
-            throw FuhitoException.invalidValue("invalid.period",
-                    Map.of("validFrom", line.period().from().toString(), "validTo", to.toString()));
+        return setEnd(line, Checks.validPeriod(line.period().from(), to).to());
+    }
+
+    /**
+     * Removes the end of a reporting line. The line then lasts as long as its assignment.
+     *
+     * @param id the ID
+     * @return the changed line
+     * @throws FuhitoException when the line does not exist, or the longer line shares a date with another solid line
+     *         of the assignment
+     */
+    public ReportingLine removeEnd(ReportingLineId id) {
+        ReportingLine line = getReportingLine(id);
+        return setEnd(line, lifeOf(line.assignmentId()).to());
+    }
+
+    private ReportingLine setEnd(ReportingLine line, LocalDate to) {
+        ValidPeriod period = line.period().endingAt(to);
+        access.requireResource(line.id());
+        boolean longer = line.period().to() != null && (to == null || to.isAfter(line.period().to()));
+        if (longer) {
+            requireInsideAssignment(line.assignmentId(), lifeOf(line.assignmentId()), period);
+            if (line.kind() == LineKind.SOLID) {
+                ReportingLineRules.requireNoOtherSolid(line.assignmentId(), period,
+                        store.findByAssignment(line.assignmentId()).stream()
+                                .filter(other -> !other.id().equals(line.id()))
+                                .toList());
+            }
         }
-        access.requireResource(id);
-        store.updateExisting(line.withPeriod(line.period().endingAt(to)));
-        return getReportingLine(id);
+        store.updateExisting(line.withPeriod(period));
+        return getReportingLine(line.id());
+    }
+
+    private ValidPeriod lifeOf(AssignmentId assignmentId) {
+        List<Assignment> rows = sources.assignments().rowsOf(assignmentId);
+        return new ValidPeriod(rows.getFirst().period().from(), rows.getLast().period().to());
     }
 
     /**

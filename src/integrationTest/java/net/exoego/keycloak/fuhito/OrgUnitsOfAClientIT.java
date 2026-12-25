@@ -364,6 +364,7 @@ class OrgUnitsOfAClientIT {
         String storedLine = createdId(admin.postJson("/reporting-lines", jsonOf(line, "SOLID")));
         writes.addCall("POST /reporting-lines", "", line.formatted("DOTTED"));
         writes.addCall("PUT /reporting-lines/{id}/end", storedLine, "{'validTo': '2026-04-01'}");
+        writes.addCall("DELETE /reporting-lines/{id}/end", storedLine, null);
         writes.addCall("DELETE /reporting-lines/{id}", storedLine, null);
         realm.refItem("UNIT_ROLE", "approver", "承認者");
         String role = "{'periodOfServiceId': '" + service + "', 'orgUnitId': '%s', 'role': 'approver', "
@@ -371,6 +372,7 @@ class OrgUnitsOfAClientIT {
         String storedRole = createdId(admin.postJson("/unit-roles", jsonOf(role, ward)));
         writes.addCall("POST /unit-roles", "", role.formatted(team));
         writes.addCall("PUT /unit-roles/{id}/end", storedRole, "{'validTo': '2026-04-01'}");
+        writes.addCall("DELETE /unit-roles/{id}/end", storedRole, null);
         writes.addCall("DELETE /unit-roles/{id}", storedRole, null);
         realm.refItem("QUALIFICATION", "license", "免許");
         String qualification = "{'personId': '" + person + "', 'kind': 'license', 'validFrom': '2010-04-01'}";

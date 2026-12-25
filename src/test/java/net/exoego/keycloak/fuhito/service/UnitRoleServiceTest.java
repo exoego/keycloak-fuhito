@@ -15,6 +15,8 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefKind;
+import net.exoego.keycloak.fuhito.domain.UnitRole;
+import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
 import net.exoego.keycloak.fuhito.domain.UnitRoleId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -263,11 +265,53 @@ class UnitRoleServiceTest {
     }
 
     @Test
+    void anEndMovesLaterAndGoesAwayUnderTheRulesOfANewRole() {
+        periodsOfService.endPeriodOfService(alice, LocalDate.parse("2028-04-01"), null);
+        UnitRoleCode approver = TestCodes.unitRoleCode("approver");
+        UnitRole first = service.addUnitRole(alice, ward, approver, null, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01")).role();
+
+        assertEquals("2027-04-01", service.endUnitRole(first.id(),
+                LocalDate.parse("2027-04-01")).role().period().to().toString());
+        assertEquals("unit_role.outside_period_of_service", errorCodeOf(() -> service.endUnitRole(first.id(),
+                LocalDate.parse("2028-04-02"))));
+        // With no end of its own, the role lasts as long as its period of service.
+        assertEquals("2028-04-01", service.removeEnd(first.id()).role().period().to().toString());
+
+        service.endUnitRole(first.id(), LocalDate.parse("2027-04-01"));
+        UnitRoleId next = service.addUnitRole(alice, ward, approver, null, LocalDate.parse("2027-07-01"), null)
+                .role().id();
+        assertEquals("unit_role.overlap", errorCodeOf(() -> service.endUnitRole(first.id(),
+                LocalDate.parse("2027-07-02"))));
+        assertEquals("unit_role.overlap", errorCodeOf(() -> service.removeEnd(first.id())));
+        assertEquals("2027-07-01", service.endUnitRole(first.id(),
+                LocalDate.parse("2027-07-01")).role().period().to().toString());
+        // The same role over another unit can share its dates.
+        UnitRoleId overDivision = service.addUnitRole(alice, division, approver, null, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01")).role().id();
+        assertEquals("2028-04-01", service.removeEnd(overDivision).role().period().to().toString());
+        service.deleteUnitRole(next);
+        service.deleteUnitRole(first.id());
+        service.deleteUnitRole(overDivision);
+
+        // A role cannot last longer than its org unit.
+        UnitRoleId ofBob = service.addUnitRole(bob, ward, approver, null, LocalDate.parse("2026-04-01"),
+                LocalDate.parse("2026-10-01")).role().id();
+        orgUnits.endOrgUnit(ward, LocalDate.parse("2027-04-01"));
+        assertEquals("unit_role.org_unit_not_valid", errorCodeOf(() -> service.endUnitRole(ofBob,
+                LocalDate.parse("2027-04-02"))));
+        assertEquals("unit_role.org_unit_not_valid", errorCodeOf(() -> service.removeEnd(ofBob)));
+        assertEquals("2027-04-01", service.endUnitRole(ofBob,
+                LocalDate.parse("2027-04-01")).role().period().to().toString());
+        assertEquals("unit_role.not_found", errorCodeOf(() -> service.removeEnd(unitRoleId("nope"))));
+    }
+
+    @Test
     void endsAndDeletesARole() {
         UnitRoleId id = service.addUnitRole(alice, ward, TestCodes.unitRoleCode("approver"), null,
                 LocalDate.parse("2026-04-01"), null).role().id();
 
-        assertEquals("unit_role.end_outside", errorCodeOf(() -> service.endUnitRole(id,
+        assertEquals("invalid.period", errorCodeOf(() -> service.endUnitRole(id,
                 LocalDate.parse("2026-04-01"))));
         assertEquals("2026-09-01", service.endUnitRole(id,
                 LocalDate.parse("2026-09-01")).role().period().to().toString());
