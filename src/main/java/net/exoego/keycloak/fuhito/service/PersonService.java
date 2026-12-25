@@ -469,15 +469,13 @@ public class PersonService {
     }
 
     /**
-     * Returns every period of the names of a person.
+     * Returns every period of the names of a person that the caller read.
      *
-     * @param id the ID
+     * @param person the person
      * @return the periods, oldest first. None for a person with no names.
-     * @throws FuhitoException when the realm has no such person
      */
-    public List<PersonNamePeriod> namesOf(PersonId id) {
-        getPerson(id);
-        return store.namesOf(id);
+    public List<PersonNamePeriod> namesOf(Person person) {
+        return store.namesOf(person.id());
     }
 
     private LocalDate dateOrToday(LocalDate asOf) {

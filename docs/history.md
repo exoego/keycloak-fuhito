@@ -68,13 +68,14 @@ The link to a Keycloak user, the attributes, and the IDs of other systems have n
 - `GET /people`, `GET /people/count`, and `GET /people/{id}` take `asOf`. A person has the names of that date, with their `validFrom` and `validTo`. The text `q` matches the names of that date only, so an old name finds a person only on an old date.
 - A `PUT` with no names removes the names of every period of a person with a Keycloak user. `validFrom` with no names fails with 400 and `person.valid_from_needs_names`. A person with no user still needs names.
 - A person with no names shows the name of its Keycloak user on every date. Keycloak keeps no old names.
+- `GET /people/{id}/history` and `GET /users/{userId}/history` list the names of every period in `versions`, oldest first. A person with no names has none.
 - A write of names counts up the version of the person, and adds an entry to the change log. The change log has no name.
 - A mask and an erase remove the names of every period.
 - The reason of a change of names is not stored.
 - An import row takes `validFrom`. A new person without it gets names for every date, and a stored person without it gets the names from the effective date of the import. See [import.md](import.md#people). The CSV file of `GET /imports/csv/people` has the names of its date.
 - The export has the names of every period. A restore rejects names that overlap, names with a gap, and last names with an end.
 
-Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, `PersonNamePeriodsIT.theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
+Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.theHistoryOfAPersonListsTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, `PersonNamePeriodsIT.theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
 
 ## Reading
 
@@ -82,7 +83,7 @@ Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`,
 - The default of `asOf` is today. The realm decides what today is with its time zone and its day start. An org unit can set its own. See [keycloak-integration.md](keycloak-integration.md).
 - `GET /org-units/{id}/history` returns every period of an org unit. `GET /ref-items/{id}/history` returns every period of the names of a reference item.
 - `GET /periods-of-service/{id}` and `GET /assignments/{id}` return every period of their resource.
-- `GET /people/{id}/history` returns every period of service and assignment of a person. `GET /users/{userId}/history` does the same for the person of a user.
+- `GET /people/{id}/history` returns every period of the names, every period of service, and every assignment of a person. `GET /users/{userId}/history` does the same for the person of a user.
 
 Checked by `OrgUnitTreeIT.listsTheWholeTreeOnTwoDates`, `OrgUnitTreeIT.readsTheHistoryOfAUnit`, `MembershipIT.listsTheMembersOfAUnitOnTwoDates`, and `MembershipIT.readsTheHistoryOfAUserWhoLeftAndCameBack`.
 

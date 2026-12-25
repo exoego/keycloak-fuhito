@@ -16,6 +16,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.ResourceType;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -239,7 +240,8 @@ public class PeopleResource {
     @Path("{id}/history")
     @Operation(
             operationId = "getPersonHistory",
-            summary = "Returns every period of service and every assignment of a person, with all their periods.")
+            summary = "Returns every period of the names, every period of service, and every assignment of a "
+                    + "person, with all their periods.")
     @APIResponse(responseCode = "200", description = "The history of the person.")
     @NotFound
     @BadRequest
@@ -247,10 +249,13 @@ public class PeopleResource {
     public PersonHistoryRepresentation getPersonHistory(
             @Parameter(ref = "id") @PathParam("id") PersonId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> PersonHistoryRepresentation.ofHistory(
-                reads.membership().historyOfPerson(service.getPerson(id).person(), reads.periodsOfService(),
-                        reads.assignments()),
-                data.maskedAt(id), reads.externalIds()));
+        return Calls.runOperation(context, () -> {
+            Person person = service.getPerson(id).person();
+            return PersonHistoryRepresentation.ofHistory(
+                    reads.membership().historyOfPerson(person, reads.periodsOfService(), reads.assignments()),
+                    new PersonHistoryRepresentation.OwnData(data.maskedAt(id), service.namesOf(person)),
+                    reads.externalIds(), context.nameLanguage());
+        });
     }
 
     @GET
