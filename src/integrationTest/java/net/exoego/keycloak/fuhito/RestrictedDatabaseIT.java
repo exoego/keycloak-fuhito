@@ -44,7 +44,7 @@ class RestrictedDatabaseIT {
                     .withEnv("KC_FEATURES_DISABLED", "organization")) {
                 keycloak.start();
 
-                assertEquals("8", sqlOn(postgres, "select count(*) from pg_constraint where conname like 'ex_fuhito_%'"));
+                assertEquals("9", sqlOn(postgres, "select count(*) from pg_constraint where conname like 'ex_fuhito_%'"));
                 assertALinkToAnOrganizationIsRefused(keycloak);
                 Coverage.saveCoverage(keycloak);
             }
