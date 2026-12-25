@@ -121,7 +121,7 @@ class PermissionsIT {
                 "/people", "/change-log", "/change-orders", "/effective-changes", "/org-units/" + unit + "/members/count",
                 "/org-units/" + unit + "/role-holders/count", "/unit-roles/count", "/people/count", "/change-log/count",
                 "/change-orders/count", "/effective-changes/count", "/periods-of-service/count", "/assignments/count",
-                "/qualifications/count");
+                "/qualifications/count", "/employments/count");
     }
 
     @Test

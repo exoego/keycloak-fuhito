@@ -63,6 +63,11 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
+    public long countEmployments(EmploymentSearch search) {
+        return searchEmployments(search, null, 0, Integer.MAX_VALUE).size();
+    }
+
+    @Override
     public List<PeriodOfService> findByEmployments(Collection<EmploymentId> employmentIds) {
         return periodsOfService.values().stream()
                 .filter(e -> employmentIds.contains(e.employmentId()))

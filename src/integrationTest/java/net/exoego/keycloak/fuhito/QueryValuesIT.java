@@ -41,6 +41,7 @@ class QueryValuesIT {
             Map.entry("GET /change-orders/count", List.of("from", "to")),
             Map.entry("GET /effective-changes", List.of("from", "to")),
             Map.entry("GET /effective-changes/count", List.of("from", "to")),
+            Map.entry("GET /employments/count", List.of("employerId", "externalEmployer", "personId", "staffNumber")),
             Map.entry("GET /periods-of-service", List.of("after", "asOf", "contractEndFrom", "contractEndTo",
             "employerId",
                     "externalEmployer", "staffNumber")),
