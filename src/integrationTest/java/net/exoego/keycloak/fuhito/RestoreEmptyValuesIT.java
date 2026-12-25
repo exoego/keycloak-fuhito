@@ -33,8 +33,8 @@ class RestoreEmptyValuesIT {
     void anEmptyValueInAnyRowFailsTheRestoreAndNothingIsWritten() throws Exception {
         TestRealm target = TestRealm.newRealm("restore-blank");
         ObjectNode emptyText = withPerson();
-        withNamesOfOnePeriod(((ArrayNode) emptyText.get("people")).addObject().put("id", uuidOf("p-2"))).putObject("attributes")
-                .put("note", "");
+        withNamesOfOnePeriod(((ArrayNode) emptyText.get("people")).addObject().put("id", uuidOf("p-2")))
+                .putObject("attributes").put("note", "");
         ObjectNode spaces = withPerson();
         spaces.putArray("hierarchies").addObject().put("id", uuidOf("h-1")).put("code", "project").put("name", " ");
         ObjectNode emptyList = withPerson();
