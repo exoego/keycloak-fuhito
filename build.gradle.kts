@@ -172,6 +172,8 @@ testing {
                 testTask.configure {
                     runsTheProviderJar()
                     inputs.file(schemaDiagram)
+                    // ClaimSizeIT compares a table of this document with what it measures.
+                    inputs.file(layout.projectDirectory.file("docs/keycloak-integration.md"))
                     // Each process starts a Keycloak and a PostgreSQL of its own, so the classes of one do not
                     // meet the classes of the other.
                     maxParallelForks = 2

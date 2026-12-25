@@ -164,14 +164,18 @@ So the setting "Maximum size of the claim" of the mapper limits the claim. Its k
 - The user info response has no limit, because it is a body and not a header. An application that finds no claim in a token reads the user info with that token. It gets the assignments of the user who logged in, and needs no role of the extension. The setting "Add to userinfo" must be on for that.
 - Keycloak checks the setting when a mapper is added or changed. It does not check it when a client or a realm is created together with its mappers. With a wrong value, the tokens have no claim and the log has a line at ERROR.
 
-With the default, the claim holds this many assignments. They have an org unit code, a job title, an occupation, a work location, and a cost center, and Japanese names.
+With the default, the claim holds this many assignments. The list of fields decides the size of an entry, so the table has the list with every field and the list of a product that needs only the org unit.
 
-| Depth of the org unit | Assignments | Length of the access token |
-|---|---|---|
-| 4 | 6 | 6,494 |
-| 8 | 4 | 6,531 |
+| Fields of the claim | Depth of the org unit | Assignments | Length of the access token |
+|---|---|---|---|
+| Every field | 4 | 5 | 6,210 |
+| Every field | 8 | 4 | 6,799 |
+| `orgUnitId`, `orgUnitName`, `orgUnitPath` | 4 | 11 | 6,806 |
+| `orgUnitId`, `orgUnitName`, `orgUnitPath` | 8 | 6 | 6,681 |
 
-The tokens were measured before the entries got `organization`, `unitType`, and `unitCategory`. These add about 80 bytes to an entry. The same number of assignments still fits.
+- Each assignment has a job title, an occupation, and a kind. Its org unit has a code and a unit type, and a work location, a cost center, and a Keycloak organization apply to it.
+- The names of the units are Japanese and have three to six letters.
+- `ClaimSizeIT` measures the table, and fails when the document says another number.
 
 The token without the claim has about 1,400 characters, and each realm role of the user with a name of 20 letters adds about 31.
 These servers take a token of this many characters with their default settings.
