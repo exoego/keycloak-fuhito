@@ -85,7 +85,7 @@ When the end of the unit moves later, the assignment keeps its end. The first ru
 ### How to run it
 
 `POST /attribute-sync/run` runs the sync. `?dryRun=true` reports what it would do and writes nothing.
-`GET /attribute-sync/last-run` reads the state and the counts of the last run, for a caller whose long call a proxy ended. The states are the same as for the projection. See [keycloak-integration.md](keycloak-integration.md). A dry run writes nothing, so it is not kept as the last run.
+`GET /attribute-sync/last-run` reads the state and the counts of the last run, for a caller whose long call a proxy ended. The state is `RUNNING`, `DONE`, or `FAILED`. A run that still shows `RUNNING` after six hours reads as `ABANDONED`, for example because its node stopped. A realm with no run yet gets 404 and `job.never_ran`. A dry run writes nothing, so it is not kept as the last run.
 
 The response counts the periods of service that were started and the assignments that were added, moved, changed, and ended.
 It lists every value that matched nothing, with the user, the field, and the reason.

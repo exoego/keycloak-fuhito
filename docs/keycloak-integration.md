@@ -243,7 +243,7 @@ So the person no longer shows up as a current member or in tokens.
 Every read about the user still works with the user ID, for example `GET /users/{userId}/history`.
 The person stays linked to the removed user. So the records of the person keep `userId` in their reads, and get no propagated change for it.
 
-### Masking the data of one user
+### Masking the data of one person
 
 `POST /people/{id}/mask` clears what identifies a person who left, and keeps every record.
 `POST /users/{userId}/mask` does the same for the person of a user.
@@ -252,16 +252,16 @@ A mask and an erase also remember the IDs that systems have for the person, so t
 An erase also remembers the Keycloak user of the person, so that no later write makes a person for the user again. `DELETE /removed-ids?userId=` allows the user again.
 See [personal-data.md](personal-data.md) for what it clears, what it keeps, and what it does not do.
 
-### Erasing the data of one user
+### Erasing the data of one person
 
 `DELETE /people/{id}/data` erases everything about one person for good.
 `DELETE /users/{userId}/data` does the same for the person of a user.
 It is the only way to erase. Applications that refer to a record by ID find nothing afterwards, so prefer masking when the records must stay.
 An erase needs the role `fuhito-erase`, which `fuhito-manage` does not give. See "Roles" below.
 
-It removes the periods of service with their terms and assignments, the qualifications, and the reporting lines of the user as a report and as a manager.
+It removes the person record with its names, the employments, and the periods of service with their terms and assignments. It also removes the roles over org units, the qualifications, and the reporting lines of the person as a report and as a manager. The IDs that systems have for these records go with them.
 The change log keeps its entries about them, because they hold only IDs.
-It works for a user who is still in Keycloak and for one who was removed.
+It works for a person whose user is still in Keycloak, for one whose user was removed, and for one who never had a user.
 The change log gets one entry that says who erased the data of which person. Its resource ID is the ID of the person. It has nothing else about the person.
 The erase adds no entry for each row it removes. That one entry stands for all of them, also for the reporting lines where the person is the manager.
 
@@ -714,7 +714,7 @@ This holds for every date of a write, of an import, of a restore, and of a query
 A period includes its `validFrom` date and does not include its `validTo` date.
 
 Read endpoints take an `asOf` date.
-The default is today, as the realm defines it. See "What today is" below.
+The default is today, as the realm defines it. See "What today is" above.
 A read that takes `asOf` fails with 400 when it cannot use the date, so that no date is dropped.
 `asOf` with `all=true` of the qualifications of a person or a user fails with `invalid.not_together`.
 `asOf` with a CSV export of a list that has no date fails with `csv.export_no_date`.
@@ -895,14 +895,14 @@ The database applies the filters, the order, and the page.
 | `/people/{id}/history` | Every period of service and assignment of a person |
 | `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records. A `DELETE` takes the mask away |
 | `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
-| `/qualifications` | Licenses and certificates of users. The list finds them by kind and date |
+| `/qualifications` | Licenses and certificates of people. The list finds them by kind and date |
 | `/reporting-lines` | Links from an assignment to a manager |
 | `/unit-roles` | Roles of periods of service over org units that are not membership. The list has the roles of a date across the realm, by role and org unit |
 | `/org-units/{id}/role-holders` | Who has a role over an org unit on a date, also from a unit above. `nearest=true` keeps only the nearest holders of each role |
 | `/people/{id}/unit-roles` | The roles over org units of a person on a date |
 | `/attribute-definitions` | The names and types of the free attributes of each kind of resource |
 | `/ref-kinds` | The kinds of reference data, the fixed ones and the ones that the realm added |
-| `/export`, `/restore` | Every stored row of the realm in pages, and the load of such an export into an empty realm. The load needs `fuhito-restore` |
+| `/export`, `/restore` | Every stored row of the realm in pages, and the load of such an export into an empty realm. With `replace=true`, the load takes the place of the data of the realm. The load needs `fuhito-restore` |
 | `/external-ids` | The IDs that systems have for a resource, and the read that finds a resource by one |
 | `/removed-ids` | A `DELETE` allows an ID of a person again that a mask or an erase removed, or a user whose person was erased. The list has no read |
 | `/people/{id}/managers` | The managers of a person on a date |
