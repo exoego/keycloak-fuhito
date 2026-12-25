@@ -48,7 +48,16 @@ A legal entity is an org unit whose unit type is marked as one. Every period of 
 A realm can hold several top-level org units, for example several hospitals of one corporation.
 Each of them has its own tree of org units.
 
-Access control is out of scope. The caller decides who may do what with the data.
+The extension checks these things about a caller.
+
+- The role of the caller. There are five roles.
+- The systems that the client of the caller may write for.
+- The org units that the client of the caller may read and write.
+- How far ahead a caller with only the role for the structure may read.
+- The permission of Keycloak, for a write that also changes data of Keycloak.
+
+It does not decide which end user of an application may see which person. The application decides that.
+See [Admin REST API](docs/keycloak-integration.md#admin-rest-api).
 
 [docs/concepts.md](docs/concepts.md) defines the terms.
 [docs/history.md](docs/history.md) explains how dated changes and the change log behave.
