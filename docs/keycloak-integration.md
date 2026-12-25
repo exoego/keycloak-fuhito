@@ -888,9 +888,9 @@ The database applies the filters, the order, and the page.
 | `/people` | The people that the realm knows, with or without a Keycloak user |
 | `/employments` | Employments of people, each with its periods of service. The list finds them by staff number, employer, external employer, and person. No request writes an employment |
 | `/periods-of-service` | Periods of service of people, with their terms over time. The list finds them by staff number, employer, external employer, and date |
-| `/assignments` | Assignments of periods of service to org units. The list has the assignments of a date across the realm, by org unit, job title, occupation, and kind |
+| `/assignments` | Assignments of periods of service to org units. The list has the assignments of a date across the realm, by org unit and by the filters of the members of an org unit |
 | `/staff` | A shortcut that starts a period of service and adds its first assignment in one call |
-| `/org-units/{id}/members` | Who works in an org unit on a date, with or without the units below |
+| `/org-units/{id}/members` | Who works in an org unit on a date, with or without the units below. This list and the list of `/assignments` have the same shape and take the same seven filters. These are `jobTitle`, `occupation`, `kind`, `status`, `seconded`, `workLocation`, and `costCenter` |
 | `/people/{id}/assignments` | Where a person works on a date |
 | `/people/{id}/history` | Every period of service and assignment of a person |
 | `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records. A `DELETE` takes the mask away |

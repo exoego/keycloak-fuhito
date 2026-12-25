@@ -83,7 +83,8 @@ class MembershipServiceTest {
         unitType("region", UnitCategory.ROLLUP_UNIT);
         for (String[] item : new String[][] {{"OCCUPATION", "physician"}, {"OCCUPATION", "nurse"},
                 {"JOB_TITLE", "director"}, {"EMPLOYMENT_TYPE", "part-time"}, {"GRADE", "g2"},
-                {"ASSIGNMENT_KIND", "regular"}, {"WORK_LOCATION", "tokyo"}, {"WORK_LOCATION", "osaka"},
+                {"ASSIGNMENT_KIND", "regular"}, {"ASSIGNMENT_KIND", "acting"}, {"WORK_LOCATION", "tokyo"},
+                {"WORK_LOCATION", "osaka"},
                 {"WORK_LOCATION", "nagoya"}, {"WORK_LOCATION", "home"}, {"COST_CENTER", "cc-hq"},
                 {"COST_CENTER", "cc-sales"}}) {
             refItems.insertItem(RefItem
@@ -141,11 +142,11 @@ class MembershipServiceTest {
         PeriodOfServiceId guest = periodsOfService.startPeriodOfService(NewPeriodOfService
                 .startingOn(personId("doctor"), LocalDate.parse("2026-04-01"))
                 .withEmployerId(otherHospital)).periodOfService().id();
-        assignToUnit(ownStaff, ward,
+        AssignmentId ownStaffInWard = assignToUnit(ownStaff, ward,
                 regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
-        assignToUnit(guest, ward,
+        AssignmentId guestInWard = assignToUnit(guest, ward,
                 regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(false).withDisplayOrder(2));
-        assignToUnit(guest, otherHospital,
+        AssignmentId guestAtHome = assignToUnit(guest, otherHospital,
                 regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(1));
 
         List<Member> inWard = service.listMembers(ward, queryOn(LocalDate.parse("2026-04-01")));
@@ -161,6 +162,11 @@ class MembershipServiceTest {
         assertEquals(List.of("nurse"), userIds(service.listMembers(hospital, secondedQuery(false, true))));
         assertEquals(List.of("doctor"), userIds(service.listMembers(otherHospital, secondedQuery(false, true))));
         assertEquals(List.of(), userIds(service.listMembers(otherHospital, secondedQuery(true, true))));
+        // The list across the realm keeps the same sides.
+        assertEquals(Set.of(guestInWard), acrossRealm(null, "2026-04-01", MemberCriteria.NONE.withSeconded(true)));
+        assertEquals(Set.of(ownStaffInWard, guestAtHome),
+                acrossRealm(null, "2026-04-01", MemberCriteria.NONE.withSeconded(false)));
+        assertEquals(Set.of(ownStaffInWard), acrossRealm(ward, "2026-04-01", MemberCriteria.NONE.withSeconded(false)));
 
         // The doctor is seconded in the ward, and not in the hospital that employs the doctor.
         List<Member> ofDoctor = service.assignmentsOf(userId("doctor"), LocalDate.parse("2026-04-01"), false);
@@ -173,9 +179,8 @@ class MembershipServiceTest {
     }
 
     private static MemberQuery secondedQuery(boolean wanted, boolean includeDescendants, Integer first, Integer max) {
-        return new MemberQuery(LocalDate.parse("2026-04-01"), includeDescendants, null, null, null, first, max, null,
-                null, wanted,
-                null, null);
+        return MemberQuery.onDate(LocalDate.parse("2026-04-01")).withIncludeDescendants(includeDescendants)
+                .withFirst(first).withMax(max).withCriteria(MemberCriteria.NONE.withSeconded(wanted));
     }
 
     @Test
@@ -264,7 +269,7 @@ class MembershipServiceTest {
     }
 
     private static MemberQuery secondedOn(LocalDate asOf) {
-        return new MemberQuery(asOf, false, null, null, null, null, null, null, null, true, null, null);
+        return MemberQuery.onDate(asOf).withCriteria(MemberCriteria.NONE.withSeconded(true));
     }
 
     private Map<OrgUnitId, Boolean> secondedByUnit(String userId, LocalDate asOf) {
@@ -292,23 +297,16 @@ class MembershipServiceTest {
                         second.assignmentId().value());
 
         assertEquals(List.of("clerk", "nurse"), userIds(service.listMembers(hospital,
-                new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null, null, null, null, null, afterFirst,
-                null, null,
-                        null))));
+                queryBelow(LocalDate.parse("2026-04-01")).withAfter(afterFirst))));
         assertEquals(List.of("nurse"), userIds(service.listMembers(hospital,
-                new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null, null, null, 5, null, afterSecond,
-                null, null,
-                        null))));
+                queryBelow(LocalDate.parse("2026-04-01")).withMax(5).withAfter(afterSecond))));
         // In one org unit, the cursor uses the display order and what comes after it.
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
-                new MemberQuery(LocalDate.parse("2026-04-01"), false, null, null, null, null, null, null, afterSecond,
-                null, null,
-                        null))));
+                queryOn(LocalDate.parse("2026-04-01")).withAfter(afterSecond))));
 
         assertEquals("invalid.cursor_with_first", assertThrows(FuhitoException.class,
-                () -> service.listMembers(hospital, new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null,
-                null, 1, null, null,
-                        afterFirst, null, null, null)))
+                () -> service.listMembers(hospital,
+                        queryBelow(LocalDate.parse("2026-04-01")).withFirst(1).withAfter(afterFirst)))
                 .errorCode());
         String unit = hospital.value();
         String row = assignmentId("a").value();
@@ -326,15 +324,13 @@ class MembershipServiceTest {
                 // A cursor of the list of people does not fit this list.
                 Cursor.encodeValues(Cursor.PEOPLE, "p"))) {
             assertEquals("invalid.cursor", assertThrows(FuhitoException.class, () -> service.listMembers(hospital,
-                    new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null, null, null, null, null, bad, null,
-                    null, null)))
+                    queryBelow(LocalDate.parse("2026-04-01")).withAfter(bad)))
                     .errorCode());
         }
         // A unit outside the tree has no place to go on from.
         String outside = Cursor.encodeValues(Cursor.MEMBERS, otherHospital.value(), "1", "2026-04-01", row);
         FuhitoException gone = assertThrows(FuhitoException.class, () -> service.listMembers(hospital,
-                new MemberQuery(LocalDate.parse("2026-04-01"), true, null, null, null, null, null, null, outside, null,
-                null, null)));
+                queryBelow(LocalDate.parse("2026-04-01")).withAfter(outside)));
         assertEquals("invalid.cursor_unit", gone.errorCode());
         assertEquals(Map.of("field", "after", "id", otherHospital.value(), "date", "2026-04-01"), gone.messageParams());
     }
@@ -345,6 +341,10 @@ class MembershipServiceTest {
 
     private static MemberQuery queryBelow(LocalDate asOf) {
         return MemberQuery.onDate(asOf).withIncludeDescendants(true);
+    }
+
+    private static MemberQuery keptOn(String asOf, MemberCriteria criteria) {
+        return MemberQuery.onDate(LocalDate.parse(asOf)).withCriteria(criteria);
     }
 
     private static List<String> userIds(List<Member> members) {
@@ -410,8 +410,8 @@ class MembershipServiceTest {
     }
 
     @Test
-    void filtersByOccupationJobTitleAndStatus() {
-        assignToUnit(nursePeriodOfService, ward,
+    void filtersByOccupationJobTitleKindAndStatus() {
+        AssignmentId ofNurse = assignToUnit(nursePeriodOfService, ward,
                 regularMemberFrom(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
                         .withPrimary(true).withDisplayOrder(2));
         assignToUnit(doctorPeriodOfService, ward,
@@ -419,25 +419,33 @@ class MembershipServiceTest {
                         .withJobTitle(TestCodes.jobTitleCode("director")).withHead(true).withPrimary(true)
                         .withDisplayOrder(1));
         assignToUnit(clerkPeriodOfService, ward,
-                regularMemberFrom(LocalDate.parse("2026-04-01")).withPrimary(true).withDisplayOrder(3));
+                regularMemberFrom(LocalDate.parse("2026-04-01")).withKind(TestCodes.assignmentKindCode("acting"))
+                        .withPrimary(true).withDisplayOrder(3));
         periodsOfService.changeTerms(nursePeriodOfService,
                 TermsChange.startingOn(LocalDate.parse("2026-10-01"))
                         .withEmploymentType(TestCodes.employmentTypeCode("part-time"))
                         .withGrade(TestCodes.gradeCode("g2")).withStatus(EmploymentStatus.ON_LEAVE));
 
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse")))));
+                keptOn("2026-04-01", MemberCriteria.NONE.withOccupation(TestCodes.occupationCode("nurse"))))));
         assertEquals(List.of("doctor"), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01")).withJobTitle(TestCodes.jobTitleCode("director")))));
+                keptOn("2026-04-01", MemberCriteria.NONE.withJobTitle(TestCodes.jobTitleCode("director"))))));
         assertEquals(List.of(), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01")).withOccupation(TestCodes.occupationCode("nurse"))
-                        .withJobTitle(TestCodes.jobTitleCode("director")))));
+                keptOn("2026-04-01", MemberCriteria.NONE.withOccupation(TestCodes.occupationCode("nurse"))
+                        .withJobTitle(TestCodes.jobTitleCode("director"))))));
         assertEquals(List.of("doctor", "nurse", "clerk"), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01")).withStatus(EmploymentStatus.ACTIVE))));
+                keptOn("2026-04-01", MemberCriteria.NONE.withStatus(EmploymentStatus.ACTIVE)))));
         assertEquals(List.of("doctor", "clerk"), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-10-01")).withStatus(EmploymentStatus.ACTIVE))));
+                keptOn("2026-10-01", MemberCriteria.NONE.withStatus(EmploymentStatus.ACTIVE)))));
         assertEquals(List.of("nurse"), userIds(service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-10-01")).withStatus(EmploymentStatus.ON_LEAVE))));
+                keptOn("2026-10-01", MemberCriteria.NONE.withStatus(EmploymentStatus.ON_LEAVE)))));
+        assertEquals(Set.of(ofNurse),
+                acrossRealm(null, "2026-10-01", MemberCriteria.NONE.withStatus(EmploymentStatus.ON_LEAVE)));
+        assertEquals(List.of("clerk"), userIds(service.listMembers(ward,
+                keptOn("2026-04-01", MemberCriteria.NONE.withKind(TestCodes.assignmentKindCode("acting"))))));
+        assertEquals(List.of("doctor", "nurse"), userIds(service.listMembers(nursing,
+                keptOn("2026-04-01", MemberCriteria.NONE.withKind(TestCodes.assignmentKindCode("regular")))
+                        .withIncludeDescendants(true))));
         // The member on leave is still listed without a filter.
         assertEquals(3, service.listMembers(ward, queryOn(LocalDate.parse("2026-10-01"))).size());
     }
@@ -453,29 +461,28 @@ class MembershipServiceTest {
         assignToUnit(clerkPeriodOfService, otherHospital,
                 regularMemberFrom(LocalDate.parse("2026-05-01")).withPrimary(true));
 
+        LocalDate midApril = LocalDate.parse("2026-04-15");
         assertEquals(List.of(director), service.searchAssignments(new MembershipService.AssignmentQuery(null,
-                TestCodes.jobTitleCode("director"), null, null, LocalDate.parse("2026-04-15")),
+                midApril, MemberCriteria.NONE.withJobTitle(TestCodes.jobTitleCode("director"))),
                 Page.ofRequest(null, null), null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
-        assertEquals(List.of(nurse), service.searchAssignments(new MembershipService.AssignmentQuery(ward, null, null,
-                TestCodes.assignmentKindCode("regular"), LocalDate.parse("2026-04-15")), Page.ofRequest(null, null),
+        assertEquals(List.of(nurse), service.searchAssignments(new MembershipService.AssignmentQuery(ward, midApril,
+                MemberCriteria.NONE.withKind(TestCodes.assignmentKindCode("regular"))), Page.ofRequest(null, null),
                 null).stream()
                         .map(member -> member.assignment().assignmentId()).toList());
         assertEquals(2,
-                service.countAssignments(new MembershipService.AssignmentQuery(null, null, null, null,
-                LocalDate.parse("2026-04-15"))));
-        assertEquals(3,
-                service.countAssignments(new MembershipService.AssignmentQuery(null, null, null, null,
-                LocalDate.parse("2026-05-01"))));
+                service.countAssignments(new MembershipService.AssignmentQuery(null, midApril, MemberCriteria.NONE)));
+        assertEquals(3, service.countAssignments(new MembershipService.AssignmentQuery(null,
+                LocalDate.parse("2026-05-01"), MemberCriteria.NONE)));
         List<AssignmentId> all = java.util.stream.Stream.of(director, nurse)
                 .sorted(java.util.Comparator.comparing(AssignmentId::value)).toList();
-        assertEquals(List.of(all.get(1)), service.searchAssignments(new MembershipService.AssignmentQuery(null, null,
-                null, null, LocalDate.parse("2026-04-15")), Page.ofRequest(null, null),
+        assertEquals(List.of(all.get(1)), service.searchAssignments(new MembershipService.AssignmentQuery(null,
+                midApril, MemberCriteria.NONE), Page.ofRequest(null, null),
                 Cursor.encodeValues(Cursor.ASSIGNMENTS, all.get(0).value())).stream()
                 .map(member -> member.assignment().assignmentId()).toList());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.countAssignments(
-                new MembershipService.AssignmentQuery(null, TestCodes.jobTitleCode("chief"), null, null,
-                null))).errorCode());
+                new MembershipService.AssignmentQuery(null, null,
+                        MemberCriteria.NONE.withJobTitle(TestCodes.jobTitleCode("chief"))))).errorCode());
     }
 
     @Test
@@ -513,13 +520,12 @@ class MembershipServiceTest {
                 queryOn(LocalDate.parse("2026-03-31"))))
                         .errorCode());
         FuhitoException e = assertThrows(FuhitoException.class, () -> service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01"))
-                        .withOccupation(TestCodes.occupationCode("director"))));
+                keptOn("2026-04-01", MemberCriteria.NONE.withOccupation(TestCodes.occupationCode("director")))));
         assertEquals("ref_item.unknown", e.errorCode());
         assertEquals(Map.of("kind", "OCCUPATION", "code", "director"), e.messageParams());
         assertEquals("ref_item.unknown", assertThrows(FuhitoException.class, () -> service.listMembers(ward,
-                MemberQuery.onDate(LocalDate.parse("2026-04-01"))
-                        .withJobTitle(TestCodes.jobTitleCode("nope")))).errorCode());
+                keptOn("2026-04-01", MemberCriteria.NONE.withJobTitle(TestCodes.jobTitleCode("nope")))))
+                .errorCode());
     }
 
     @Test
@@ -644,6 +650,15 @@ class MembershipServiceTest {
         assertEquals(List.of(atTop, inTeam), membersPlaced(company, LocalDate.parse("2026-10-01"), "osaka", null));
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.listMembers(team,
                 placesQuery(LocalDate.parse("2026-04-01"), false, "tokyo", null, null, null))));
+        // The list across the realm keeps the same assignments.
+        MemberCriteria inTokyo = MemberCriteria.NONE.withWorkLocation(TestCodes.workLocationCode("tokyo"));
+        assertEquals(Set.of(atTop, inTeam, ownTokyo), acrossRealm(null, "2026-04-01", inTokyo));
+        assertEquals(Set.of(ownTokyo), acrossRealm(null, "2026-10-01", inTokyo));
+        assertEquals(Set.of(inTeam, ownTokyo), acrossRealm(team, "2026-04-01", inTokyo));
+        assertEquals(Set.of(inTeam, ownTokyo), acrossRealm(null, "2026-04-01",
+                inTokyo.withCostCenter(TestCodes.costCenterCode("cc-sales"))));
+        assertEquals(Set.of(atTop, ownCostCenter), acrossRealm(null, "2026-04-01",
+                MemberCriteria.NONE.withCostCenter(TestCodes.costCenterCode("cc-hq"))));
 
         // The filter applies before the page and the count.
         assertEquals(List.of(inTeam, atHome), assignmentIds(service.listMembers(company,
@@ -661,13 +676,11 @@ class MembershipServiceTest {
         AssignmentId inProject = assignAt(clerkPeriodOfService, project, null, null, false, 0);
         orgUnits.moveOrgUnit(team, project, LocalDate.parse("2026-04-01"), TestIds.hierarchyCode("matrix"));
         assertEquals(List.of(inTeam, ownTokyo), assignmentIds(service.listMembers(project,
-                new MemberQuery(LocalDate.parse("2026-04-01"),
-                true, null, null, null, null, null, TestIds.hierarchyCode("matrix"), null, null,
-                TestCodes.workLocationCode("tokyo"), null))));
+                queryBelow(LocalDate.parse("2026-04-01")).withHierarchy(TestIds.hierarchyCode("matrix"))
+                        .withCriteria(MemberCriteria.NONE.withWorkLocation(TestCodes.workLocationCode("tokyo"))))));
         assertEquals(List.of(inProject), assignmentIds(service.listMembers(project,
-                new MemberQuery(LocalDate.parse("2026-04-01"), true,
-                null, null, null, null, null, TestIds.hierarchyCode("matrix"), null, null,
-                TestCodes.workLocationCode("osaka"), null))));
+                queryBelow(LocalDate.parse("2026-04-01")).withHierarchy(TestIds.hierarchyCode("matrix"))
+                        .withCriteria(MemberCriteria.NONE.withWorkLocation(TestCodes.workLocationCode("osaka"))))));
 
         FuhitoException unknown = assertThrows(FuhitoException.class, () -> service.listMembers(company,
                 placesQuery(LocalDate.parse("2026-04-01"), true, "nope", null, null, null)));
@@ -722,8 +735,9 @@ class MembershipServiceTest {
 
     private static MemberQuery placesQuery(LocalDate asOf, boolean includeDescendants, String workLocation,
             String costCenter, Integer first, Integer max) {
-        return new MemberQuery(asOf, includeDescendants, null, null, null, first, max, null, null, null,
-                TestCodes.workLocationCode(workLocation), TestCodes.costCenterCode(costCenter));
+        return MemberQuery.onDate(asOf).withIncludeDescendants(includeDescendants).withFirst(first).withMax(max)
+                .withCriteria(MemberCriteria.NONE.withWorkLocation(TestCodes.workLocationCode(workLocation))
+                        .withCostCenter(TestCodes.costCenterCode(costCenter)));
     }
 
     private List<AssignmentId> membersPlaced(OrgUnitId orgUnitId, LocalDate asOf, String workLocation,
@@ -734,6 +748,15 @@ class MembershipServiceTest {
 
     private static List<AssignmentId> assignmentIds(List<Member> members) {
         return members.stream().map(member -> member.assignment().assignmentId()).toList();
+    }
+
+    // The assignments of the list across the realm. Its count must be the number of them.
+    private Set<AssignmentId> acrossRealm(OrgUnitId orgUnitId, String asOf, MemberCriteria criteria) {
+        MembershipService.AssignmentQuery search =
+                new MembershipService.AssignmentQuery(orgUnitId, LocalDate.parse(asOf), criteria);
+        List<AssignmentId> ids = assignmentIds(service.searchAssignments(search, Page.ofRequest(null, null), null));
+        assertEquals(ids.size(), service.countAssignments(search));
+        return Set.copyOf(ids);
     }
 
     @Test

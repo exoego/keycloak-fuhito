@@ -68,6 +68,7 @@ public class OrgUnitMembersResource {
     @ApiErrors
     public Response listOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
+            @BeanParam OrgUnitMemberParams ofUnit,
             @BeanParam MemberFilterParams filters,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
@@ -78,8 +79,8 @@ public class OrgUnitMembersResource {
         return Calls.runOperation(context, () -> {
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
-                    MemberRepresentation.ofMembers(membership.listMembers(id, filters.onPage(first, max, after)),
-                            language, membership),
+                    MemberRepresentation.ofMembers(membership.listMembers(id, ofUnit.toQueryKeeping(filters.toCriteria())
+                            .withFirst(first).withMax(max).withAfter(after)), language, membership),
                     Page.ofRequest(first, max).max(),
                     // The values that the order of the list uses, as MembershipService reads them back.
                     member -> Cursor.encodeValues(Cursor.MEMBERS, member.orgUnitId(),
@@ -99,9 +100,10 @@ public class OrgUnitMembersResource {
     @ApiErrors
     public CountRepresentation countOrgUnitMembers(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
+            @BeanParam OrgUnitMemberParams ofUnit,
             @BeanParam MemberFilterParams filters) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(membership.countMembers(id, filters.onPage(null, null, null))));
+                () -> new CountRepresentation(membership.countMembers(id, ofUnit.toQueryKeeping(filters.toCriteria()))));
     }
 }

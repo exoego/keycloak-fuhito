@@ -5555,6 +5555,14 @@ paths:
       tags:
       - assignments
       parameters:
+      - description: "The code of a cost center to keep. It keeps the members whose\
+          \ cost center that applies on the date is this one. That is the one of the\
+          \ assignment, else the one of its org unit, else the one of the nearest\
+          \ unit above it in the default hierarchy."
+        name: costCenter
+        in: query
+        schema:
+          $ref: "#/components/schemas/CostCenterCode"
       - description: The code of an assignment kind to keep.
         name: kind
         in: query
@@ -5565,6 +5573,27 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/OrgUnitId"
+      - description: "True to keep only the people who work outside the legal entity\
+          \ that employs them. The org unit then belongs to another legal entity,\
+          \ as `seconded` of a member says. False to keep everyone else. The default\
+          \ is everyone."
+        name: seconded
+        in: query
+        schema:
+          type: boolean
+      - description: An employment status to keep.
+        schema:
+          $ref: "#/components/schemas/EmploymentStatus"
+        name: status
+        in: query
+      - description: "The code of a work location to keep. It keeps the members whose\
+          \ work location that applies on the date is this one. That is the one of\
+          \ the assignment, else the one of its org unit, else the one of the nearest\
+          \ unit above it in the default hierarchy."
+        name: workLocation
+        in: query
+        schema:
+          $ref: "#/components/schemas/WorkLocationCode"
       - $ref: "#/components/parameters/after"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/firstWithoutAfter"
@@ -5639,6 +5668,14 @@ paths:
       tags:
       - assignments
       parameters:
+      - description: "The code of a cost center to keep. It keeps the members whose\
+          \ cost center that applies on the date is this one. That is the one of the\
+          \ assignment, else the one of its org unit, else the one of the nearest\
+          \ unit above it in the default hierarchy."
+        name: costCenter
+        in: query
+        schema:
+          $ref: "#/components/schemas/CostCenterCode"
       - description: The code of an assignment kind to keep.
         name: kind
         in: query
@@ -5649,6 +5686,27 @@ paths:
         in: query
         schema:
           $ref: "#/components/schemas/OrgUnitId"
+      - description: "True to keep only the people who work outside the legal entity\
+          \ that employs them. The org unit then belongs to another legal entity,\
+          \ as `seconded` of a member says. False to keep everyone else. The default\
+          \ is everyone."
+        name: seconded
+        in: query
+        schema:
+          type: boolean
+      - description: An employment status to keep.
+        schema:
+          $ref: "#/components/schemas/EmploymentStatus"
+        name: status
+        in: query
+      - description: "The code of a work location to keep. It keeps the members whose\
+          \ work location that applies on the date is this one. That is the one of\
+          \ the assignment, else the one of its org unit, else the one of the nearest\
+          \ unit above it in the default hierarchy."
+        name: workLocation
+        in: query
+        schema:
+          $ref: "#/components/schemas/WorkLocationCode"
       - $ref: "#/components/parameters/asOf"
       - $ref: "#/components/parameters/jobTitle"
       - $ref: "#/components/parameters/occupation"
@@ -7994,6 +8052,11 @@ paths:
           default: false
         name: includeDescendants
         in: query
+      - description: The code of an assignment kind to keep.
+        name: kind
+        in: query
+        schema:
+          $ref: "#/components/schemas/AssignmentKindCode"
       - description: "True to keep only the people who work outside the legal entity\
           \ that employs them. The org unit then belongs to another legal entity,\
           \ as `seconded` of a member says. False to keep everyone else. The default\
@@ -8072,6 +8135,11 @@ paths:
           default: false
         name: includeDescendants
         in: query
+      - description: The code of an assignment kind to keep.
+        name: kind
+        in: query
+        schema:
+          $ref: "#/components/schemas/AssignmentKindCode"
       - description: "True to keep only the people who work outside the legal entity\
           \ that employs them. The org unit then belongs to another legal entity,\
           \ as `seconded` of a member says. False to keep everyone else. The default\

@@ -133,18 +133,28 @@ class RequestWithMethodsTest {
     @Test
     void memberQueryTakesEachValueByName() {
         assertEquals(
-                new MemberQuery(FROM, true, TestCodes.occupationCode("nurse"), TestCodes.jobTitleCode("chief"),
-                        EmploymentStatus.ACTIVE, 20, 10, TestIds.hierarchyCode("project"), "cursor", false,
-                        TestCodes.workLocationCode("tokyo"), TestCodes.costCenterCode("cc")),
+                new MemberQuery(FROM, true, TestIds.hierarchyCode("project"), 20, 10, "cursor",
+                        MemberCriteria.NONE.withSeconded(false)),
                 MemberQuery.onDate(FROM)
                         .withIncludeDescendants(true)
-                        .withOccupation(TestCodes.occupationCode("nurse"))
-                        .withJobTitle(TestCodes.jobTitleCode("chief"))
-                        .withStatus(EmploymentStatus.ACTIVE)
+                        .withHierarchy(TestIds.hierarchyCode("project"))
                         .withFirst(20)
                         .withMax(10)
-                        .withHierarchy(TestIds.hierarchyCode("project"))
                         .withAfter("cursor")
+                        .withCriteria(MemberCriteria.NONE.withSeconded(false)));
+    }
+
+    @Test
+    void memberCriteriaTakeEachValueByName() {
+        assertEquals(
+                new MemberCriteria(TestCodes.occupationCode("nurse"), TestCodes.jobTitleCode("chief"),
+                        TestCodes.assignmentKindCode("regular"), EmploymentStatus.ACTIVE, false,
+                        TestCodes.workLocationCode("tokyo"), TestCodes.costCenterCode("cc")),
+                MemberCriteria.NONE
+                        .withOccupation(TestCodes.occupationCode("nurse"))
+                        .withJobTitle(TestCodes.jobTitleCode("chief"))
+                        .withKind(TestCodes.assignmentKindCode("regular"))
+                        .withStatus(EmploymentStatus.ACTIVE)
                         .withSeconded(false)
                         .withWorkLocation(TestCodes.workLocationCode("tokyo"))
                         .withCostCenter(TestCodes.costCenterCode("cc")));

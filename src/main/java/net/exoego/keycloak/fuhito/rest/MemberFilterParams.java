@@ -1,36 +1,21 @@
 package net.exoego.keycloak.fuhito.rest;
 
-import java.time.LocalDate;
-
 import jakarta.ws.rs.QueryParam;
+import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.CostCenterCode;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.HierarchyCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.WorkLocationCode;
-import net.exoego.keycloak.fuhito.service.MemberQuery;
+import net.exoego.keycloak.fuhito.service.MemberCriteria;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 
 /**
- * The query parameters that pick the members of an org unit. JAX-RS fills the fields by name.
+ * The query parameters that keep some members of a list. The members of an org unit and the assignments across the
+ * realm take the same ones. JAX-RS fills the fields by name.
  */
 public class MemberFilterParams {
-
-    @Parameter(ref = "orgUnitAsOf")
-    @QueryParam("asOf")
-    LocalDate asOf;
-
-    @Parameter(ref = "hierarchy")
-    @QueryParam("hierarchy")
-    HierarchyCode hierarchy;
-
-    @Parameter(
-            description = "True to also take the members of every unit below.",
-            schema = @Schema(defaultValue = "false"))
-    @QueryParam("includeDescendants")
-    boolean includeDescendants;
 
     @Parameter(ref = "occupation")
     @QueryParam("occupation")
@@ -39,6 +24,10 @@ public class MemberFilterParams {
     @Parameter(ref = "jobTitle")
     @QueryParam("jobTitle")
     JobTitleCode jobTitle;
+
+    @Parameter(description = "The code of an assignment kind to keep.")
+    @QueryParam("kind")
+    AssignmentKindCode kind;
 
     @Parameter(
             description = "An employment status to keep.",
@@ -66,8 +55,7 @@ public class MemberFilterParams {
     @QueryParam("costCenter")
     CostCenterCode costCenter;
 
-    MemberQuery onPage(Integer first, Integer max, String after) {
-        return new MemberQuery(asOf, includeDescendants, occupation, jobTitle, status, first, max, hierarchy, after,
-                seconded, workLocation, costCenter);
+    MemberCriteria toCriteria() {
+        return new MemberCriteria(occupation, jobTitle, kind, status, seconded, workLocation, costCenter);
     }
 }

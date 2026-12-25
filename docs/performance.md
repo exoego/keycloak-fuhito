@@ -235,6 +235,55 @@ The extension uses the third for a read below a unit in the default hierarchy. A
 A read below a unit in another hierarchy uses the second, because the parents there are not the ones that give the values. A project with 100 teams below it took 63 ms with the filter and 66 ms without. A copy of the whole tree as another hierarchy took 434 ms for the first page, against 123 ms without the filter.
 No way looks up an org unit by its work location or its cost center, so these columns have no index.
 
+## The filters of the list across the realm
+
+`GET /assignments` takes the seven filters of `GET /org-units/{id}/members`. Three of them need the tree. `workLocation` and `costCenter` need the value that applies to the org unit of each assignment, and `seconded` needs its legal entity.
+Two ways to find them for the org units of a whole realm were measured on the realm of the first table. Both return the same rows.
+Run on 2026-12-25 on top of commit `1a9ceb81`, on the same machine. Each number is the best of six runs of the statement alone in the database, in ms. The two ways took turns.
+
+| Read | Up from every unit of the realm | Down from the units with the value, or from the legal entities |
+|---|---|---|
+| First page, by the work location of the company | 112 | 16 |
+| Count, by the work location of the company | 123 | 27 |
+| First page, by the work location of one division | 115 | 4 |
+| Count, by the work location of one division | 120 | 10 |
+| 1,000 assignments, by the cost center of one division | 142 | 27 |
+| First page, by the work location of the company and that cost center | 121 | 22 |
+| First page, people who are seconded | 544 | 174 |
+| Count, people who are seconded | 494 | 57 |
+| First page, people who are not seconded | 526 | 24 |
+| Count, people who are not seconded | 500 | 57 |
+
+- The first way walks up from each of the 5,000 units of the realm until a unit has a value, or is a legal entity. PostgreSQL also compiled its statement for a secondment with JIT, because it expected a high cost. That was about 500 ms of the read.
+- The second starts at the units that have the wanted value, and walks down into the units below with no value of their own. For a secondment it starts at the legal entities, and walks down until the next legal entity. It visits each unit once.
+
+The extension uses the second for a read across the realm. With `orgUnitId` the read walks up from that one unit, as the list of its members does.
+
+The rows of a walk have no index, and PostgreSQL expects about ten of them. One version of the read of seconded people joined them to the assignments. PostgreSQL then read all 5,001 rows of the walk again for each of the 50,000 assignments, and the page took 17 seconds. So the read asks two sub-selects whether the org unit has a legal entity, and whether that one is the employer. PostgreSQL reads each sub-select once into a hash. `RealmWalkPlanIT` checks that.
+
+Nobody is seconded in this realm, so the page of seconded people is at its slowest. It looks at every assignment of the date in the order of the ID, and looks up the period of service of each for its employer. The count joins them all at once.
+
+The requests through Keycloak, as `scripts/bench/run.sh` measures them. Each number is the best of five, in ms. The second column is the same filter on the members below the company, which has every assignment too.
+
+| Read | `GET /assignments` | Members below the company |
+|---|---|---|
+| First page, no filter | 31 | 157 |
+| First page, by the work location of the company | 48 | 145 |
+| First page, people who are not seconded | 56 | 270 |
+| First page, people who are seconded | 189 | 213 |
+
+The other reads across the realm.
+
+| Read | ms |
+|---|---|
+| First page, by the work location of one division | 31 |
+| Count, by the work location of one division | 20 |
+| 1,000 assignments, no filter | 191 |
+| 1,000 assignments, by the cost center of one division | 137 |
+| First page, active people | 30 |
+| First page, people on leave, of whom there are none | 9 |
+| Count, people who are seconded | 67 |
+
 ## The sync from user attributes
 
 `BATCH=1 scripts/bench/run.sh` also runs `POST /attribute-sync/run` twice. Each of the 50,000 users has a department. The first run adds 50,000 assignments.

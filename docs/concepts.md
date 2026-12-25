@@ -99,7 +99,7 @@ So a unit that moves to a new site is one change of its details. A person who wo
 - A new value of a unit, or a move of a unit, changes the values that apply below it. Each unit and assignment whose read changes gets a new version and a propagated change in the change log. See "Propagated changes" in [keycloak-integration.md](keycloak-integration.md).
 - A read of an org unit is the body of `PUT /org-units/{id}`, which changes nothing with the values that apply. The values of a read can differ between the dates of its details, when a unit above changes or the unit moves. So a value that applies on any date of the details that the `PUT` replaces works. Another value fails with 400 and `invalid.value_fixed`.
 - The reads of members and of the assignments of a person return the four fields too, on the date of the read. So does the list of assignments across the realm. The token mapper adds the values that apply.
-- `GET /org-units/{id}/members` takes `workLocation` and `costCenter` with a code. It keeps the members whose value that applies on the date is that one. The database applies the filter, so the pages and the count stay right. An unknown code fails with `ref_item.unknown`.
+- `GET /org-units/{id}/members` and `GET /assignments` take `workLocation` and `costCenter` with a code. They keep the members whose value that applies on the date is that one. The database applies the filter, so the pages and the count stay right. An unknown code fails with `ref_item.unknown`.
 - The values that apply always come from the default hierarchy. A read of members below a unit in another hierarchy filters by them too.
 - A move to another org unit does not keep the values of the assignment, because they belong to the old unit. The move can give new ones. A transfer to another employer keeps them.
 
@@ -359,7 +359,7 @@ Every period of service names its employer. The employer is an org unit that is 
 - A legal entity can sit below another one, such as a company below its holding company. A branch of the company belongs to the company, not to the holding company.
 - A unit with no legal entity above it in the default hierarchy belongs to none. Such units are a rollup unit, a lateral root such as a labor union, and a unit above every legal entity.
 - The reads of members and of the assignments of a person have `employerId` and `seconded`. An assignment is a secondment when the employer of the period of service is a legal entity and the org unit belongs to another legal entity on the date. A unit that belongs to no legal entity gives no secondment, and neither does an external employer.
-- `GET /org-units/{id}/members` takes `seconded=true` for only the seconded people, and `seconded=false` for everyone else. The database applies the filter, so the pages stay right.
+- `GET /org-units/{id}/members` and `GET /assignments` take `seconded=true` for only the seconded people, and `seconded=false` for everyone else. The database applies the filter, so the pages stay right.
 
 For example, with a holding company H above company A, and company B beside them:
 
