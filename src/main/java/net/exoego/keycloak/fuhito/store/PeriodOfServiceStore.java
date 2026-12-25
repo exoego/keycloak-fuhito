@@ -9,11 +9,11 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
@@ -168,7 +168,7 @@ public interface PeriodOfServiceStore {
      * @param date the date
      * @return at most one set of terms for each period of service
      */
-    List<EmploymentTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date);
+    List<PeriodOfServiceTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date);
 
     /**
      * Stores a new period of service.
@@ -192,21 +192,21 @@ public interface PeriodOfServiceStore {
      * @param periodOfServiceId the ID of the period of service
      * @return the terms
      */
-    List<EmploymentTerms> termsOf(PeriodOfServiceId periodOfServiceId);
+    List<PeriodOfServiceTerms> termsOf(PeriodOfServiceId periodOfServiceId);
 
     /**
      * Stores new terms.
      *
      * @param terms the terms
      */
-    void insertTerms(EmploymentTerms terms);
+    void insertTerms(PeriodOfServiceTerms terms);
 
     /**
      * Stores the new state of existing terms.
      *
      * @param terms the terms
      */
-    default void updateTerms(EmploymentTerms terms) {
+    default void updateTerms(PeriodOfServiceTerms terms) {
         updateAllTerms(List.of(terms));
     }
 
@@ -215,7 +215,7 @@ public interface PeriodOfServiceStore {
      *
      * @param terms the terms
      */
-    void updateAllTerms(List<EmploymentTerms> terms);
+    void updateAllTerms(List<PeriodOfServiceTerms> terms);
 
     /**
      * Stores the new state of an existing period of service.
@@ -238,7 +238,7 @@ public interface PeriodOfServiceStore {
      *
      * @param termsId the ID of the terms
      */
-    default void deleteTerms(EmploymentTermsId termsId) {
+    default void deleteTerms(PeriodOfServiceTermsId termsId) {
         deleteAllTerms(List.of(termsId));
     }
 
@@ -247,7 +247,7 @@ public interface PeriodOfServiceStore {
      *
      * @param termsIds the IDs of the terms
      */
-    void deleteAllTerms(Collection<EmploymentTermsId> termsIds);
+    void deleteAllTerms(Collection<PeriodOfServiceTermsId> termsIds);
 
     /**
      * What a list of periods of service keeps. A value that is null keeps everything.
@@ -309,5 +309,5 @@ public interface PeriodOfServiceStore {
      * @param periodOfServiceIds the IDs of the periods of service
      * @return the terms
      */
-    List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds);
+    List<PeriodOfServiceTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds);
 }

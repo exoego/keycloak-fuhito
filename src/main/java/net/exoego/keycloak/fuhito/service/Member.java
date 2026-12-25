@@ -10,7 +10,7 @@ import net.exoego.keycloak.fuhito.domain.GradeCode;
 import net.exoego.keycloak.fuhito.domain.JobTitleCode;
 import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 
 /**
  * One assignment of one person on one date, with what is known about the person and the org unit on that date.
@@ -32,7 +32,7 @@ import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
  * @param places the work location and the cost center of the assignment and the ones that apply on the date
  */
 public record Member(Assignment assignment, PeriodOfService periodOfService, ExternalEmployerCode externalEmployer,
-        EmploymentTerms terms, JobTitleCode jobTitle,
+        PeriodOfServiceTerms terms, JobTitleCode jobTitle,
         OccupationCode occupation, AssignmentKindCode kind, EmploymentTypeCode employmentType, GradeCode grade,
         OrgUnitState orgUnit,
         List<OrgUnitState> orgUnitPath, boolean seconded, LocationAndCost places) {

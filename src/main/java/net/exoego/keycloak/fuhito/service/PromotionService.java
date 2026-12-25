@@ -6,9 +6,9 @@ import java.util.Map;
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.Checks;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.service.PeriodOfServiceView.TermsView;
 import net.exoego.keycloak.fuhito.store.AssignmentStore;
 
@@ -77,7 +77,7 @@ public class PromotionService {
         AssignmentId assignmentId = changesAssignment ? assignmentOf(periodOfServiceId, request, date) : null;
 
         if (request.grade() != null) {
-            EmploymentTerms terms = current.terms();
+            PeriodOfServiceTerms terms = current.terms();
             periodsOfService.changeTerms(periodOfServiceId, new TermsChange(request.validFrom(), current.employmentType(
                     ), request.grade(), terms.status(), current.leaveReason(), terms.workPercent(),
                     terms.contractEndDate(), terms.attributes()));

@@ -8,11 +8,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * The fact that the data of a user was masked, and when.
+ * The fact that the data of a person was masked, and when.
  */
 @Entity
-@Table(name = "FUHITO_USER_MASK")
-public class UserMaskEntity {
+@Table(name = "FUHITO_PERSON_MASK")
+public class PersonMaskEntity {
 
     @Id
     @Column(name = "ID", length = 36)
@@ -30,6 +30,6 @@ public class UserMaskEntity {
     /**
      * Creates an empty entity for JPA.
      */
-    public UserMaskEntity() {
+    public PersonMaskEntity() {
     }
 }

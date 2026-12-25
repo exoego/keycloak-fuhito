@@ -33,7 +33,7 @@ class RestorePeriodCasesTest {
             new Row("/orgUnits/0/versions/0", "org-unit-versions", "v-1"),
             new Row("/orgUnits/1/parents/0", "org-unit-parents", "l-1"),
             new Row("/periodsOfService/0", "periods-of-service", "e-1"),
-            new Row("/periodsOfService/0/terms/0", "employment-terms", "t-1"),
+            new Row("/periodsOfService/0/terms/0", "period-of-service-terms", "t-1"),
             new Row("/assignments/0/periods/0", "assignments", "r-1"),
             new Row("/reportingLines/0", "reporting-lines", "rl-1"),
             new Row("/unitRoles/0", "unit-roles", "ur-1"),

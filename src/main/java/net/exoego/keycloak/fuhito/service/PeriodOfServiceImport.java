@@ -159,7 +159,7 @@ final class PeriodOfServiceImport {
                     Checks.optionalEnum("status", EmploymentStatus.class, row.status(), null),
                     CodeKind.LEAVE_REASON.ofOptionalField("leaveReason", row.leaveReason()), row.workPercent(),
                     row.contractEndDate(),
-                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.EMPLOYMENT_TERMS),
+                    Merged.mergeAttributes(row, row.attributes(), null, rules, Target.PERIOD_OF_SERVICE_TERMS),
                     externalId, source, employerId,
                     CodeKind.EXTERNAL_EMPLOYER.ofOptionalField("externalEmployer", row.externalEmployer()));
             PeriodOfService periodOfService = ids.createWithId(IdKind.PERIOD_OF_SERVICE, source, externalId,
@@ -278,7 +278,8 @@ final class PeriodOfServiceImport {
                 row.givenCodeOr("grade", CodeKind.GRADE, row.grade(), terms.grade()), status, leaveReason,
                 row.givenOr("workPercent", row.workPercent(), stored.workPercent()),
                 row.givenOr("contractEndDate", row.contractEndDate(), stored.contractEndDate()),
-                Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules, Target.EMPLOYMENT_TERMS));
+                Merged.mergeAttributes(row, row.attributes(), stored.attributes(), rules,
+                        Target.PERIOD_OF_SERVICE_TERMS));
     }
 
     // A period of service that another one continues must end by the start of that one. The row that ends it may come

@@ -15,7 +15,7 @@ class RestoreChoicesIT {
     @Test
     void anUnknownChoiceFailsTheRestoreAndNothingIsWritten() throws Exception {
         assertEachBreaks("restore-choices", List.of(
-                breakingRule("employment-terms", "t-1", "status", "invalid.choice",
+                breakingRule("period-of-service-terms", "t-1", "status", "invalid.choice",
                         changeAt("/periodsOfService/0/terms/0", "{\"status\": \"RETIRED\"}"))));
     }
 }

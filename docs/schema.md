@@ -78,20 +78,6 @@ erDiagram
         varchar(36) EXTERNAL_EMPLOYER_ID FK
         varchar(64) STAFF_NUMBER
     }
-    FUHITO_EMPLOYMENT_TERMS {
-        varchar(36) ID PK
-        varchar(36) REALM_ID
-        varchar(36) PERIOD_OF_SERVICE_ID FK
-        date VALID_FROM
-        date VALID_TO
-        varchar(36) EMPLOYMENT_TYPE_ID FK
-        varchar(36) GRADE_ID FK
-        varchar(16) STATUS
-        numeric WORK_PERCENT
-        text ATTRIBUTES
-        varchar(36) LEAVE_REASON_ID FK
-        date CONTRACT_END_DATE
-    }
     FUHITO_HIERARCHY {
         varchar(36) ID PK
         varchar(36) REALM_ID
@@ -159,6 +145,20 @@ erDiagram
         bigint VERSION
         varchar(36) EXTERNAL_EMPLOYER_ID FK
         varchar(36) EMPLOYMENT_ID FK
+    }
+    FUHITO_PERIOD_OF_SERVICE_TERMS {
+        varchar(36) ID PK
+        varchar(36) REALM_ID
+        varchar(36) PERIOD_OF_SERVICE_ID FK
+        date VALID_FROM
+        date VALID_TO
+        varchar(36) EMPLOYMENT_TYPE_ID FK
+        varchar(36) GRADE_ID FK
+        varchar(16) STATUS
+        numeric WORK_PERCENT
+        text ATTRIBUTES
+        varchar(36) LEAVE_REASON_ID FK
+        date CONTRACT_END_DATE
     }
     FUHITO_PERSON {
         varchar(36) ID PK
@@ -257,10 +257,6 @@ erDiagram
     FUHITO_ORG_UNIT |o..o{ FUHITO_EMPLOYMENT : "EMPLOYER_ID"
     FUHITO_REF_ITEM |o..o{ FUHITO_EMPLOYMENT : "EXTERNAL_EMPLOYER_ID"
     FUHITO_PERSON ||..o{ FUHITO_EMPLOYMENT : "PERSON_ID"
-    FUHITO_REF_ITEM |o..o{ FUHITO_EMPLOYMENT_TERMS : "GRADE_ID"
-    FUHITO_REF_ITEM |o..o{ FUHITO_EMPLOYMENT_TERMS : "LEAVE_REASON_ID"
-    FUHITO_PERIOD_OF_SERVICE ||..o{ FUHITO_EMPLOYMENT_TERMS : "PERIOD_OF_SERVICE_ID"
-    FUHITO_REF_ITEM |o..o{ FUHITO_EMPLOYMENT_TERMS : "EMPLOYMENT_TYPE_ID"
     FUHITO_ORG_UNIT ||..o{ FUHITO_ORG_UNIT_LINK : "CHILD_ID"
     FUHITO_HIERARCHY ||..o{ FUHITO_ORG_UNIT_LINK : "HIERARCHY_ID"
     FUHITO_ORG_UNIT ||..o{ FUHITO_ORG_UNIT_LINK : "PARENT_ID"
@@ -277,6 +273,10 @@ erDiagram
     FUHITO_REF_ITEM |o..o{ FUHITO_PERIOD_OF_SERVICE : "END_REASON_ID"
     FUHITO_REF_ITEM |o..o{ FUHITO_PERIOD_OF_SERVICE : "EXTERNAL_EMPLOYER_ID"
     FUHITO_PERSON ||..o{ FUHITO_PERIOD_OF_SERVICE : "PERSON_ID"
+    FUHITO_REF_ITEM |o..o{ FUHITO_PERIOD_OF_SERVICE_TERMS : "GRADE_ID"
+    FUHITO_REF_ITEM |o..o{ FUHITO_PERIOD_OF_SERVICE_TERMS : "LEAVE_REASON_ID"
+    FUHITO_PERIOD_OF_SERVICE ||..o{ FUHITO_PERIOD_OF_SERVICE_TERMS : "PERIOD_OF_SERVICE_ID"
+    FUHITO_REF_ITEM |o..o{ FUHITO_PERIOD_OF_SERVICE_TERMS : "EMPLOYMENT_TYPE_ID"
     FUHITO_PERSON ||--o{ FUHITO_PERSON_NAME : "PERSON_ID"
     FUHITO_REF_ITEM ||..o{ FUHITO_QUALIFICATION : "KIND_ID"
     FUHITO_PERSON ||..o{ FUHITO_QUALIFICATION : "PERSON_ID"
@@ -336,6 +336,12 @@ erDiagram
         text REPORT
         varchar(128) ERROR_CODE
     }
+    FUHITO_PERSON_MASK {
+        varchar(36) ID PK
+        varchar(36) REALM_ID
+        timestamp MASKED_AT
+        varchar(36) PERSON_ID
+    }
     FUHITO_REALM_WRITE {
         varchar(36) REALM_ID PK
     }
@@ -347,11 +353,5 @@ erDiagram
     FUHITO_REMOVED_ID_KEY {
         varchar(36) REALM_ID PK
         varchar(44) SECRET
-    }
-    FUHITO_USER_MASK {
-        varchar(36) ID PK
-        varchar(36) REALM_ID
-        timestamp MASKED_AT
-        varchar(36) PERSON_ID
     }
 ```

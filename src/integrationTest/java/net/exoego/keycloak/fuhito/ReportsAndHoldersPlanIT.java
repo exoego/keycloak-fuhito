@@ -28,7 +28,7 @@ class ReportsAndHoldersPlanIT {
 
     private static final Set<String> REPORTS_INDEXES = Set.of("pk_fuhito_person", "idx_fuhito_period_of_service_person",
             "pk_fuhito_period_of_service", "idx_fuhito_assignment_period_of_service", "idx_fuhito_assignment_org_unit",
-            "uk_fuhito_assignment_from", "uk_fuhito_employment_terms_from",
+            "uk_fuhito_assignment_from", "uk_fuhito_period_of_service_terms_from",
             "uk_fuhito_org_unit_version_from", "idx_fuhito_org_unit_link_parent", "pk_fuhito_ref_item",
             "idx_fuhito_reporting_line_manager_person", "idx_fuhito_reporting_line_assignment");
 
@@ -199,7 +199,7 @@ class ReportsAndHoldersPlanIT {
 
     // JpaReportingLineStore.leadsUnit for the row of the alias.
     private static String leadsClause(String row) {
-        String present = "exists (select 1 from fuhito_employment_terms %2$s"
+        String present = "exists (select 1 from fuhito_period_of_service_terms %2$s"
                 + " where %2$s.period_of_service_id = %1$s.period_of_service_id and %2$s.status = 'ACTIVE' and %3$s)";
         String acting = "exists (select 1 from fuhito_ref_item %2$s where %2$s.id = %1$s.kind_id"
                 + " and %2$s.acting_head = true)";

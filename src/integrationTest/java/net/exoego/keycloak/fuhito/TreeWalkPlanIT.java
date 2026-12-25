@@ -149,10 +149,10 @@ class TreeWalkPlanIT {
 
             String withStatus = analyzedPlan(statement, "with recursive " + treeClause()
                     + members.formatted(realmOfUnit("a", "ex-new-unit-1"), onDate("a"), """
-                     and exists (select 1 from fuhito_employment_terms e where e.realm_id = a.realm_id
+                     and exists (select 1 from fuhito_period_of_service_terms e where e.realm_id = a.realm_id
                     and e.period_of_service_id = a.period_of_service_id and e.status = 'ACTIVE' and %s)"""
                             .formatted(onDate("e"))));
-            assertIndexFinds(withStatus, "uk_fuhito_employment_terms_from", "period_of_service_id",
+            assertIndexFinds(withStatus, "uk_fuhito_period_of_service_terms_from", "period_of_service_id",
                     "\\(a(_\\d+)?\\.period_of_service_id\\)");
 
             // In another hierarchy, each unit of the walk walks up for its work location.

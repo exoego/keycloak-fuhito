@@ -21,8 +21,6 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.EndReasonCode;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
@@ -30,6 +28,8 @@ import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.ReportingLine;
@@ -182,14 +182,14 @@ public class TransferService {
 
     // What the periods of service have from the date on, read before the end cuts it and removes what would start
     // later. The rows of an assignment are all there, also the ones that end before the date.
-    private record Holding(Map<PeriodOfServiceId, List<EmploymentTerms>> terms,
+    private record Holding(Map<PeriodOfServiceId, List<PeriodOfServiceTerms>> terms,
             Map<PeriodOfServiceId, List<Assignment>> rows, Map<PeriodOfServiceId, List<UnitRole>> roles,
             Map<AssignmentId, List<ReportingLine>> lines) {
     }
 
     // What the new period of service of a transfer gets. Gone has each old resource that the end removes, with its
     // copy, by kind.
-    private record Copy(PeriodOfService started, List<EmploymentTerms> terms, List<Assignment> rows,
+    private record Copy(PeriodOfService started, List<PeriodOfServiceTerms> terms, List<Assignment> rows,
             List<AssignmentId> assignmentIds, List<ReportingLine> lines, List<UnitRole> roles,
             Map<ExternalIdRow.ResourceKind, Map<ExtensionId, ExtensionId>> gone) {
     }
@@ -318,7 +318,7 @@ public class TransferService {
         return new Holding(
                 store.termsOf(periodOfServiceIds).stream()
                         .filter(t -> t.period().endsAfter(date))
-                        .collect(Collectors.groupingBy(EmploymentTerms::periodOfServiceId)),
+                        .collect(Collectors.groupingBy(PeriodOfServiceTerms::periodOfServiceId)),
                 rows,
                 unitRoles.findByPeriodsOfService(periodOfServiceIds).stream()
                         .filter(role -> role.period().endsAfter(date))
@@ -330,8 +330,8 @@ public class TransferService {
 
     private Copy copyHolding(PeriodOfService old, PeriodOfService started, LocalDate date, Holding holding,
             Map<AssignmentId, AssignmentId> newAssignmentIds) {
-        List<EmploymentTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
-                .map(t -> t.copyForPeriod(ExtensionId.randomId(EmploymentTermsId::new), started.id(),
+        List<PeriodOfServiceTerms> terms = holding.terms().getOrDefault(old.id(), List.of()).stream()
+                .map(t -> t.copyForPeriod(ExtensionId.randomId(PeriodOfServiceTermsId::new), started.id(),
                         periodFrom(date, t.period())))
                 .toList();
         List<Assignment> all = holding.rows().getOrDefault(old.id(), List.of());

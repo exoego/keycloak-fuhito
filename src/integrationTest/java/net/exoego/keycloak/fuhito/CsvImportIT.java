@@ -676,7 +676,7 @@ class CsvImportIT {
         realm.refItem("LEAVE_REASON", "parental", "育児休業");
         realm.refItem("END_REASON", "resignation", "退職");
         assertEquals(201, api.postJson("/attribute-definitions",
-                "{\"target\": \"EMPLOYMENT_TERMS\", \"name\": \"shift\", "
+                "{\"target\": \"PERIOD_OF_SERVICE_TERMS\", \"name\": \"shift\", "
                 + "\"type\": \"STRING\"}").statusCode());
         // People and periods of service made through REST have no external ID.
         String hanako = Api.jsonBody(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"山田 花子\"}}}")).get("id").asText();

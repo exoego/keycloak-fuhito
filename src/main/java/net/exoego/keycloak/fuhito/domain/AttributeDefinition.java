@@ -28,7 +28,7 @@ public record AttributeDefinition(AttributeDefinitionId id, Target target, Strin
         /** A person. */
         PERSON,
         /** The terms of a period of service. */
-        EMPLOYMENT_TERMS,
+        PERIOD_OF_SERVICE_TERMS,
         /** The details of an assignment. */
         ASSIGNMENT,
         /** A qualification. */

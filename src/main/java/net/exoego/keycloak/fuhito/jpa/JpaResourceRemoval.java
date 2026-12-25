@@ -69,8 +69,8 @@ public class JpaResourceRemoval implements ResourceRemoval {
                     QueryText.ofConstant("delete from OrgUnitEntity x where x.id = :id and ")
                             .followedBy(Rows.ofUnit("x.realmId", "id"))),
             RemovableResource.PERIOD_OF_SERVICE, List.of(
-                    QueryText.ofConstant("delete from EmploymentTermsEntity x where x.periodOfServiceId = :id and ")
-                            .followedBy(OF_PERIOD_OF_SERVICE),
+                    QueryText.ofConstant("delete from PeriodOfServiceTermsEntity x"
+                            + " where x.periodOfServiceId = :id and ").followedBy(OF_PERIOD_OF_SERVICE),
                     QueryText.ofConstant("""
                     delete from ExternalIdEntity x where x.realmId = :realmId and x.kind = 'PERIOD_OF_SERVICE'
                     and x.resourceId = :id"""),

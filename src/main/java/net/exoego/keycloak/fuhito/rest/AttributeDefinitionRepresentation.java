@@ -28,7 +28,8 @@ public record AttributeDefinitionRepresentation(
         @Schema(
                 description = "The kind of resource. It never changes. A write of a stored definition with another "
                         + "kind fails with 400 and `invalid.value_fixed`.",
-                enumeration = {"ORG_UNIT", "PERSON", "EMPLOYMENT_TERMS", "ASSIGNMENT", "QUALIFICATION", "REF_ITEM"})
+                enumeration = {"ORG_UNIT", "PERSON", "PERIOD_OF_SERVICE_TERMS", "ASSIGNMENT", "QUALIFICATION",
+                    "REF_ITEM"})
         String target,
         @Schema(
                 description = "The name in `attributes`. It never changes. A write of a stored definition with another "

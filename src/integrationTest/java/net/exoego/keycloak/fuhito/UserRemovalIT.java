@@ -48,7 +48,7 @@ class UserRemovalIT {
 
         // No row is gone.
         assertEquals("4", countRows("fuhito_period_of_service", realmId));
-        assertEquals("6", countRows("fuhito_employment_terms", realmId));
+        assertEquals("6", countRows("fuhito_period_of_service_terms", realmId));
         assertEquals("6", countRows("fuhito_assignment", realmId));
         // The history of the removed user is still readable.
         JsonNode history = Api.jsonBody(api.sendGet("/users/" + removed + "/history"));
@@ -108,7 +108,7 @@ class UserRemovalIT {
         assertEquals(204, api.sendDelete("/users/" + gone + "/data").statusCode());
 
         assertEquals("2", countRows("fuhito_period_of_service", realmId));
-        assertEquals("3", countRows("fuhito_employment_terms", realmId));
+        assertEquals("3", countRows("fuhito_period_of_service_terms", realmId));
         assertEquals("3", countRows("fuhito_assignment", realmId));
         assertEquals("1", countRows("fuhito_qualification", realmId));
         // The entries of the change log stay, because they hold only IDs.
@@ -398,7 +398,7 @@ class UserRemovalIT {
 
         // The person never worked here, so there is no history to keep.
         assertEquals("0", countRows("fuhito_period_of_service", realmId));
-        assertEquals("0", countRows("fuhito_employment_terms", realmId));
+        assertEquals("0", countRows("fuhito_period_of_service_terms", realmId));
         assertEquals("0", countRows("fuhito_assignment", realmId));
     }
 }

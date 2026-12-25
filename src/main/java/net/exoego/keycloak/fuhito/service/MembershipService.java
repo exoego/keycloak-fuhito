@@ -22,7 +22,7 @@ import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
@@ -235,7 +235,7 @@ public class MembershipService {
      * @return the periods of service and the assignments of the user
      * @throws FuhitoException when the user does not exist
      */
-    public UserHistory historyOf(UserId userId, EmploymentService employmentService,
+    public PersonHistory historyOf(UserId userId, EmploymentService employmentService,
             AssignmentService assignmentService) {
         requireUser(userId);
         List<PeriodOfService> ofUser = periodsOfService.findByUser(userId);
@@ -251,13 +251,13 @@ public class MembershipService {
      * @param assignmentService the reads of assignments
      * @return the history of the person
      */
-    public UserHistory historyOfPerson(Person person, EmploymentService employmentService,
+    public PersonHistory historyOfPerson(Person person, EmploymentService employmentService,
             AssignmentService assignmentService) {
         return buildHistory(person.id(), person.userId(), periodsOfService.findByPerson(person.id()), employmentService,
                 assignmentService);
     }
 
-    private UserHistory buildHistory(PersonId personId, UserId userId, List<PeriodOfService> ofUser,
+    private PersonHistory buildHistory(PersonId personId, UserId userId, List<PeriodOfService> ofUser,
             EmploymentService employmentService, AssignmentService assignmentService) {
         // The views are read together, so each read of them is one statement for all.
         List<PeriodOfServiceId> periodOfServiceIds = ofUser.stream().map(PeriodOfService::id).toList();
@@ -270,7 +270,7 @@ public class MembershipService {
                 .sorted(Comparator.comparing((AssignmentView view) -> view.period().from())
                         .thenComparing(view -> view.assignmentId().value()))
                 .toList();
-        return new UserHistory(personId, userId, periodOfServiceIds.stream().map(periodOfServiceViews::get).toList(),
+        return new PersonHistory(personId, userId, periodOfServiceIds.stream().map(periodOfServiceViews::get).toList(),
                 assignmentViews);
     }
 
@@ -293,9 +293,9 @@ public class MembershipService {
                 .toList();
         Map<PeriodOfServiceId, PeriodOfService> periodsOfServiceById = periodsOfService.findAll(periodOfServiceIds)
                 .stream().collect(Collectors.toMap(PeriodOfService::id, Function.identity()));
-        Map<PeriodOfServiceId, EmploymentTerms> termsByPeriodOfService = periodsOfService.termsOn(periodOfServiceIds,
-                date).stream()
-                .collect(Collectors.toMap(EmploymentTerms::periodOfServiceId, Function.identity()));
+        Map<PeriodOfServiceId, PeriodOfServiceTerms> termsByPeriodOfService = periodsOfService
+                .termsOn(periodOfServiceIds, date).stream()
+                .collect(Collectors.toMap(PeriodOfServiceTerms::periodOfServiceId, Function.identity()));
         Map<OrgUnitId, OrgUnitId> legalEntities = orgUnits.treeStore().legalEntitiesOn(
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date);
         CodeLookup codes = RefItemLookup.codeLookup(refItems, Stream.of(
@@ -309,7 +309,7 @@ public class MembershipService {
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             Assignment row = rows.get(i);
-            EmploymentTerms terms = termsByPeriodOfService.get(row.periodOfServiceId());
+            PeriodOfServiceTerms terms = termsByPeriodOfService.get(row.periodOfServiceId());
             PeriodOfService periodOfService = periodsOfServiceById.get(row.periodOfServiceId());
             boolean seconded = periodOfService.secondedTo(legalEntities.get(row.orgUnitId()));
             members.add(new Member(row, periodOfService,

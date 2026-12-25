@@ -51,7 +51,7 @@ public class JpaEffectiveChangeStore implements EffectiveChangeStore {
                     Source.ofEntity("OrgUnitVersionEntity", "orgUnitId", DatedResource.ORG_UNIT),
                     Source.ofEntity("OrgUnitLinkEntity", "childId", DatedResource.ORG_UNIT).withIndexedStart(),
                     Source.ofEntity("PeriodOfServiceEntity", "id", DatedResource.PERIOD_OF_SERVICE),
-                    Source.ofEntity("EmploymentTermsEntity", "periodOfServiceId", DatedResource.PERIOD_OF_SERVICE),
+                    Source.ofEntity("PeriodOfServiceTermsEntity", "periodOfServiceId", DatedResource.PERIOD_OF_SERVICE),
                     Source.ofEntity("AssignmentEntity", "assignmentId", DatedResource.ASSIGNMENT),
                     Source.ofEntity("ReportingLineEntity", "id", DatedResource.REPORTING_LINE),
                     Source.ofEntity("QualificationEntity", "id", DatedResource.QUALIFICATION),

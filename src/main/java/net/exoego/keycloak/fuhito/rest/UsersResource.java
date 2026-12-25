@@ -324,12 +324,12 @@ public class UsersResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public UserHistoryRepresentation getUserHistory(
+    public PersonHistoryRepresentation getUserHistory(
             @Parameter(ref = "userId") @PathParam("userId") String userText) {
         UserId userId = new UserId(userText);
         context.requireRead();
         return Calls.runOperation(context,
-                () -> UserHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
+                () -> PersonHistoryRepresentation.ofHistory(membership.historyOf(userId, periodsOfService, assignments),
                         people.ofUser(userId).flatMap(person -> data.maskedAt(person.id())), externalIds));
     }
 

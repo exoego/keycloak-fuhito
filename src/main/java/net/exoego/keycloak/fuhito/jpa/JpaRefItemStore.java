@@ -43,11 +43,11 @@ public class JpaRefItemStore implements RefItemStore {
                     "select count(e) from PeriodOfServiceEntity e where e.endReasonId = :id and e.realmId = :realmId"),
             QueryText.ofConstant("select count(e) from PeriodOfServiceEntity e where e.externalEmployerId = :id and ")
                     .followedBy(Rows.ofRecord("e.realmId", "RefItemEntity", "id", "id")),
-            QueryText.ofConstant("select count(e) from EmploymentTermsEntity e where e.employmentTypeId = :id"
+            QueryText.ofConstant("select count(e) from PeriodOfServiceTermsEntity e where e.employmentTypeId = :id"
                     + " and e.realmId = :realmId"),
             QueryText.ofConstant(
-                    "select count(e) from EmploymentTermsEntity e where e.gradeId = :id and e.realmId = :realmId"),
-            QueryText.ofConstant("select count(e) from EmploymentTermsEntity e where e.leaveReasonId = :id"
+                    "select count(e) from PeriodOfServiceTermsEntity e where e.gradeId = :id and e.realmId = :realmId"),
+            QueryText.ofConstant("select count(e) from PeriodOfServiceTermsEntity e where e.leaveReasonId = :id"
                     + " and e.realmId = :realmId"),
             QueryText.ofConstant(
                     "select count(e) from AssignmentEntity e where e.jobTitleId = :id and e.realmId = :realmId"),
@@ -248,7 +248,7 @@ public class JpaRefItemStore implements RefItemStore {
         return QueryText.entityName(switch (target) {
             case ORG_UNIT -> OrgUnitVersionEntity.class;
             case PERSON -> PersonEntity.class;
-            case EMPLOYMENT_TERMS -> EmploymentTermsEntity.class;
+            case PERIOD_OF_SERVICE_TERMS -> PeriodOfServiceTermsEntity.class;
             case ASSIGNMENT -> AssignmentEntity.class;
             case QUALIFICATION -> QualificationEntity.class;
             case REF_ITEM -> RefItemEntity.class;

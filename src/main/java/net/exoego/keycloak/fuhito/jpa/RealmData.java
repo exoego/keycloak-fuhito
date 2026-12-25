@@ -27,7 +27,7 @@ public final class RealmData {
             RemovedIdEntity.class,
             RemovedIdKeyEntity.class,
             ErasureEntity.class,
-            UserMaskEntity.class,
+            PersonMaskEntity.class,
             ReportingLineEntity.class,
             UnitRoleEntity.class,
             QualificationEntity.class,
@@ -36,7 +36,7 @@ public final class RealmData {
             ChangeOrderEntity.class,
             AssignmentEntity.class,
             AssignmentVersionEntity.class,
-            EmploymentTermsEntity.class,
+            PeriodOfServiceTermsEntity.class,
             PeriodOfServiceEntity.class,
             EmploymentEntity.class,
             PersonNameEntity.class,
@@ -92,11 +92,12 @@ public final class RealmData {
                     PERIODS_OF_SERVICE, ofPerson("r")),
             QueryText.ofTemplate("delete from AssignmentEntity x where x.periodOfServiceId in (%s) and %s",
                     PERIODS_OF_SERVICE, ofPerson("x")),
-            QueryText.ofTemplate("delete from EmploymentTermsEntity x where x.periodOfServiceId in (%s) and %s",
+            QueryText.ofTemplate("delete from PeriodOfServiceTermsEntity x where x.periodOfServiceId in (%s) and %s",
                     PERIODS_OF_SERVICE, ofPerson("x")),
             QueryText.ofConstant("delete from QualificationEntity q where q.personId = :personId and ")
                     .followedBy(ofPerson("q")),
-            QueryText.ofConstant("delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId"),
+            QueryText.ofConstant("""
+                    delete from PersonMaskEntity m where m.realmId = :realmId and m.personId = :personId"""),
             QueryText.ofConstant("delete from PeriodOfServiceEntity e where e.personId = :personId and ")
                     .followedBy(ofPerson("e")),
             QueryText.ofConstant("delete from EmploymentEntity m where m.personId = :personId and ")

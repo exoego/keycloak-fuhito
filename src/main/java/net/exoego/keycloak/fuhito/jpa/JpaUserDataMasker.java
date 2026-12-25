@@ -36,7 +36,7 @@ public class JpaUserDataMasker implements UserDataMasker {
     @Override
     public Optional<Instant> maskedAt(PersonId personId) {
         return em.createQuery("""
-                        select m.maskedAt from UserMaskEntity m where m.realmId = :realmId
+                        select m.maskedAt from PersonMaskEntity m where m.realmId = :realmId
                         and m.personId = :personId""", Instant.class)
                 .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
@@ -65,8 +65,8 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .forEach(employment -> employment.staffNumber = null);
         List<String> assignmentIds = new ArrayList<>();
         if (!periodOfServiceIds.isEmpty()) {
-            em.createQuery(QueryText.ofTemplate("select t from EmploymentTermsEntity t where %s",
-                    ManyIds.isOneOf("t.periodOfServiceId", "ids")).toQueryString(), EmploymentTermsEntity.class)
+            em.createQuery(QueryText.ofTemplate("select t from PeriodOfServiceTermsEntity t where %s",
+                    ManyIds.isOneOf("t.periodOfServiceId", "ids")).toQueryString(), PeriodOfServiceTermsEntity.class)
                     .setParameter("ids", ManyIds.arrayOf(periodOfServiceIds)).getResultList().stream()
                     .filter(Rows.inRealm(realmId, t -> t.realmId))
                     .forEach(terms -> {
@@ -110,7 +110,7 @@ public class JpaUserDataMasker implements UserDataMasker {
                 .forEach(id -> Versions.countUpUnitRole(em, realmId, id));
 
         if (maskedAt(personId).isEmpty()) {
-            UserMaskEntity mark = new UserMaskEntity();
+            PersonMaskEntity mark = new PersonMaskEntity();
             mark.id = UUID.randomUUID().toString();
             mark.realmId = realmId.value();
             mark.personId = personId.value();
@@ -123,7 +123,7 @@ public class JpaUserDataMasker implements UserDataMasker {
     @Override
     public boolean unmaskPerson(PersonId personId) {
         int removed = em.createQuery("""
-                        delete from UserMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
+                        delete from PersonMaskEntity m where m.realmId = :realmId and m.personId = :personId""")
                 .setParameter("realmId", realmId.value())
                 .setParameter("personId", personId.value())
                 .executeUpdate();

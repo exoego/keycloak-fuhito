@@ -10,11 +10,11 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.AttributeDefinitionId;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
@@ -54,7 +54,7 @@ class RestoreAttributesTest {
                         null, "ja", Map.of(), null, null,
                 null, 0,
                         of.get("v-1"))), List.of(), List.of(), null);
-        RealmExport.Terms terms = new RealmExport.Terms(idNamed("t-1", EmploymentTermsId::new),
+        RealmExport.Terms terms = new RealmExport.Terms(idNamed("t-1", PeriodOfServiceTermsId::new),
                 LocalDate.parse("2020-04-01"), null, null, null, "ACTIVE", null, null, null, of.get("t-1"));
         RealmExport.PeriodOfServiceRow periodOfService = new RealmExport.PeriodOfServiceRow(idNamed("e-1",
                 PeriodOfServiceId::new), 1L, idNamed("e-1", EmploymentId::new), idNamed("p-1", PersonId::new),
@@ -89,7 +89,7 @@ class RestoreAttributesTest {
                 newDefinition("ORG_UNIT", "beds", "NUMBER", null, false, true),
                 newDefinition("ORG_UNIT", "open", "BOOLEAN", null, false, false),
                 newDefinition("PERSON", "grades", "REF_ITEM", "GRADE", true, true),
-                newDefinition("EMPLOYMENT_TERMS", "since", "DATE", null, false, false),
+                newDefinition("PERIOD_OF_SERVICE_TERMS", "since", "DATE", null, false, false),
                 newDefinition("ASSIGNMENT", "shifts", "STRING", null, true, false),
                 newDefinition("QUALIFICATION", "note", "STRING", null, false, false)), Map.of(
                 "g1", Map.of("rank", 1),
@@ -106,11 +106,11 @@ class RestoreAttributesTest {
         List<RealmExport.Definition> definitions = List.of(newDefinition("PERSON", "note", "STRING", null, false,
                 false));
         Map<String, String> lists = Map.of("g1", "ref-items", "v-0", "org-unit-versions", "v-1", "org-unit-versions",
-                "p-1", "people", "t-1", "employment-terms", "r-1", "assignments", "q-1", "qualifications");
+                "p-1", "people", "t-1", "period-of-service-terms", "r-1", "assignments", "q-1", "qualifications");
         lists.forEach((id, list) -> assertBroken(documentWith(definitions, Map.of(id, Map.of("other", "a"))), list, id,
                 "attributes.other", "attribute.unknown"));
         // A name of another target has no definition either.
-        assertBroken(documentWith(definitions, Map.of("t-1", Map.of("note", "a"))), "employment-terms", "t-1",
+        assertBroken(documentWith(definitions, Map.of("t-1", Map.of("note", "a"))), "period-of-service-terms", "t-1",
                 "attributes.note", "attribute.unknown");
     }
 
@@ -144,12 +144,12 @@ class RestoreAttributesTest {
     @Test
     void aRequiredValueIsInEveryRowAndVersion() {
         List<RealmExport.Definition> definitions = List.of(newDefinition("ORG_UNIT", "beds", "NUMBER", null, false,
-                true), newDefinition("EMPLOYMENT_TERMS", "rank", "STRING", null, false, true));
+                true), newDefinition("PERIOD_OF_SERVICE_TERMS", "rank", "STRING", null, false, true));
 
         assertBroken(documentWith(definitions, Map.of("v-1", Map.of("beds", 1), "t-1", Map.of("rank", "a"))),
                 "org-unit-versions", "v-0", "attributes.beds", "attribute.required");
         assertBroken(documentWith(definitions, Map.of("v-0", Map.of("beds", 1), "v-1", Map.of("beds", 1))),
-                "employment-terms", "t-1", "attributes.rank", "attribute.required");
+                "period-of-service-terms", "t-1", "attributes.rank", "attribute.required");
     }
 
     @Test

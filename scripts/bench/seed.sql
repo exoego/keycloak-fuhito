@@ -80,7 +80,7 @@ INSERT INTO fuhito_employment (id, realm_id, person_id, employer_id, staff_numbe
 SELECT bench_id('m-' || n), :'realm', bench_id('p-' || n), bench_id('u-0'), 'S' || n FROM generate_series(0, :people - 1) n;
 INSERT INTO fuhito_period_of_service (id, realm_id, employment_id, valid_from, person_id, employer_id)
 SELECT bench_id('e-' || n), :'realm', bench_id('m-' || n), DATE '2020-04-01', bench_id('p-' || n), bench_id('u-0') FROM generate_series(0, :people - 1) n;
-INSERT INTO fuhito_employment_terms (id, realm_id, period_of_service_id, valid_from, employment_type_id, status, work_percent, attributes)
+INSERT INTO fuhito_period_of_service_terms (id, realm_id, period_of_service_id, valid_from, employment_type_id, status, work_percent, attributes)
 SELECT bench_id('t-' || n), :'realm', bench_id('e-' || n), DATE '2020-04-01', bench_id('bench-full'), 'ACTIVE', 100, '{}' FROM generate_series(0, :people - 1) n;
 
 -- Person n works in unit n % (units + 1) today. The first people are the heads of their units.

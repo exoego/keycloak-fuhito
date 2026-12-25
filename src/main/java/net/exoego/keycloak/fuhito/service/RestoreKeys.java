@@ -68,7 +68,7 @@ final class RestoreKeys {
                 new Ids("periods-of-service", "employmentId", orEmpty(document.periodsOfService()).stream()
                         .map(RealmExport.PeriodOfServiceRow::employmentId).map(ExtensionId::textOf).distinct()
                         .toList()),
-                idsOf("employment-terms", "id",
+                idsOf("period-of-service-terms", "id",
                         flatRows(document.periodsOfService(), RealmExport.PeriodOfServiceRow::terms),
                         RealmExport.Terms::id),
                 idsOf("assignments", "assignmentId", assignments, RealmExport.AssignmentRows::assignmentId),
@@ -130,7 +130,7 @@ final class RestoreKeys {
         checkApart("org-unit-parents", "hierarchy", childrenOf(document.orgUnits(), RealmExport.Unit::id,
                 RealmExport.Unit::parents).stream().map(c -> toDated(c.row().id(),
                 List.of(c.parentId(), c.row().hierarchy()), c.row().validFrom(), c.row().validTo())));
-        checkApart("employment-terms", "validFrom", childrenOf(document.periodsOfService(),
+        checkApart("period-of-service-terms", "validFrom", childrenOf(document.periodsOfService(),
                 RealmExport.PeriodOfServiceRow::id, RealmExport.PeriodOfServiceRow::terms).stream()
                 .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
         List<Child<RealmExport.Period>> rows = childrenOf(document.assignments(),

@@ -475,7 +475,7 @@ components:
           enum:
           - ORG_UNIT
           - PERSON
-          - EMPLOYMENT_TERMS
+          - PERIOD_OF_SERVICE_TERMS
           - ASSIGNMENT
           - QUALIFICATION
           - REF_ITEM
@@ -561,7 +561,7 @@ components:
       enum:
       - ORG_UNIT
       - PERSON
-      - EMPLOYMENT_TERMS
+      - PERIOD_OF_SERVICE_TERMS
       - ASSIGNMENT
       - QUALIFICATION
       - REF_ITEM
@@ -890,66 +890,6 @@ components:
       - ON_LEAVE
       - SUSPENDED
       description: Whether a person works during a period of a period of service.
-    EmploymentTerms:
-      type: object
-      required:
-      - version
-      - validFrom
-      description: The conditions of a period of service for a period.
-      properties:
-        version:
-          type: integer
-          format: int64
-          description: The version of the period of service that the caller read.
-          writeOnly: true
-        validFrom:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-          description: The first date of these conditions.
-        validTo:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-          description: The first date after these conditions. It is missing for no
-            end. A change of the terms with another value than the end of the terms
-            on its `validFrom` fails with 400 and `invalid.value_fixed`.
-          readOnly: true
-        employmentType:
-          type: string
-          description: The code of the employment type.
-        grade:
-          type: string
-          description: The code of the grade.
-        status:
-          $ref: "#/components/schemas/EmploymentStatus"
-          default: ACTIVE
-        leaveReason:
-          type: string
-          description: The code of the leave reason. Only the status `ON_LEAVE` may
-            have one.
-        workPercent:
-          type: number
-          maximum: 100
-          exclusiveMinimum: 0
-          description: The share of full-time work in percent.
-        contractEndDate:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-          description: The last day of the fixed-term contract in force. It is missing
-            for an indefinite contract. A renewal is new terms with a later date.
-            It does not end the period of service.
-        attributes:
-          type: object
-          additionalProperties: {}
-          description: Free values that the realm defines.
-    EmploymentTermsId:
-      format: uuid
-      type: string
     End:
       required:
       - version
@@ -1123,39 +1063,6 @@ components:
           type: string
         announcedBy:
           type: string
-    ExportEmploymentTerms:
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/EmploymentTermsId"
-        validFrom:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-        validTo:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-        employmentTypeId:
-          $ref: "#/components/schemas/RefItemId"
-        gradeId:
-          $ref: "#/components/schemas/RefItemId"
-        status:
-          type: string
-        leaveReasonId:
-          $ref: "#/components/schemas/RefItemId"
-        workPercent:
-          type: number
-        contractEndDate:
-          type: string
-          format: date
-          examples:
-          - 2022-03-10
-        attributes:
-          type: object
-          additionalProperties: {}
     ExportErasure:
       type: object
       description: "A person whose data was erased. A restore erases the person again,\
@@ -1338,7 +1245,40 @@ components:
         terms:
           type: array
           items:
-            $ref: "#/components/schemas/ExportEmploymentTerms"
+            $ref: "#/components/schemas/ExportPeriodOfServiceTerms"
+    ExportPeriodOfServiceTerms:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/PeriodOfServiceTermsId"
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+        validTo:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+        employmentTypeId:
+          $ref: "#/components/schemas/RefItemId"
+        gradeId:
+          $ref: "#/components/schemas/RefItemId"
+        status:
+          type: string
+        leaveReasonId:
+          $ref: "#/components/schemas/RefItemId"
+        workPercent:
+          type: number
+        contractEndDate:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+        attributes:
+          type: object
+          additionalProperties: {}
     ExportPerson:
       type: object
       description: A person. It names its Keycloak user by username.
@@ -1778,7 +1718,7 @@ components:
           enum:
           - ORG_UNIT
           - PERSON
-          - EMPLOYMENT_TERMS
+          - PERIOD_OF_SERVICE_TERMS
           - ASSIGNMENT
           - QUALIFICATION
           - REF_ITEM
@@ -3627,7 +3567,7 @@ components:
         terms:
           type: array
           items:
-            $ref: "#/components/schemas/EmploymentTerms"
+            $ref: "#/components/schemas/PeriodOfServiceTerms"
           description: "The terms of each period, oldest first."
           readOnly: true
     PeriodOfServiceEnd:
@@ -3652,6 +3592,66 @@ components:
           description: The code of the end reason. A request without it removes a
             stored reason.
     PeriodOfServiceId:
+      format: uuid
+      type: string
+    PeriodOfServiceTerms:
+      type: object
+      required:
+      - version
+      - validFrom
+      description: The conditions of a period of service for a period.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version of the period of service that the caller read.
+          writeOnly: true
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date of these conditions.
+        validTo:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date after these conditions. It is missing for no
+            end. A change of the terms with another value than the end of the terms
+            on its `validFrom` fails with 400 and `invalid.value_fixed`.
+          readOnly: true
+        employmentType:
+          type: string
+          description: The code of the employment type.
+        grade:
+          type: string
+          description: The code of the grade.
+        status:
+          $ref: "#/components/schemas/EmploymentStatus"
+          default: ACTIVE
+        leaveReason:
+          type: string
+          description: The code of the leave reason. Only the status `ON_LEAVE` may
+            have one.
+        workPercent:
+          type: number
+          maximum: 100
+          exclusiveMinimum: 0
+          description: The share of full-time work in percent.
+        contractEndDate:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The last day of the fixed-term contract in force. It is missing
+            for an indefinite contract. A renewal is new terms with a later date.
+            It does not end the period of service.
+        attributes:
+          type: object
+          additionalProperties: {}
+          description: Free values that the realm defines.
+    PeriodOfServiceTermsId:
       format: uuid
       type: string
     Person:
@@ -3746,6 +3746,34 @@ components:
             \ comes first, then the others by system. A write of a stored person with\
             \ another list fails with 400 and `invalid.value_fixed`."
           readOnly: true
+    PersonHistory:
+      required:
+      - periodsOfService
+      - assignments
+      description: Everything that is stored about one person over time.
+      type: object
+      properties:
+        personId:
+          type: string
+          description: The ID of the person. A user with no person has none.
+        userId:
+          type: string
+          description: The ID of the Keycloak user that the person is linked to.
+        maskedAt:
+          type: string
+          description: "When the personal data of the person was masked, in UTC. It\
+            \ is missing when it never was."
+          format: date-time
+        periodsOfService:
+          type: array
+          items:
+            $ref: "#/components/schemas/PeriodOfService"
+          description: "The periods of service with their terms, oldest first."
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+          description: "The assignments with their details, oldest first."
     PersonId:
       format: uuid
       type: string
@@ -5137,34 +5165,6 @@ components:
       maxLength: 64
       pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
       type: string
-    UserHistory:
-      required:
-      - periodsOfService
-      - assignments
-      description: Everything that is stored about one person over time.
-      type: object
-      properties:
-        personId:
-          type: string
-          description: The ID of the person. A user with no person has none.
-        userId:
-          type: string
-          description: The ID of the Keycloak user that the person is linked to.
-        maskedAt:
-          type: string
-          description: "When the personal data of the person was masked, in UTC. It\
-            \ is missing when it never was."
-          format: date-time
-        periodsOfService:
-          type: array
-          items:
-            $ref: "#/components/schemas/PeriodOfService"
-          description: "The periods of service with their terms, oldest first."
-        assignments:
-          type: array
-          items:
-            $ref: "#/components/schemas/Assignment"
-          description: "The assignments with their details, oldest first."
     UserId:
       type: string
     Version:
@@ -5965,7 +5965,7 @@ paths:
           enum:
           - ORG_UNIT
           - PERSON
-          - EMPLOYMENT_TERMS
+          - PERIOD_OF_SERVICE_TERMS
           - ASSIGNMENT
           - QUALIFICATION
           - REF_ITEM
@@ -8875,7 +8875,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserHistory"
+                $ref: "#/components/schemas/PersonHistory"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -9629,7 +9629,7 @@ paths:
       description: "The terms are the employment type, the grade, the status with\
         \ its leave reason, the work percentage, the end of a fixed-term contract,\
         \ and the attributes."
-      operationId: changeEmploymentTerms
+      operationId: changePeriodOfServiceTerms
       tags:
       - periods-of-service
       parameters:
@@ -9639,7 +9639,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EmploymentTerms"
+              $ref: "#/components/schemas/PeriodOfServiceTerms"
         required: true
       responses:
         "200":
@@ -11098,7 +11098,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserHistory"
+                $ref: "#/components/schemas/PersonHistory"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":

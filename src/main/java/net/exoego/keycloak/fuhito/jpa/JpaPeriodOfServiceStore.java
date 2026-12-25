@@ -16,12 +16,12 @@ import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -313,7 +313,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
 
     private static QueryText endingContract(PeriodOfServiceStore.PeriodOfServiceFilter search) {
         return QueryText.ofConstant(
-                        " and exists (select t.id from EmploymentTermsEntity t where t.periodOfServiceId = e.id"
+                        " and exists (select t.id from PeriodOfServiceTermsEntity t where t.periodOfServiceId = e.id"
                                 + " and t.validFrom <= :termsDate and (t.validTo is null or t.validTo > :termsDate)")
                 .followedBy(search.contractEndFrom() == null ? "" : " and t.contractEndDate >= :contractEndFrom")
                 .followedBy(search.contractEndTo() == null ? "" : " and t.contractEndDate < :contractEndTo")
@@ -367,15 +367,15 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
+    public List<PeriodOfServiceTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
         if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
         return em.createQuery(QueryText.ofTemplate("""
-                        select t from EmploymentTermsEntity t where %s
+                        select t from PeriodOfServiceTermsEntity t where %s
                         order by t.periodOfServiceId,
                         t.validFrom""", ManyIds.isOneOf("t.periodOfServiceId", "ids")).toQueryString(),
-                        EmploymentTermsEntity.class)
+                        PeriodOfServiceTermsEntity.class)
                 .setParameter("ids", ManyIds.textsOf(periodOfServiceIds))
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, t -> t.realmId))
@@ -384,15 +384,15 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
+    public List<PeriodOfServiceTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
         if (periodOfServiceIds.isEmpty()) {
             return List.of();
         }
         return em.createQuery(QueryText.ofTemplate("""
-                        select t from EmploymentTermsEntity t where %s
+                        select t from PeriodOfServiceTermsEntity t where %s
                         and t.validFrom <= :date and (t.validTo is null or t.validTo > :date)""",
                                 ManyIds.isOneOf("t.periodOfServiceId", "periodOfServiceIds")).toQueryString(),
-                        EmploymentTermsEntity.class)
+                        PeriodOfServiceTermsEntity.class)
                 .setParameter("periodOfServiceIds", ManyIds.textsOf(periodOfServiceIds))
                 .setParameter("date", date)
                 .getResultList().stream()
@@ -467,11 +467,11 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void deleteAllTerms(Collection<EmploymentTermsId> termsIds) {
+    public void deleteAllTerms(Collection<PeriodOfServiceTermsId> termsIds) {
         List<String> periodOfServiceIds = new ArrayList<>();
-        for (EmploymentTermsId termsId : termsIds) {
-            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, termsId.value(),
-                    realmId, found -> found.realmId);
+        for (PeriodOfServiceTermsId termsId : termsIds) {
+            PeriodOfServiceTermsEntity entity = Rows.requireInRealm(em, PeriodOfServiceTermsEntity.class,
+                    termsId.value(), realmId, found -> found.realmId);
             em.remove(entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
         }
@@ -480,10 +480,10 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(PeriodOfServiceId periodOfServiceId) {
+    public List<PeriodOfServiceTerms> termsOf(PeriodOfServiceId periodOfServiceId) {
         return em.createQuery("""
-                        select t from EmploymentTermsEntity t where t.periodOfServiceId = :periodOfServiceId
-                        order by t.validFrom""", EmploymentTermsEntity.class)
+                        select t from PeriodOfServiceTermsEntity t where t.periodOfServiceId = :periodOfServiceId
+                        order by t.validFrom""", PeriodOfServiceTermsEntity.class)
                 .setParameter("periodOfServiceId", periodOfServiceId.value())
                 .getResultList().stream()
                 .filter(Rows.inRealm(realmId, t -> t.realmId))
@@ -492,8 +492,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void insertTerms(EmploymentTerms terms) {
-        EmploymentTermsEntity entity = new EmploymentTermsEntity();
+    public void insertTerms(PeriodOfServiceTerms terms) {
+        PeriodOfServiceTermsEntity entity = new PeriodOfServiceTermsEntity();
         entity.id = terms.id().value();
         entity.realmId = realmId.value();
         entity.periodOfServiceId = terms.periodOfServiceId().value();
@@ -503,12 +503,11 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void updateAllTerms(List<EmploymentTerms> terms) {
+    public void updateAllTerms(List<PeriodOfServiceTerms> terms) {
         List<String> periodOfServiceIds = new ArrayList<>();
-        for (EmploymentTerms changed : terms) {
-            EmploymentTermsEntity entity = Rows.requireInRealm(em, EmploymentTermsEntity.class, changed.id().value(),
-                    realmId,
-                    found -> found.realmId);
+        for (PeriodOfServiceTerms changed : terms) {
+            PeriodOfServiceTermsEntity entity = Rows.requireInRealm(em, PeriodOfServiceTermsEntity.class,
+                    changed.id().value(), realmId, found -> found.realmId);
             copyToEntity(changed, entity);
             periodOfServiceIds.add(entity.periodOfServiceId);
         }
@@ -517,7 +516,7 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
         periodOfServiceIds.forEach(id -> Versions.countUpPeriodOfService(em, realmId, id));
     }
 
-    private static void copyToEntity(EmploymentTerms terms, EmploymentTermsEntity entity) {
+    private static void copyToEntity(PeriodOfServiceTerms terms, PeriodOfServiceTermsEntity entity) {
         entity.validFrom = terms.period().from();
         entity.validTo = terms.period().to();
         entity.employmentTypeId = ExtensionId.textOf(terms.employmentTypeId());
@@ -549,8 +548,8 @@ public class JpaPeriodOfServiceStore implements PeriodOfServiceStore {
                 StaffNumber.ofStored(m.staffNumber));
     }
 
-    static EmploymentTerms toDomain(EmploymentTermsEntity e) {
-        return new EmploymentTerms(new EmploymentTermsId(e.id), new PeriodOfServiceId(e.periodOfServiceId),
+    static PeriodOfServiceTerms toDomain(PeriodOfServiceTermsEntity e) {
+        return new PeriodOfServiceTerms(new PeriodOfServiceTermsId(e.id), new PeriodOfServiceId(e.periodOfServiceId),
                 new ValidPeriod(e.validFrom, e.validTo), StoredIds.refItemId(e.employmentTypeId),
                 StoredIds.refItemId(e.gradeId), EmploymentStatus.valueOf(e.status),
                 StoredIds.refItemId(e.leaveReasonId), e.workPercent, e.contractEndDate, e.attributes);

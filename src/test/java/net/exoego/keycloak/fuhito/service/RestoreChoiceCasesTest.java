@@ -21,7 +21,7 @@ class RestoreChoiceCasesTest {
     @Test
     void anUnknownChoiceFailsTheRestoreAndNothingIsWritten() {
         assertEachBreaks(List.of(
-                brokenBy("employment-terms", "t-1", "status", CHOICE,
+                brokenBy("period-of-service-terms", "t-1", "status", CHOICE,
                         changeAt("/periodsOfService/0/terms/0", "{\"status\": \"RETIRED\"}")),
                 brokenBy("reporting-lines", "rl-1", "kind", CHOICE,
                         changeAt("/people", "{\"id\": \"p-2\", \"attributes\": {}}"),

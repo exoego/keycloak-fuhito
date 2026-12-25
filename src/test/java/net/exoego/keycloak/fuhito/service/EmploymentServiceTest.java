@@ -18,8 +18,8 @@ import net.exoego.keycloak.fuhito.domain.DerivedValue;
 import net.exoego.keycloak.fuhito.domain.Employer;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
 import net.exoego.keycloak.fuhito.domain.EmploymentStatus;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.ExternalIdRow;
@@ -108,7 +108,7 @@ class EmploymentServiceTest {
         assertNull(view.periodOfService().endReasonId());
         assertNull(view.endReason());
         assertEquals(1, view.terms().size());
-        EmploymentTerms terms = view.terms().getFirst().terms();
+        PeriodOfServiceTerms terms = view.terms().getFirst().terms();
         assertEquals(view.periodOfService().id(), terms.periodOfServiceId());
         assertEquals(view.periodOfService().period(), terms.period());
         assertEquals(EmploymentStatus.ACTIVE, terms.status());
@@ -603,7 +603,7 @@ class EmploymentServiceTest {
     void aChangeOnTheFirstDateOfTermsCorrectsThem() {
         PeriodOfServiceId id = service.startPeriodOfService(minimalRequest("alice",
                 LocalDate.parse("2026-04-01"))).periodOfService().id();
-        EmploymentTermsId termsId = store.termsOf(id).getFirst().id();
+        PeriodOfServiceTermsId termsId = store.termsOf(id).getFirst().id();
 
         PeriodOfServiceView view = service.changeTerms(id,
                 statusChange(LocalDate.parse("2026-04-01"), EmploymentStatus.ON_LEAVE));
@@ -751,7 +751,7 @@ class EmploymentServiceTest {
         assertEquals(List.of("2027-04-01 2029-04-01 ACTIVE", "2029-04-01 2030-04-01 ON_LEAVE"),
                 statusesOf(transfer.started()));
         assertEquals(TestCodes.employmentTypeCode("full-time"), transfer.started().terms().getFirst().employmentType());
-        EmploymentTerms terms = store.termsOf(started.id()).getFirst();
+        PeriodOfServiceTerms terms = store.termsOf(started.id()).getFirst();
         assertEquals(new BigDecimal("80"), terms.workPercent());
         assertEquals(LocalDate.of(2030, 3, 31), terms.contractEndDate());
         assertEquals(Map.of("desk", "3F"), terms.attributes());

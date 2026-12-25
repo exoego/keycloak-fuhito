@@ -11,11 +11,11 @@ import java.util.Optional;
 
 import net.exoego.keycloak.fuhito.domain.Employment;
 import net.exoego.keycloak.fuhito.domain.EmploymentId;
-import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
-import net.exoego.keycloak.fuhito.domain.EmploymentTermsId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTerms;
+import net.exoego.keycloak.fuhito.domain.PeriodOfServiceTermsId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.StaffNumber;
 import net.exoego.keycloak.fuhito.domain.UserId;
@@ -25,7 +25,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
 
     final Map<PeriodOfServiceId, PeriodOfService> periodsOfService = new LinkedHashMap<>();
     final Map<EmploymentId, Employment> employments = new LinkedHashMap<>();
-    final List<EmploymentTerms> terms = new ArrayList<>();
+    final List<PeriodOfServiceTerms> terms = new ArrayList<>();
 
     @Override
     public Optional<PeriodOfService> findById(PeriodOfServiceId id) {
@@ -108,7 +108,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
+    public List<PeriodOfServiceTerms> termsOn(Collection<PeriodOfServiceId> periodOfServiceIds, LocalDate date) {
         return terms.stream()
                 .filter(t -> periodOfServiceIds.contains(t.periodOfServiceId()) && t.period().containsDate(date))
                 .toList();
@@ -120,7 +120,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(PeriodOfServiceId periodOfServiceId) {
+    public List<PeriodOfServiceTerms> termsOf(PeriodOfServiceId periodOfServiceId) {
         return terms.stream()
                 .filter(t -> t.periodOfServiceId().equals(periodOfServiceId))
                 .sorted(Comparator.comparing(t -> t.period().from()))
@@ -128,12 +128,12 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void insertTerms(EmploymentTerms terms) {
+    public void insertTerms(PeriodOfServiceTerms terms) {
         this.terms.add(terms);
     }
 
     @Override
-    public void updateAllTerms(List<EmploymentTerms> changed) {
+    public void updateAllTerms(List<PeriodOfServiceTerms> changed) {
         changed.forEach(c -> terms.replaceAll(t -> t.id().equals(c.id()) ? c : t));
     }
 
@@ -154,7 +154,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public void deleteAllTerms(Collection<EmploymentTermsId> termsIds) {
+    public void deleteAllTerms(Collection<PeriodOfServiceTermsId> termsIds) {
         terms.removeIf(t -> termsIds.contains(t.id()));
     }
 
@@ -170,7 +170,7 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
                 .filter(e -> !search.byContractEnd() || terms.stream()
                         .filter(t -> t.periodOfServiceId().equals(e.id())
                                 && t.period().containsDate(search.termsDate()))
-                        .map(EmploymentTerms::contractEndDate)
+                        .map(PeriodOfServiceTerms::contractEndDate)
                         .anyMatch(end -> end != null
                                 && (search.contractEndFrom() == null || !end.isBefore(search.contractEndFrom()))
                                 && (search.contractEndTo() == null || end.isBefore(search.contractEndTo()))))
@@ -185,9 +185,9 @@ final class MemoryPeriodOfServiceStore implements PeriodOfServiceStore {
     }
 
     @Override
-    public List<EmploymentTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
+    public List<PeriodOfServiceTerms> termsOf(Collection<PeriodOfServiceId> periodOfServiceIds) {
         return terms.stream().filter(t -> periodOfServiceIds.contains(t.periodOfServiceId()))
-                .sorted(Comparator.comparing((EmploymentTerms t) -> t.periodOfServiceId().value())
+                .sorted(Comparator.comparing((PeriodOfServiceTerms t) -> t.periodOfServiceId().value())
                         .thenComparing(t -> t.period().from()))
                 .toList();
     }

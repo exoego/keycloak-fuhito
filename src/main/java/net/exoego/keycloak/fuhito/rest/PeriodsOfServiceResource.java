@@ -216,7 +216,7 @@ public class PeriodsOfServiceResource {
     @PUT
     @Path("{id}/terms")
     @Operation(
-            operationId = "changeEmploymentTerms",
+            operationId = "changePeriodOfServiceTerms",
             summary = "Replaces the terms of a period of service from the `validFrom` date of the body.",
             description = "The terms are the employment type, the grade, the status with its leave reason, the work "
                     + "percentage, the end of a fixed-term contract, and the attributes.")
@@ -226,7 +226,7 @@ public class PeriodsOfServiceResource {
     @NotFound
     @ContentTooLarge
     @ApiErrors
-    public PeriodOfServiceRepresentation changeEmploymentTerms(
+    public PeriodOfServiceRepresentation changePeriodOfServiceTerms(
             @Parameter(ref = "id") @PathParam("id") PeriodOfServiceId id,
             PeriodOfServiceRepresentation.Terms body) {
         context.requireWrite();

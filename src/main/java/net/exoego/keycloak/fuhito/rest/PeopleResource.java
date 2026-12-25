@@ -252,10 +252,10 @@ public class PeopleResource {
     @NotFound
     @BadRequest
     @ApiErrors
-    public UserHistoryRepresentation getPersonHistory(
+    public PersonHistoryRepresentation getPersonHistory(
             @Parameter(ref = "id") @PathParam("id") PersonId id) {
         context.requireRead();
-        return Calls.runOperation(context, () -> UserHistoryRepresentation.ofHistory(
+        return Calls.runOperation(context, () -> PersonHistoryRepresentation.ofHistory(
                 reads.membership().historyOfPerson(service.getPerson(id).person(), reads.periodsOfService(),
                         reads.assignments()),
                 data.maskedAt(id), reads.externalIds()));

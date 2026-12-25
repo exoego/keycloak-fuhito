@@ -14,8 +14,8 @@ import jakarta.persistence.Table;
  * The conditions of a period of service for a period.
  */
 @Entity
-@Table(name = "FUHITO_EMPLOYMENT_TERMS")
-public class EmploymentTermsEntity {
+@Table(name = "FUHITO_PERIOD_OF_SERVICE_TERMS")
+public class PeriodOfServiceTermsEntity {
 
     @Id
     @Column(name = "ID", length = 36)
@@ -58,6 +58,6 @@ public class EmploymentTermsEntity {
     /**
      * Creates an empty entity for JPA.
      */
-    public EmploymentTermsEntity() {
+    public PeriodOfServiceTermsEntity() {
     }
 }

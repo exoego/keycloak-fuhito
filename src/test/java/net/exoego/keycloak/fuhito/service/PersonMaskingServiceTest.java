@@ -20,7 +20,7 @@ import static net.exoego.keycloak.fuhito.service.TestIds.personId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class UserMaskingServiceTest {
+class PersonMaskingServiceTest {
 
     private static final PersonId LEFT = personId("left");
     private final MemoryExternalIdStore externalIds = new MemoryExternalIdStore();
@@ -51,8 +51,8 @@ class UserMaskingServiceTest {
                     new MemoryRefItemStore(), MemoryPersonStore.anyUser(), new MemoryReportingLineStore(),
                     new MemoryUnitRoleStore()),
             new AnyEmployer());
-    private UserMaskingService newService() {
-        return new UserMaskingService(masker, periodOfServiceStore, clock, clock);
+    private PersonMaskingService newService() {
+        return new PersonMaskingService(masker, periodOfServiceStore, clock, clock);
     }
 
     private void employUser(String userId, LocalDate from, LocalDate to) {

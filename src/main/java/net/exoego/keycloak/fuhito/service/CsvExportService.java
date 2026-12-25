@@ -328,7 +328,7 @@ public class CsvExportService {
     // by ID, as many have no external ID of the source of the row. An external employer is named by its code.
     private void writePeriodsOfService(Consumer<String> csv, LocalDate asOf, boolean japanese) {
         LocalDate date = asOf == null ? today.ofRealm() : asOf;
-        List<String> attributes = definitions.apply(AttributeDefinition.Target.EMPLOYMENT_TERMS).stream()
+        List<String> attributes = definitions.apply(AttributeDefinition.Target.PERIOD_OF_SERVICE_TERMS).stream()
                 .map(AttributeDefinition::name)
                 .toList();
         List<String> header = headersOf(List.of("id", "externalId", "source", "personId", "staffNumber", "employerId",

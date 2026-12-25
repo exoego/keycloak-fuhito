@@ -8,7 +8,7 @@ import java.util.function.Function;
  * case, and takes no ID in another form. Each kind has its own type, so that a caller cannot pass the ID of one kind
  * for another.
  */
-public sealed interface ExtensionId permits AnyResourceId, AssignmentRowId, EmploymentId, EmploymentTermsId,
+public sealed interface ExtensionId permits AnyResourceId, AssignmentRowId, EmploymentId, PeriodOfServiceTermsId,
         ExternalIdRowId, OrgUnitLinkId, OrgUnitSuccessionId, OrgUnitVersionId, RefItemPeriodId, ResourceId {
 
     /**

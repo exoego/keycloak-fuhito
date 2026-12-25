@@ -425,7 +425,7 @@ public class FuhitoResource {
     }
 
     private PersonData personData() {
-        return new PersonData(context, services.userMaskingService(), services.userDirectory(), erasePerson,
+        return new PersonData(context, services.personMaskingService(), services.userDirectory(), erasePerson,
                 services.personService(), services.writeScopes(), services.orgUnitAccess());
     }
 
