@@ -189,6 +189,11 @@ public class JpaPersonStore implements PersonStore {
     }
 
     @Override
+    public List<PersonNamePeriod> namesOfAll(Collection<PersonId> ids) {
+        return PersonNames.periodsOf(em, realmId, ids);
+    }
+
+    @Override
     public void insertNew(Person person, List<PersonNamePeriod> names) {
         PersonEntity entity = new PersonEntity();
         entity.id = person.id().value();

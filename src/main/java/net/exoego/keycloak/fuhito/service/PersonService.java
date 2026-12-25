@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.function.Predicate;
 
 import net.exoego.keycloak.fuhito.domain.AttributeDefinition;
@@ -184,15 +185,47 @@ public class PersonService {
     }
 
     /**
+     * Finds a person by ID, with the names of a date.
+     *
+     * @param id the ID of the person
+     * @param asOf the date of the names
+     * @return the person, or empty when the realm has none with the ID
+     */
+    public Optional<Person> findPerson(PersonId id, LocalDate asOf) {
+        return store.findById(id, asOf);
+    }
+
+    /**
      * Finds several people by ID, with the names of today, with one read.
      *
      * @param ids the IDs of the people
      * @return the people that the realm has, by ID
      */
     Map<PersonId, Person> findAll(Collection<PersonId> ids) {
+        return findAll(ids, today.ofRealm());
+    }
+
+    /**
+     * Finds several people by ID, with the names of a date, with one read.
+     *
+     * @param ids the IDs of the people
+     * @param asOf the date of the names
+     * @return the people that the realm has, by ID
+     */
+    Map<PersonId, Person> findAll(Collection<PersonId> ids, LocalDate asOf) {
         Map<PersonId, Person> found = new HashMap<>();
-        store.findAll(ids, today.ofRealm()).forEach(person -> found.put(person.id(), person));
+        store.findAll(ids, asOf).forEach(person -> found.put(person.id(), person));
         return found;
+    }
+
+    /**
+     * Reads every period of the names of several people with one read.
+     *
+     * @param ids the IDs of the people
+     * @return the periods of each person that has names, oldest first
+     */
+    Map<PersonId, List<PersonNamePeriod>> namesOfAll(Collection<PersonId> ids) {
+        return store.namesOfAll(ids).stream().collect(Collectors.groupingBy(PersonNamePeriod::personId));
     }
 
     /**

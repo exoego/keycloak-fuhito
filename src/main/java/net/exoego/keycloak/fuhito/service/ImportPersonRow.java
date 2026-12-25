@@ -1,5 +1,6 @@
 package net.exoego.keycloak.fuhito.service;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,13 +37,18 @@ public record ImportPersonRow(
         @Schema(description = "The names by language tag, such as `ja`, `en`, or `zh-Hant`. A person with no user "
                 + "needs them. A tag is in the form that `java.util.Locale.toLanguageTag()` gives back, such as "
                 + "`en-US` and not `en-us`, or `he` and not `iw`. Another form fails with `invalid.language_tag`. "
-                + "They merge with the stored names by language and by field.")
+                + "They merge with the stored names of the date by language and by field.")
         Map<String, PersonName> names,
         @Schema(description = "Free values of the person.")
         Map<String, Object> attributes,
         @Schema(description = "The ID of a stored person, for a row of a person with no external ID. A CSV export "
                 + "has it in every row. A new person has none.")
         PersonId id,
+        @Schema(
+                description = "The first date of the names of the row. A new person without it has names that "
+                        + "hold for every date. A stored person without it gets the names from the effective "
+                        + "date. A date that starts stored names corrects them. A row with it needs names.")
+        LocalDate validFrom,
         @Schema(hidden = true)
         Set<String> nullKeys) implements ImportRow {
 }

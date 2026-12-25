@@ -99,6 +99,7 @@ The list `people` loads people, also those with no Keycloak user, such as staff 
 - A row has `primaryLanguage`, `names`, and the attributes, as `POST /people` has them. It can link a user with `username` or `userId`. A row with both fails with `import.user_twice`. A row that leaves out both keeps the link that is stored, and null for them removes it. A row that links a user can leave out the names.
 - A row never finds a person by its user. A row with an external ID that names nothing makes a new person. If its user has a person already, the row fails with `import.user_taken`, and the error names that person by `personId`. A row of that person names it by `id` or by an external ID that it has. The list `externalIds` gives it the ID of another system.
 - A row of a stored person that names another user links the person to that user, as `PUT /people/{id}` does. A user who has another person fails with `person.user_taken`.
+- A row can have `validFrom`, the first date of its names. A new person without it has names that hold for every date. A stored person without it gets the names of the row from the effective date, and keeps its old names for the dates before. Null is the same as no `validFrom`, as it names a date and no stored value. A row compares with the names of its date, so the same row changes nothing the second time. Two rows of one person with two dates load two periods of names, for example the names before and after a marriage from a system that kept them. A row with `validFrom` and no names after the merge fails with `person.valid_from_needs_names`.
 - A row of a period of service can name its person by `personExternalId`, with the same source. A person with no user is named this way. With a user as well, the user must be the one of that person, or the row fails with `import.user_mismatch`. `POST /periods-of-service` follows the same rule for `personId` and `userId`.
 - A row for a stored period of service may leave out the person and the user. The period of service keeps its person. Null for them fails with `invalid.required`.
 - A row with an external ID that a mask or an erase removed from a person fails with `external_id.removed`, and so does a row of `externalIds` that gives a person such an ID. Without this, the file would make a new person for the one that was cleared. Leave the person out of the file. For a person who comes back, allow the ID again with `DELETE /removed-ids` first. See [personal-data.md](personal-data.md).
@@ -217,7 +218,7 @@ Kinds, definitions, hierarchies, reference items, reporting lines, roles over or
 
 `GET /imports/csv/org-unit-parents?asOf=` gives the parents of the date in every hierarchy but the default one. It names the units by `orgUnitId` and `parentId`. In a file, empty cells of the parent keep the stored parent, and `#CLEAR` takes the unit out of the hierarchy.
 
-`GET /imports/csv/people` gives the people the same way. The file leaves out the link to a Keycloak user: an empty cell keeps the stored link, and the ID of a user who was removed from Keycloak would not load again.
+`GET /imports/csv/people` gives the people the same way, with the names of today. The file leaves out the link to a Keycloak user: an empty cell keeps the stored link, and the ID of a user who was removed from Keycloak would not load again. The file has no `validFrom`, so a name changed in it loads as names from the effective date. A file to load can have the column `validFrom`, and empty cells of a row then keep the stored values of that date.
 
 `GET /imports/csv/periods-of-service?asOf=` gives the periods of service that hold on the date, with the terms of that date. Each row has `id`, and `continuesPeriodOfServiceId` for a period of service that continues another. It names the person by `personId` and the employer by `employerId`, because many have no external ID of the source of the row. A period of service with an external employer names it by its code in `externalEmployer`, and has no `employerId`. A row of a period of service that starts later is not in the file.
 
@@ -388,6 +389,7 @@ People.
 | `primaryLanguage` | `主言語` |
 | `name` | `名称` |
 | `phoneticName` | `よみがな` |
+| `validFrom` | `開始日` |
 | `id` | `ID` |
 
 Periods of service.

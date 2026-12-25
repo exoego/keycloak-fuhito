@@ -2366,7 +2366,7 @@ components:
             \ A person with no user needs them. A tag is in the form that `java.util.Locale.toLanguageTag()`\
             \ gives back, such as `en-US` and not `en-us`, or `he` and not `iw`. Another\
             \ form fails with `invalid.language_tag`. They merge with the stored names\
-            \ by language and by field."
+            \ of the date by language and by field."
         attributes:
           type: object
           additionalProperties: {}
@@ -2376,6 +2376,15 @@ components:
             \ ID. A CSV export has it in every row. A new person has none."
           $ref: "#/components/schemas/PersonId"
           type: string
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+          description: The first date of the names of the row. A new person without
+            it has names that hold for every date. A stored person without it gets
+            the names from the effective date. A date that starts stored names corrects
+            them. A row with it needs names.
     ImportQualificationRow:
       type: object
       description: "A qualification of a person, such as a license. It is matched\
