@@ -62,6 +62,7 @@ final class RestoreRules {
      */
     static void checkDocument(RealmExport document) {
         orEmpty(document.refItems()).forEach(RestoreRules::requireNames);
+        orEmpty(document.people()).forEach(RestoreRules::requireNamesWithNoGap);
         RestoreUnits units = new RestoreUnits(document);
         units.checkUnits();
         RestoreRules rules = new RestoreRules(document, units);
@@ -94,6 +95,20 @@ final class RestoreRules {
                 n -> new ValidPeriod(Objects.requireNonNullElse(n.validFrom(), LocalDate.MIN), n.validTo()));
         if (sorted.getLast().validTo() != null) {
             throw brokenRule("ref-item-names", sorted.getLast().id(), "validTo", null);
+        }
+    }
+
+    // A person may have no names. Names with no start hold from the start.
+    private static void requireNamesWithNoGap(RealmExport.PersonRow person) {
+        List<RealmExport.PersonRowNames> sorted = new ArrayList<>(orEmpty(person.versions()));
+        if (sorted.isEmpty()) {
+            return;
+        }
+        sorted.sort(Comparator.comparing(n -> Objects.requireNonNullElse(n.validFrom(), LocalDate.MIN)));
+        requireNoGaps("person-names", sorted, RealmExport.PersonRowNames::id,
+                n -> new ValidPeriod(Objects.requireNonNullElse(n.validFrom(), LocalDate.MIN), n.validTo()));
+        if (sorted.getLast().validTo() != null) {
+            throw brokenRule("person-names", sorted.getLast().id(), "validTo", null);
         }
     }
 

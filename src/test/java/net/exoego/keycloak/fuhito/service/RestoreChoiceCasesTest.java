@@ -39,8 +39,8 @@ class RestoreChoiceCasesTest {
     @Test
     void namesThatBreakARuleOfAWriteFailTheRestoreAndNothingIsWritten() {
         assertEachBreaks(List.of(
-                brokenBy("people", "p-1", "primaryLanguage", PRIMARY,
-                        changeAt("/people/0", "{\"primaryLanguage\": \"en\"}")),
+                brokenBy("person-names", "pn-1", "primaryLanguage", PRIMARY,
+                        changeAt("/people/0/versions/0", "{\"primaryLanguage\": \"en\"}")),
                 brokenBy("ref-kinds", "k-1", "primaryLanguage", PRIMARY,
                         changeAt("/refKinds/0", "{\"primaryLanguage\": \"en\"}")),
                 brokenBy("ref-item-names", "n-1", "primaryLanguage", PRIMARY,
@@ -49,13 +49,15 @@ class RestoreChoiceCasesTest {
                         changeAt("/orgUnits/0/versions/0", "{\"primaryLanguage\": \"en\"}")),
                 brokenBy("ref-kinds", "k-1", "primaryLanguage", "invalid.required",
                         changeAt("/refKinds/0", "{\"primaryLanguage\": null}")),
-                // A person may have no names, but not names with no primary language.
-                brokenBy("people", "p-1", "primaryLanguage", "invalid.required",
-                        changeAt("/people/0", "{\"primaryLanguage\": null}")),
+                // A person may have no names, but not a period with none.
+                brokenBy("person-names", "pn-1", "primaryLanguage", "invalid.required",
+                        changeAt("/people/0/versions/0", "{\"primaryLanguage\": null}")),
+                brokenBy("person-names", "pn-1", "names", "invalid.required",
+                        changeAt("/people/0/versions/0", "{\"names\": null}")),
                 brokenBy("org-unit-versions", "v-1", "primaryLanguage", "invalid.language_tag",
                         changeAt("/orgUnits/0/versions/0", "{\"primaryLanguage\": \"x_y\"}")),
-                brokenBy("people", "p-1", "names", "invalid.language_tag",
-                        changeAt("/people/0", "{\"names\": {\"ja\": {\"name\": \"山田\"}, "
+                brokenBy("person-names", "pn-1", "names", "invalid.language_tag",
+                        changeAt("/people/0/versions/0", "{\"names\": {\"ja\": {\"name\": \"山田\"}, "
                                 + "\"JA\": {\"name\": \"山田\"}}}")),
                 brokenBy("ref-item-names", "n-1", "names", "invalid.required",
                         changeAt("/refItems/0/versions/0", "{\"names\": null}")),
@@ -63,7 +65,7 @@ class RestoreChoiceCasesTest {
                         changeAt("/refKinds/0", "{\"names\": {\"ja\": null}}")),
                 brokenBy("org-unit-versions", "v-1", "names.ja.name", "invalid.required",
                         changeAt("/orgUnits/0/versions/0", "{\"names\": {\"ja\": {}}}")),
-                brokenBy("people", "p-1", "names.ja.name", "invalid.name",
-                        changeAt("/people/0", "{\"names\": {\"ja\": {\"name\": \"" + "山".repeat(256) + "\"}}}"))));
+                brokenBy("person-names", "pn-1", "names.ja.name", "invalid.name", changeAt("/people/0/versions/0",
+                        "{\"names\": {\"ja\": {\"name\": \"" + "山".repeat(256) + "\"}}}"))));
     }
 }

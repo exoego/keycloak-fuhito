@@ -45,10 +45,11 @@ class RestoreValueFormCasesTest {
                 brokenBy("org-units", "u-1", "dayStart", null, changeAt("/orgUnits/0", "{\"dayStart\": \"04:00 \"}")),
                 brokenBy("external-ids", "x-1", "externalId", null,
                         changeAt("/externalIds/0", "{\"externalId\": \"H-1 \"}")),
-                brokenBy("people", "p-1", "names.ja.name", space,
-                        changeAt("/people/0", withNames("{\"ja\": {\"name\": \"　山田\"}}"))),
-                brokenBy("people", "p-1", "names.ja.phoneticName", space,
-                        changeAt("/people/0", withNames("{\"ja\": {\"name\": \"山田\", \"phoneticName\": \"やまだ \"}}"))),
+                brokenBy("person-names", "pn-1", "names.ja.name", space,
+                        changeAt("/people/0/versions/0", withNames("{\"ja\": {\"name\": \"　山田\"}}"))),
+                brokenBy("person-names", "pn-1", "names.ja.phoneticName", space,
+                        changeAt("/people/0/versions/0",
+                                withNames("{\"ja\": {\"name\": \"山田\", \"phoneticName\": \"やまだ \"}}"))),
                 brokenBy("people", "p-1", "attributes.note", space,
                         changeAt("/people/0", "{\"attributes\": {\"note\": \"line 1\\nline 2\\n\"}}")),
                 brokenBy("org-unit-versions", "v-1", "names.ja.shortName", space, changeAt("/orgUnits/0/versions/0",
@@ -66,8 +67,8 @@ class RestoreValueFormCasesTest {
         assertEachBreaks(List.of(
                 brokenBy("ref-kinds", "k-1", "primaryLanguage", tag,
                         changeAt("/refKinds/0", "{\"primaryLanguage\": \"JA\"}")),
-                brokenBy("people", "p-1", "names", tag,
-                        changeAt("/people/0", withNames("{\"JA\": {\"name\": \"山田\"}}"))),
+                brokenBy("person-names", "pn-1", "names", tag,
+                        changeAt("/people/0/versions/0", withNames("{\"JA\": {\"name\": \"山田\"}}"))),
                 brokenBy("org-unit-versions", "v-1", "names", tag, changeAt("/orgUnits/0/versions/0",
                         "{\"primaryLanguage\": \"en-US\", \"names\": {\"en-us\": {\"name\": \"Head office\"}}}"))));
     }

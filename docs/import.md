@@ -579,6 +579,7 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
 
   For example, an export of 50,000 rows of each list was 105 MB. Its restore took up to 268 s on a test machine with 2 CPUs. It needs `quarkus.http.limits.max-body-size=160M`, about 900 MB of heap, and `--transaction-default-timeout=7m`.
 - A reference item has every period of its names in `versions`, each with `primaryLanguage` and `names`. A restore needs them.
+- A person has every period of its names in `versions` the same way. A person with no names has none.
 - A period of service has `employerId`, the ID of its legal entity, or `externalEmployerId`, the ID of the reference item of its external employer. A row with both fails with 400 and `restore.bad_value`, as the rules below say.
 - A restore keeps every ID, so products that stored IDs find the same resources. It writes all or nothing. The default hierarchy of the export takes the place of the one of the empty realm, with its ID and its name.
 - It fails with `restore.realm_not_empty` when the realm has any data of the extension. So a restore into the wrong realm does not remove its data.
@@ -620,6 +621,7 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
   | List | Rows that must not share a date | `field` |
   |---|---|---|
   | `ref-item-names` | the names of one reference item. Names with no `validFrom` hold from the start. | `validFrom` |
+  | `person-names` | the names of one person. Names with no `validFrom` hold from the start. | `validFrom` |
   | `org-unit-versions` | the versions of one org unit | `validFrom` |
   | `org-unit-versions` | the versions of any org units with the same `code` | `code` |
   | `org-unit-parents` | the parents of one org unit in one `hierarchy` | `hierarchy` |
@@ -635,7 +637,7 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
   | List | Rule | `field` | `rule` |
   |---|---|---|---|
   | `ref-kinds` | The code is not the code of a fixed kind in any case, such as `grade` or `GRADE`. The items of such a kind would not be the items of the fixed kind. | `code` | `ref_kind.code_taken` |
-  | `ref-kinds`, `ref-item-names`, `org-unit-versions`, `people` | The names keep the rules of a write. `primaryLanguage` is a language tag and a key of `names`. Each key of `names` is a language tag. A tag is in the form that `java.util.Locale.toLanguageTag()` gives back, so `JA` and `en-us` fail with `invalid.language_tag`. Each name has `name`, of 255 characters at most. Each name, such as `name`, `shortName`, and `phoneticName`, has no spaces around it and no hidden character. A person may have no `primaryLanguage` and no `names`. | `primaryLanguage`, `names`, or the field of the name, such as `names.ja.name` | The error of the write, such as `invalid.language_tag`, `invalid.primary_language`, `invalid.surrounding_space`, or `invalid.hidden_character` |
+  | `ref-kinds`, `ref-item-names`, `org-unit-versions`, `person-names` | The names keep the rules of a write. `primaryLanguage` is a language tag and a key of `names`. Each key of `names` is a language tag. A tag is in the form that `java.util.Locale.toLanguageTag()` gives back, so `JA` and `en-us` fail with `invalid.language_tag`. Each name has `name`, of 255 characters at most. Each name, such as `name`, `shortName`, and `phoneticName`, has no spaces around it and no hidden character. A person may have no `versions`, but each of them has names. | `primaryLanguage`, `names`, or the field of the name, such as `names.ja.name` | The error of the write, such as `invalid.language_tag`, `invalid.primary_language`, `invalid.surrounding_space`, or `invalid.hidden_character` |
   | `hierarchies`, `change-orders`, `qualifications`, `org-units`, `external-ids` | The `name` of a hierarchy, the `title` and the `externalReference` of a change order, the `number` of a qualification, the `timeZone` and the `dayStart` of an org unit, and `externalId` have no spaces around them. A write rejects them with `invalid.surrounding_space`. | `name`, `title`, `externalReference`, `number`, `timeZone`, `dayStart`, `externalId` | None |
   | `hierarchies`, `change-orders`, `qualifications`, `attribute-definitions`, `external-ids` | The `name` of a hierarchy and of an attribute definition, the `title` of a change order, the `number` of a qualification, and `externalId` have no hidden character. A write rejects them with `invalid.hidden_character`. | `name`, `title`, `number`, `externalId` | None |
   | `external-ids` | `externalId` is in the Unicode form NFC. A write rejects another form with `invalid.not_nfc`. | `externalId` | None |
@@ -652,6 +654,8 @@ This copies a realm to a test environment, moves it to another Keycloak, or brin
   | `ref-items` | An item has names. | `versions` | None |
   | `ref-item-names` | The names of an item have no gaps. Names with no `validFrom` hold from the start. | `validFrom` | None |
   | `ref-item-names` | The last names of an item have no end. | `validTo` | None |
+  | `person-names` | The names of a person have no gaps. Names with no `validFrom` hold from the start. | `validFrom` | None |
+  | `person-names` | The last names of a person have no end. | `validTo` | None |
   | `attribute-definitions` | `target` and `type` are choices of a write, such as `PERSON` and `STRING`. | `target`, `type` | `invalid.choice` |
   | `attribute-definitions` | `refKind` is a fixed kind or the `code` of a kind of the export. | `refKind` | `invalid.choice` |
   | `attribute-definitions` | A definition of the type `REF_ITEM` has `refKind`, and a definition of another type has none. | `refKind` | `attribute.ref_kind` |

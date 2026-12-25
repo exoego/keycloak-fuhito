@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitLinkId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriodId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriodId;
@@ -50,6 +51,7 @@ class RestoreCheckTest {
     private static final String LINK = idOf("l-1");
     private static final String ORDER = idOf("o-1");
     private static final String PERSON = idOf("p-1");
+    private static final String PERSON_NAMES = idOf("pn-1");
     private static final String TERMS = idOf("t-1");
     private static final String UNIT = idOf("u-1");
 
@@ -117,9 +119,13 @@ class RestoreCheckTest {
     }
 
     private static RealmExport personExport(String primaryLanguage, Map<String, PersonName> names) {
+        return personWithNames(List.of(new RealmExport.PersonRowNames(new PersonNamePeriodId(PERSON_NAMES), null,
+                null, primaryLanguage, names)));
+    }
+
+    private static RealmExport personWithNames(List<RealmExport.PersonRowNames> versions) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
-                new PersonId(PERSON), 1L, null, primaryLanguage, names, Map.of(), null, null)), null, null, null, null,
-                        null, null,
+                new PersonId(PERSON), 1L, null, Map.of(), null, null, versions)), null, null, null, null, null, null,
                 null, null);
     }
 
@@ -160,7 +166,7 @@ class RestoreCheckTest {
 
     private static RealmExport maskedExport(String maskedAt) {
         return new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(new RealmExport.PersonRow(
-                new PersonId(PERSON), 1L, null, null, null, Map.of(), null, maskedAt)), null, null, null, null, null,
+                new PersonId(PERSON), 1L, null, Map.of(), null, maskedAt, null)), null, null, null, null, null,
                         null, null,
                 null);
     }
@@ -289,9 +295,13 @@ class RestoreCheckTest {
     void theNamesOfARowAreOnesThatAWriteTakes() {
         assertBroken(namesExport(null, null, "en"), "ref-item-names", ITEM_NAMES, "primaryLanguage",
                 "invalid.primary_language");
-        assertBroken(personExport(null, Map.of("ja", new PersonName("Hanako", null))), "people", PERSON,
+        assertBroken(personExport(null, Map.of("ja", new PersonName("Hanako", null))), "person-names", PERSON_NAMES,
                 "primaryLanguage", "invalid.required");
-        assertDoesNotThrow(() -> checkDocument(personExport(null, null)));
+        // A person may have no names, but not a period with none.
+        assertBroken(personExport(null, null), "person-names", PERSON_NAMES, "primaryLanguage", "invalid.required");
+        assertBroken(personExport("ja", null), "person-names", PERSON_NAMES, "names", "invalid.required");
+        assertDoesNotThrow(() -> checkDocument(personWithNames(List.of())));
+        assertDoesNotThrow(() -> checkDocument(personWithNames(null)));
     }
 
     @Test
@@ -299,7 +309,7 @@ class RestoreCheckTest {
         assertBadValue(hierarchyExport("project", "My\nProject"), "hierarchies", HIERARCHY, "name");
         assertBadValue(externalId("P\u200B1"), "external-ids", EXTERNAL_ID, "externalId");
         assertBadValue(externalId("\u30D5\u3099"), "external-ids", EXTERNAL_ID, "externalId");
-        assertBroken(personExport("ja", Map.of("ja", new PersonName("Ha\tnako", null))), "people", PERSON,
+        assertBroken(personExport("ja", Map.of("ja", new PersonName("Ha\tnako", null))), "person-names", PERSON_NAMES,
                 "names.ja.name", "invalid.hidden_character");
         assertDoesNotThrow(() -> checkDocument(externalId("\u30D6")));
     }
@@ -311,9 +321,9 @@ class RestoreCheckTest {
         assertBadValue(unitExport(null, null, "04:00 "), "org-units", UNIT, "dayStart");
         assertBadValue(externalId("P-1\n"), "external-ids", EXTERNAL_ID, "externalId");
         assertBadValue(orderExport("　DOC-9"), "change-orders", ORDER, "externalReference");
-        assertBroken(personExport("ja", Map.of("ja", new PersonName(" Hanako", null))), "people", PERSON,
+        assertBroken(personExport("ja", Map.of("ja", new PersonName(" Hanako", null))), "person-names", PERSON_NAMES,
                 "names.ja.name", "invalid.surrounding_space");
-        assertBroken(personExport("ja", Map.of("ja", new PersonName("Hanako", "はなこ　"))), "people", PERSON,
+        assertBroken(personExport("ja", Map.of("ja", new PersonName("Hanako", "はなこ　"))), "person-names", PERSON_NAMES,
                 "names.ja.phoneticName", "invalid.surrounding_space");
         assertDoesNotThrow(() -> checkDocument(hierarchyExport("project", "My Project")));
         assertDoesNotThrow(() -> checkDocument(externalId("P 1")));
@@ -326,9 +336,9 @@ class RestoreCheckTest {
                 Map.of("en-US", new PersonName("Hanako Yamada", null)))));
         assertBroken(namesExport(null, null, "JA"), "ref-item-names", ITEM_NAMES, "primaryLanguage",
                 "invalid.language_tag");
-        assertBroken(personExport("ja", Map.of("iw", new PersonName("Hanako", null))), "people", PERSON, "names",
-                "invalid.language_tag");
-        assertBroken(personExport("en", Map.of("ja", new PersonName("Hanako", null))), "people", PERSON,
+        assertBroken(personExport("ja", Map.of("iw", new PersonName("Hanako", null))), "person-names", PERSON_NAMES,
+                "names", "invalid.language_tag");
+        assertBroken(personExport("en", Map.of("ja", new PersonName("Hanako", null))), "person-names", PERSON_NAMES,
                 "primaryLanguage", "invalid.primary_language");
     }
 
@@ -355,7 +365,7 @@ class RestoreCheckTest {
     @Test
     void aPeriodOfServiceHasOneEmployer() {
         RealmExport document = new RealmExport(RealmExport.FORMAT, null, null, null, null, null, List.of(
-                new RealmExport.PersonRow(new PersonId(PERSON), 1L, null, null, null, Map.of(), null, null)), List.of(
+                new RealmExport.PersonRow(new PersonId(PERSON), 1L, null, Map.of(), null, null, null)), List.of(
                 new RealmExport.PeriodOfServiceRow(new PeriodOfServiceId(PERIOD_OF_SERVICE), 1L,
                         new EmploymentId(PERIOD_OF_SERVICE), new PersonId(PERSON), new OrgUnitId(UNIT),
                         new RefItemId(uuidOf("agency")),

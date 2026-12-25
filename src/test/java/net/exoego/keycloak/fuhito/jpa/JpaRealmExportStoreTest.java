@@ -25,6 +25,7 @@ class JpaRealmExportStoreTest {
         assertEquals(36, store.fieldLengths("assignments").get("rowId"));
         assertEquals(36, store.fieldLengths("assignments").get("assignmentId"));
         assertEquals(36, store.fieldLengths("ref-item-names").get("id"));
+        assertEquals(36, store.fieldLengths("person-names").get("id"));
         assertEquals(32, store.fieldLengths("external-ids").get("resourceType"));
     }
 

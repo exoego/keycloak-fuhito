@@ -305,11 +305,13 @@ class DuplicateLanguagesIT {
         ObjectNode person = JSON.createObjectNode().put("format", "fuhito.export.v1");
         String personId = uuidOf("dup-lang-p");
         String versionId = uuidOf("dup-lang-v");
-        ObjectNode row = person.putArray("people").addObject().put("id", personId).put("primaryLanguage", "ja");
+        String namesId = uuidOf("dup-lang-pn");
+        ObjectNode stranger = person.putArray("people").addObject().put("id", personId);
+        stranger.putObject("attributes");
+        ObjectNode row = stranger.putArray("versions").addObject().put("id", namesId).put("primaryLanguage", "ja");
         ObjectNode names = row.putObject("names");
         names.putObject("ja").put("name", "伊藤");
         names.putObject("JA").put("name", "伊藤 次郎");
-        row.putObject("attributes");
         ObjectNode unit = JSON.createObjectNode().put("format", "fuhito.export.v1");
         ObjectNode stored = unit.putArray("orgUnits").addObject().put("id", uuidOf("dup-lang-u"));
         ObjectNode version = stored.putArray("versions").addObject().put("id", versionId)
@@ -322,7 +324,7 @@ class DuplicateLanguagesIT {
         stored.putArray("successors");
 
         // A restore names the row.
-        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", personId, "field", "names",
+        assertFails(target, "restore.bad_value", Map.of("list", "person-names", "id", namesId, "field", "names",
                 "rule", "invalid.language_tag"),
                 () -> target.api.postJson("/restore", JSON.writeValueAsString(person)));
         assertFails(target, "restore.bad_value", Map.of("list", "org-unit-versions", "id", versionId, "field",
@@ -331,7 +333,7 @@ class DuplicateLanguagesIT {
 
         names.remove("JA");
         row.put("primaryLanguage", "JA");
-        assertFails(target, "restore.bad_value", Map.of("list", "people", "id", personId, "field",
+        assertFails(target, "restore.bad_value", Map.of("list", "person-names", "id", namesId, "field",
                 "primaryLanguage", "rule", "invalid.language_tag"),
                 () -> target.api.postJson("/restore", JSON.writeValueAsString(person)));
         row.put("primaryLanguage", "ja");

@@ -1281,7 +1281,8 @@ components:
           additionalProperties: {}
     ExportPerson:
       type: object
-      description: A person. It names its Keycloak user by username.
+      description: A person with every period of its names. It names its Keycloak
+        user by username.
       properties:
         id:
           $ref: "#/components/schemas/PersonId"
@@ -1290,12 +1291,6 @@ components:
           format: int64
         username:
           type: string
-        primaryLanguage:
-          type: string
-        names:
-          type: object
-          additionalProperties:
-            $ref: "#/components/schemas/PersonName"
         attributes:
           type: object
           additionalProperties: {}
@@ -1304,6 +1299,35 @@ components:
         maskedAt:
           type: string
           description: "The time of the mask, for a person who was masked."
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportPersonNames"
+          description: "The names of each period, oldest first. A person with no names\
+            \ has none."
+    ExportPersonNames:
+      type: object
+      description: The names of a person for a period. A missing `validFrom` means
+        that they hold from the start.
+      properties:
+        id:
+          $ref: "#/components/schemas/PersonNamePeriodId"
+        validFrom:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+        validTo:
+          type: string
+          format: date
+          examples:
+          - 2022-03-10
+        primaryLanguage:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/PersonName"
     ExportQualification:
       type: object
       properties:
