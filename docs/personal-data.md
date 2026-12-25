@@ -93,6 +93,7 @@ A person who comes back needs the name and the staff number again. Take the mask
 - `DELETE /people/{id}/mask?version=` takes the mask of a person away. `DELETE /users/{userId}/mask` does it for the person of a user.
 - It needs the role `fuhito-manage`.
 - What the mask cleared stays cleared. The caller writes the values again.
+- The response has the version of the person after the write, so `PUT /people/{id}` can follow with no read between. It has no `maskedAt`.
 - The history of the person has no `maskedAt` afterwards. A later mask sets a new time.
 - The change log records who took the mask of which person ID away.
 - A person with no mask gets 404 and `person.not_masked`.

@@ -2855,9 +2855,9 @@ components:
       required:
       - personId
       - version
-      - maskedAt
       - keycloakNameCleared
-      description: The result of a masking.
+      description: "The mask of a person after a masking, or after the mask was taken\
+        \ away."
       type: object
       properties:
         personId:
@@ -2865,13 +2865,14 @@ components:
         version:
           type: integer
           format: int64
-          description: The version of the person after the mask.
+          description: The version of the person after the write.
         userId:
           type: string
           description: The ID of the Keycloak user that the person is linked to.
         maskedAt:
           type: string
-          description: "When the data was first masked, in UTC."
+          description: "When the data was first masked, in UTC. It is missing after\
+            \ the mask was taken away."
           format: date-time
         keycloakNameCleared:
           type: boolean
@@ -8865,8 +8866,12 @@ paths:
       - $ref: "#/components/parameters/id"
       - $ref: "#/components/parameters/personVersion"
       responses:
-        "204":
-          description: The mask is gone.
+        "200":
+          description: The person with no mask.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mask"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -10998,8 +11003,12 @@ paths:
       - $ref: "#/components/parameters/changeOrder"
       - $ref: "#/components/parameters/userId"
       responses:
-        "204":
-          description: The mask is gone.
+        "200":
+          description: The person with no mask.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mask"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
