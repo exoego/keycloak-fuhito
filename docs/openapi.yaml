@@ -827,6 +827,7 @@ components:
           - FUHITO_QUALIFICATION
           - FUHITO_UNIT_ROLE
           - FUHITO_REF_ITEM
+          - FUHITO_PERSON
         resourceId:
           type: string
         resourcePath:
