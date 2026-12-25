@@ -12,7 +12,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.UnitRoleCode;
-import net.exoego.keycloak.fuhito.service.ExternalIdService;
 import net.exoego.keycloak.fuhito.service.Page;
 import net.exoego.keycloak.fuhito.service.UnitRoleService;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -31,19 +30,16 @@ public class OrgUnitRoleHoldersResource {
 
     private final RequestContext context;
     private final UnitRoleService unitRoles;
-    private final ExternalIdService externalIds;
 
     /**
      * Creates the resource for one request.
      *
      * @param context the request and its caller
      * @param unitRoles the roles over org units of the realm
-     * @param externalIds the IDs that systems have for the resources of the realm
      */
-    OrgUnitRoleHoldersResource(RequestContext context, UnitRoleService unitRoles, ExternalIdService externalIds) {
+    OrgUnitRoleHoldersResource(RequestContext context, UnitRoleService unitRoles) {
         this.context = context;
         this.unitRoles = unitRoles;
-        this.externalIds = externalIds;
     }
 
     @GET
@@ -58,7 +54,7 @@ public class OrgUnitRoleHoldersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> listOrgUnitRoleHolders(
+    public List<RoleHolderRepresentation> listOrgUnitRoleHolders(
             @Parameter(ref = "id") @PathParam("id") OrgUnitId id,
             @Parameter(ref = "role") @QueryParam("role") UnitRoleCode role,
             @Parameter(
@@ -70,9 +66,9 @@ public class OrgUnitRoleHoldersResource {
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(
-                unitRoles.listHolders(id, role, nearest, asOf,
-                Page.ofRequest(first, max)), externalIds));
+        return Calls.runOperation(context, () -> RoleHolderRepresentation.ofHolders(
+                unitRoles.listHolders(id, role, nearest, asOf, Page.ofRequest(first, max)),
+                context.nameLanguage()));
     }
 
     @GET

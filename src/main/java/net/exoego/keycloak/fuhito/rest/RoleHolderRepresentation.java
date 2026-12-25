@@ -1,6 +1,7 @@
 package net.exoego.keycloak.fuhito.rest;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 import net.exoego.keycloak.fuhito.domain.KeycloakId;
@@ -44,6 +45,10 @@ public record RoleHolderRepresentation(
         LocalDate validFrom,
         @Schema(description = "The first date after the role. It is missing for no end.")
         LocalDate validTo) {
+
+    static List<RoleHolderRepresentation> ofHolders(List<UnitRoleService.Holder> holders, Locale language) {
+        return holders.stream().map(holder -> ofHolder(holder, language)).toList();
+    }
 
     static RoleHolderRepresentation ofHolder(UnitRoleService.Holder holder, Locale language) {
         var role = holder.view().role();

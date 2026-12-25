@@ -8252,7 +8252,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UnitRole"
+                  $ref: "#/components/schemas/RoleHolder"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -9018,7 +9018,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UnitRole"
+                  $ref: "#/components/schemas/RoleHolder"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -11143,7 +11143,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UnitRole"
+                  $ref: "#/components/schemas/RoleHolder"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":

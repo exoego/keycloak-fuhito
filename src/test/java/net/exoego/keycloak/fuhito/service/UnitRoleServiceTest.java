@@ -86,8 +86,8 @@ class UnitRoleServiceTest {
                 .startingOn(personId(userId), LocalDate.parse("2026-04-01"))).periodOfService().id();
     }
 
-    private static List<String> summaryOf(List<UnitRoleService.View> views) {
-        return views.stream().map(view -> view.role().userId() + " " + view.code()).toList();
+    private static List<String> summaryOf(List<UnitRoleService.Holder> holders) {
+        return holders.stream().map(holder -> holder.view().role().userId() + " " + holder.view().code()).toList();
     }
 
     private static String errorCodeOf(Runnable call) {
@@ -124,6 +124,11 @@ class UnitRoleServiceTest {
                 Page.ofRequest(null, null))));
         assertEquals(List.of("bob approver", "bob hr-contact"), summaryOf(service.ofPerson(personId("bob"), null,
                 Page.ofRequest(null, null))));
+        // A holder of a unit above comes with the name of that unit.
+        assertEquals(List.of("Ward", "Division"), service.listHolders(ward, null, false, null,
+                Page.ofRequest(null, null)).stream().map(h -> h.orgUnitNames().primaryValue().name()).toList());
+        assertEquals(List.of("approver", "hr-contact"), service.ofPerson(personId("bob"), null,
+                Page.ofRequest(null, null)).stream().map(h -> h.roleNames().primaryValue().name()).toList());
     }
 
     private static List<UnitRoleId> idsOf(List<UnitRoleService.Holder> holders) {

@@ -287,7 +287,7 @@ Each period of the names of an item has its own languages and its own primary la
 ```
 
 - A write and a read of an item work as for an org unit, with `name` in the language of the reader.
-- Other reads that name an item, such as the role names of `GET /unit-roles`, give the name in the language of the request too.
+- Other reads that name an item, such as `roleName` in the three lists of roles over org units, give the name in the language of the request too.
 - A token has the codes of items, not their names.
 - The attribute sync matches a job title by its code or by its primary name.
 

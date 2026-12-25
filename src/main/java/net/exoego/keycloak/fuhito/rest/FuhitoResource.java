@@ -332,7 +332,7 @@ public class FuhitoResource {
      */
     @Path("org-units/{id}/role-holders")
     public OrgUnitRoleHoldersResource orgUnitRoleHoldersResource() {
-        return new OrgUnitRoleHoldersResource(context, services.unitRoleService(), services.externalIdService());
+        return new OrgUnitRoleHoldersResource(context, services.unitRoleService());
     }
 
     /**

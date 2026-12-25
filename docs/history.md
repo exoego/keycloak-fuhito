@@ -43,7 +43,7 @@ The item itself has no dates either. Data of any date may use it.
 - A `PUT` can give `name` and `validTo` of a read. They must be the ones of the names that the `PUT` changes. Others fail with 400 and `invalid.value_fixed`. So a read of an old date with no `validFrom` does not change the names of today.
 - A date before the first names of an item gets its first names. A write on such a date gives names from that date until the first names start.
 - Names that are the same as the names of the date make no new period. Another primary language is a change of the names.
-- `GET /ref-items`, `GET /ref-items/{id}`, the role names of `GET /unit-roles`, and the CSV file of `GET /imports/csv/ref-items` show the names of their date. `GET /ref-items/count` takes no date, because every item has names on every date.
+- `GET /ref-items`, `GET /ref-items/{id}`, the role names of the three lists of roles over org units, and the CSV file of `GET /imports/csv/ref-items` show the names of their date. `GET /ref-items/count` takes no date, because every item has names on every date.
 - `GET /ref-items/{id}/history` lists the names of every period, oldest first.
 - A write of names counts up the version of the item, and adds an entry to the change log.
 

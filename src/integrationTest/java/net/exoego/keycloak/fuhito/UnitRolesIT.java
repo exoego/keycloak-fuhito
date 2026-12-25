@@ -164,6 +164,13 @@ class UnitRolesIT {
                 .findValuesAsText("id"));
         assertEquals(List.of(id), Api.jsonBody(api.sendGet("/users/" + user + "/unit-roles?asOf=2026-05-01"))
                 .findValuesAsText("id"));
+        for (String list : List.of("/org-units/" + ward + "/role-holders", "/users/" + user + "/unit-roles",
+                "/people/" + person + "/unit-roles", "/unit-roles")) {
+            JsonNode holder = Api.jsonBody(api.sendGet(list + "?asOf=2026-05-01")).get(0);
+            assertEquals("看護部 人事担当", holder.get("orgUnitName").asText() + " " + holder.get("roleName").asText(),
+                    list);
+            assertFalse(holder.has("externalIds"), list);
+        }
         realm.refItem("UNIT_ROLE", "approver", "承認者");
         String approver = createdBody(api.postJson("/unit-roles", "{\"periodOfServiceId\": \"" + periodOfService
                 + "\", \"orgUnitId\": \"" + ward + "\", \"role\": \"approver\", \"validFrom\": \"2026-04-01\"}"))
