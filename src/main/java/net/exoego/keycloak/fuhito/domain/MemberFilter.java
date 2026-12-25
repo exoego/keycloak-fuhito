@@ -3,20 +3,28 @@ package net.exoego.keycloak.fuhito.domain;
 import java.time.LocalDate;
 
 /**
- * Which assignments a list of members of an org unit has.
+ * Which assignments of a date a list of members keeps. A value that is null keeps everything.
  *
- * @param hierarchyId the ID of the hierarchy that says what is below the unit
- * @param orgUnitId the ID of the org unit
- * @param includeDescendants true to also take the assignments to every unit below
  * @param date the date that the assignments hold on
- * @param occupationId the ID of an occupation to keep, or null for all
- * @param jobTitleId the ID of a job title to keep, or null for all
- * @param status an employment status to keep, or null for all
- * @param seconded which side of a secondment to keep, or null for all
- * @param places the work location and the cost center to keep, or null for all
+ * @param occupationId the ID of an occupation to keep
+ * @param jobTitleId the ID of a job title to keep
+ * @param kindId the ID of an assignment kind to keep
+ * @param status an employment status to keep
+ * @param seconded which side of a secondment to keep
+ * @param places the work location and the cost center to keep
  */
-public record MemberFilter(HierarchyId hierarchyId, OrgUnitId orgUnitId, boolean includeDescendants, LocalDate date,
-        RefItemId occupationId, RefItemId jobTitleId, EmploymentStatus status, Seconded seconded, Places places) {
+public record MemberFilter(LocalDate date, RefItemId occupationId, RefItemId jobTitleId, RefItemId kindId,
+        EmploymentStatus status, Seconded seconded, Places places) {
+
+    /**
+     * Makes a filter that keeps every assignment of a date.
+     *
+     * @param date the date
+     * @return the filter
+     */
+    public static MemberFilter keepingAllOn(LocalDate date) {
+        return new MemberFilter(date, null, null, null, null, null, null);
+    }
 
     /**
      * A filter on whether a person works outside the legal entity that employs them.

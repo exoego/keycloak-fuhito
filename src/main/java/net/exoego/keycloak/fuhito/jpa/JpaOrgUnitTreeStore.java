@@ -243,6 +243,21 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
     // it read every version before the join. So the query takes the IDs of the types as values.
     private static final QueryText OF_LEGAL_ENTITY_TYPE = ManyIds.isOneOf("v.unitTypeId", "legalEntityTypes");
 
+    /**
+     * Reads the IDs of the unit types of a realm that mark a legal entity.
+     *
+     * @param em the entity manager
+     * @param realmId the ID of the realm
+     * @return the IDs, as the value of a parameter of {@link ManyIds#isOneOf}
+     */
+    static String[] legalEntityTypesOf(EntityManager em, RealmId realmId) {
+        return ManyIds.arrayOf(em.createQuery("""
+                        select g.id from RefItemEntity g where g.realmId = :realmId
+                        and g.unitCategory = 'LEGAL_ENTITY'""", String.class)
+                .setParameter("realmId", realmId.value())
+                .getResultList());
+    }
+
     private static QueryText searchText(OrgUnitFilter search, OrgUnitVersion after, boolean count) {
         boolean legalEntities = keepsLegalEntitiesOnly(search);
         QueryText select = count ? QueryText.ofConstant("select count(v)") : QueryText.ofTemplate("""
@@ -292,12 +307,7 @@ final class JpaOrgUnitTreeStore implements OrgUnitTreeStore {
             query.setParameter("unitTypeId", search.unitTypeId().value());
         }
         if (keepsLegalEntitiesOnly(search)) {
-            query.setParameter("legalEntityTypes", ManyIds.arrayOf(em.createQuery("""
-                            select g.id from RefItemEntity g where g.realmId = :realmId
-                            and g.unitCategory = 'LEGAL_ENTITY'""",
-                            String.class)
-                    .setParameter("realmId", realmId.value())
-                    .getResultList()));
+            query.setParameter("legalEntityTypes", legalEntityTypesOf(em, realmId));
         }
         if (after != null) {
             OrgUnitName names = after.names().primaryValue();

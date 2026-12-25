@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
@@ -292,8 +293,8 @@ class MembershipIT {
         String holdingInBranchA = assignToUnit(s, employUser(s, staffH, holding), branchA, true, 2);
         String inUnion = assignToUnit(s, ofA, union, false, 0);
         String inKanto = assignToUnit(s, ofA, kanto, false, 0);
-        assignToUnit(s, employUser(s, staffM, corporation), committee, true, 1);
-        assignToUnit(s, ofA, committee, false, 2);
+        String ownInCommittee = assignToUnit(s, employUser(s, staffM, corporation), committee, true, 1);
+        String guestInCommittee = assignToUnit(s, ofA, committee, false, 2);
         String on = "asOf=2026-04-01";
 
         // A rollup unit, a lateral root, and a unit above every legal entity belong to no legal entity.
@@ -320,6 +321,15 @@ class MembershipIT {
         assertEquals(List.of(inBranchA), followLinks(scratch, inA + on + "&seconded=false&max=1"));
         assertEquals(List.of(), followLinks(scratch, "/org-units/" + union + "/members?seconded=true&" + on));
         assertEquals(List.of(inUnion), followLinks(scratch, "/org-units/" + union + "/members?seconded=false&" + on));
+        // The list across the realm keeps the same sides, on every page.
+        assertEquals(Set.of(holdingInBranchA, inBranchB, guestInCommittee),
+                Set.copyOf(followLinks(scratch, "/assignments?seconded=true&max=1&" + on)));
+        assertEquals(Set.of(inGroup, inBranchA, inUnion, inKanto, ownInCommittee),
+                Set.copyOf(followLinks(scratch, "/assignments?seconded=false&max=2&" + on)));
+        assertEquals(3, s.readCount("/assignments/count?seconded=true&" + on));
+        assertEquals(5, s.readCount("/assignments/count?seconded=false&" + on));
+        assertEquals(List.of(holdingInBranchA),
+                followLinks(scratch, "/assignments?seconded=true&orgUnitId=" + branchA + "&" + on));
         // In the hierarchy of the regions, the branches still belong to their companies.
         String region = "/org-units/" + kanto + "/members?includeDescendants=true&hierarchy=region&" + on;
         assertEquals(List.of(holdingInBranchA, inBranchB), followLinks(scratch, region + "&seconded=true&max=1"));

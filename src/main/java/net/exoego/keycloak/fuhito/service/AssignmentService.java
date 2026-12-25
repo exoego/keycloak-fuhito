@@ -19,6 +19,7 @@ import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.IdKind;
+import net.exoego.keycloak.fuhito.domain.MemberFilter;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
@@ -453,7 +454,7 @@ public class AssignmentService {
      */
     public List<AssignmentView> listOn(LocalDate date, String afterId, int max) {
         List<AssignmentId> ids = store
-                .searchOn(new AssignmentStore.AssignmentFilter(null, null, null, null, date), afterId, 0, max)
+                .searchOn(null, MemberFilter.keepingAllOn(date), afterId, 0, max)
                 .stream()
                 .map(Assignment::assignmentId)
                 .toList();

@@ -5,6 +5,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeAll;
@@ -127,6 +129,15 @@ class WorkLocationsIT {
         return readBody("/org-units/" + orgUnitId + "/members?" + query).findValuesAsText("assignmentId");
     }
 
+    // The assignments of the list across the realm that are among the given ones. The other tests add their own.
+    private static Set<String> acrossRealm(String query, List<String> among) throws Exception {
+        List<String> listed = readBody("/assignments?max=1000&" + query).findValuesAsText("assignmentId");
+        assertEquals(listed.size(), api.readCount("/assignments/count?" + query), query);
+        Set<String> found = new TreeSet<>(listed);
+        found.retainAll(among);
+        return found;
+    }
+
     @Test
     void theMembersAreKeptByTheValuesThatApplyOnTheDate() throws Exception {
         // The head office moves from Tokyo to Osaka in 2021. The sales division has its own cost center.
@@ -162,6 +173,22 @@ class WorkLocationsIT {
         assertEquals(List.of(ownTokyo), membersOf(office, later + "workLocation=tokyo"));
         assertEquals(List.of(atTop, inTeam), membersOf(office, later + "workLocation=osaka"));
         assertEquals(List.of(atTop), membersOf(office, "asOf=2021-04-01&workLocation=osaka"));
+        // The list across the realm keeps the same assignments on each date.
+        List<String> ofOffice = List.of(atTop, inTeam, atHome, ownTokyo, ownCostCenter);
+        assertEquals(Set.of(atTop, inTeam, ownTokyo), acrossRealm("asOf=2020-04-01&workLocation=tokyo", ofOffice));
+        assertEquals(Set.of(ownCostCenter), acrossRealm("asOf=2020-04-01&workLocation=nagoya", ofOffice));
+        assertEquals(Set.of(atHome), acrossRealm("asOf=2020-04-01&workLocation=home", ofOffice));
+        assertEquals(Set.of(inTeam, atHome, ownTokyo), acrossRealm("asOf=2020-04-01&costCenter=cc-sales", ofOffice));
+        assertEquals(Set.of(atTop, ownCostCenter), acrossRealm("asOf=2020-04-01&costCenter=cc-hq", ofOffice));
+        assertEquals(Set.of(inTeam, ownTokyo),
+                acrossRealm("asOf=2020-04-01&workLocation=tokyo&costCenter=cc-sales", ofOffice));
+        assertEquals(Set.of(ownTokyo), acrossRealm("asOf=2021-04-01&workLocation=tokyo", ofOffice));
+        assertEquals(Set.of(atTop, inTeam), acrossRealm("asOf=2021-04-01&workLocation=osaka", ofOffice));
+        assertEquals(Set.of(inTeam, ownTokyo),
+                acrossRealm("asOf=2020-04-01&workLocation=tokyo&orgUnitId=" + team, ofOffice));
+        // The realm has no legal entity, so nobody is seconded.
+        assertEquals(Set.copyOf(ofOffice), acrossRealm("asOf=2020-04-01&seconded=false", ofOffice));
+        assertEquals(Set.of(), acrossRealm("asOf=2020-04-01&seconded=true", ofOffice));
 
         // Each member has the values of the assignment and the ones that apply.
         assertEquals(List.of(atTop, ownCostCenter, inTeam, atHome, ownTokyo), membersOf(office, below));

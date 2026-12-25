@@ -164,6 +164,70 @@ final class TreeQuery {
                 livingParentOf("u.aboveId", "placesHierarchyId"));
     }
 
+    /**
+     * Walks down the default hierarchy from the org units of the realm that have one work location or one cost
+     * center, into the units below with none of their own. So the rows are the units that the value applies to on
+     * the date, as {@link #placesClause} finds them from below. A read across the realm starts here, because the
+     * walk up from every unit of the realm took 5 to 30 times as long. It is one part of a {@code with} clause.
+     * The rows have {@code unitId}. The query also needs the parameter {@code placesHierarchyId}, and the parameter
+     * of the value with the name of its column.
+     *
+     * @param table the name of the rows
+     * @param value the column of the value in a version of an org unit
+     * @return the part of the query
+     */
+    static QueryText unitsThatTake(@CompileTimeConstant final String table, @CompileTimeConstant final String value) {
+        // Each step takes the hierarchy and the realm from the row of the parent, as the walk of treeClause does.
+        return QueryText.ofTemplate("""
+                %1$s as (
+                    select v.orgUnitId as unitId, cast(:placesHierarchyId as String) as hierarchyId,
+                        v.realmId as realmId
+                    from OrgUnitVersionEntity v
+                    where v.realmId = :realmId and v.%3$s and v.%2$s = :%2$s
+                    union all
+                    select v.orgUnitId as unitId, p.hierarchyId as hierarchyId, p.realmId as realmId
+                    from %1$s p
+                    join OrgUnitLinkEntity l on l.parentId = p.unitId and l.hierarchyId = p.hierarchyId
+                        and l.realmId = p.realmId and l.%4$s
+                    join OrgUnitVersionEntity v on v.orgUnitId = l.childId and v.%3$s and v.%2$s is null
+                ) cycle unitId set looped
+                """, QueryText.ofConstant(table), QueryText.ofConstant(value), onDate("v"), onDate("l"));
+    }
+
+    /**
+     * Walks down the default hierarchy from the legal entities of the realm, and gives each unit below one the legal
+     * entity that it belongs to on the date, as {@link #legalEntities} finds it from below. The walk does not go
+     * below the next legal entity. It is one part of a {@code with} clause. The rows of {@code LegalEntities} have
+     * {@code unitId}, {@code entityId}, and {@code living}. A unit with no version on the date passes the legal
+     * entity on to the units below it, and belongs to none itself. Its row has {@code living} not set. The query
+     * also needs the parameter {@code entityHierarchyId}, and the parameter {@code legalEntityTypes} with the IDs
+     * of the unit types of the realm that mark a legal entity, as {@link ManyIds#arrayOf} gives them.
+     * The unit types are of the realm, so the legal entities are found by them alone. With a join to the types,
+     * PostgreSQL read every version of the realm first while the statistics did not know the realm.
+     *
+     * @return the part of the query
+     */
+    static QueryText legalEntitiesOfRealm() {
+        return QueryText.ofTemplate("""
+                LegalEntities as (
+                    select v.orgUnitId as unitId, v.orgUnitId as entityId, true as living,
+                        cast(:entityHierarchyId as String) as hierarchyId, v.realmId as realmId
+                    from OrgUnitVersionEntity v
+                    where %2$s and v.%1$s
+                    union all
+                    select l.childId as unitId, e.entityId as entityId,
+                        case when w.id is null then false else true end as living,
+                        e.hierarchyId as hierarchyId, e.realmId as realmId
+                    from LegalEntities e
+                    join OrgUnitLinkEntity l on l.parentId = e.unitId and l.hierarchyId = e.hierarchyId
+                        and l.realmId = e.realmId and l.%3$s
+                    left join OrgUnitVersionEntity w on w.orgUnitId = l.childId and w.%4$s
+                    where w.id is null or w.unitTypeId is null or not %5$s
+                ) cycle unitId set looped
+                """, onDate("v"), ManyIds.isOneOf("v.unitTypeId", "legalEntityTypes"), onDate("l"), onDate("w"),
+                ManyIds.isOneOf("w.unitTypeId", "legalEntityTypes"));
+    }
+
     private static QueryText treeClause(QueryText rootColumns, QueryText childColumns) {
         // Each step takes the hierarchy and the realm from the row of the parent. While the statistics do not know
         // them, a fixed value made the links of a step look like one row, and PostgreSQL could read every link for each

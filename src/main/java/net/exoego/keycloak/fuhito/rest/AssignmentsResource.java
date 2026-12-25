@@ -98,7 +98,8 @@ public class AssignmentsResource {
     @BadRequest
     @ApiErrors
     public Response listAssignments(
-            @BeanParam AssignmentFilterParams filters,
+            @BeanParam AssignmentFilterParams ofRealm,
+            @BeanParam MemberFilterParams filters,
             @Parameter(ref = "firstWithoutAfter") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max,
             @Parameter(ref = "after") @QueryParam("after") String after) {
@@ -108,7 +109,8 @@ public class AssignmentsResource {
             Locale language = context.nameLanguage();
             return Pages.ofEntries(context,
                     MemberRepresentation.ofMembers(
-                            members.searchAssignments(filters.toQuery(), Page.ofRequest(first, max), after),
+                            members.searchAssignments(ofRealm.toQueryKeeping(filters.toCriteria()),
+                                    Page.ofRequest(first, max), after),
                             language, members),
                     Page.ofRequest(first, max).max(),
                     member -> Cursor.encodeValues(Cursor.ASSIGNMENTS, member.assignmentId()));
@@ -123,10 +125,12 @@ public class AssignmentsResource {
     @APIResponse(responseCode = "200", description = "The number of assignments on all pages.")
     @BadRequest
     @ApiErrors
-    public CountRepresentation countAssignments(@BeanParam AssignmentFilterParams filters) {
+    public CountRepresentation countAssignments(
+            @BeanParam AssignmentFilterParams ofRealm,
+            @BeanParam MemberFilterParams filters) {
         context.requireRead();
         return Calls.runOperation(context,
-                () -> new CountRepresentation(members.countAssignments(filters.toQuery())));
+                () -> new CountRepresentation(members.countAssignments(ofRealm.toQueryKeeping(filters.toCriteria()))));
     }
 
     @POST

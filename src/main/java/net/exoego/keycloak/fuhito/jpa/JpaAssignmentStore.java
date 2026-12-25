@@ -17,6 +17,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.MemberUnits;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RealmId;
@@ -191,67 +192,45 @@ public class JpaAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> membersOn(MemberFilter filter, MemberCursor after, int first, int max) {
-        var query = em.createQuery(MemberQueries.queryText(filter, after, false).toQueryString(),
+    public List<Assignment> membersOn(MemberUnits units, MemberFilter filter, MemberCursor after, int first,
+            int max) {
+        var query = em.createQuery(MemberQueries.queryText(units, filter, after, false).toQueryString(),
                 AssignmentEntity.class);
-        MemberQueries.bindParameters(query, realmId, filter, after);
+        MemberQueries.bindParameters(query, realmId, units, filter, after);
         return AssignmentReads.ofRows(em, query.setFirstResult(first).setMaxResults(max).getResultList());
     }
 
     @Override
-    public long countMembersOn(MemberFilter filter) {
-        var query = em.createQuery(MemberQueries.queryText(filter, null, true).toQueryString(), Long.class);
-        MemberQueries.bindParameters(query, realmId, filter, null);
+    public long countMembersOn(MemberUnits units, MemberFilter filter) {
+        var query = em.createQuery(MemberQueries.queryText(units, filter, null, true).toQueryString(), Long.class);
+        MemberQueries.bindParameters(query, realmId, units, filter, null);
         return query.getSingleResult();
     }
 
-    private <T> TypedQuery<T> searchQuery(AssignmentStore.AssignmentFilter search, String afterId, boolean count,
-            Class<T> type) {
-        QueryText ofRealm = count ? QueryText.ofConstant("a.realmId = :realmId") : Rows.ofPage("a.realmId");
-        QueryText text = QueryText.ofConstant(count ? "select count(a)" : "select a")
-                .followedBy(" from AssignmentEntity a where ")
-                .followedBy(search.orgUnitId() != null
-                        ? QueryText.ofConstant("a.orgUnitId = :orgUnitId and ")
-                                .followedBy(Rows.ofUnit("a.realmId", "orgUnitId"))
-                        : ofRealm)
-                .followedBy(" and a.").followedBy(TreeQuery.onDate("a"))
-                .followedBy(search.jobTitleId() != null ? " and a.jobTitleId = :jobTitleId" : "")
-                .followedBy(search.occupationId() != null ? " and a.occupationId = :occupationId" : "")
-                .followedBy(search.kindId() != null ? " and a.kindId = :kindId" : "")
-                .followedBy(afterId != null ? " and a.assignmentId > :afterId" : "")
-                .followedBy(count ? "" : " order by a.assignmentId");
-        TypedQuery<T> query = em.createQuery(text.toQueryString(), type)
-                .setParameter("realmId", realmId.value())
-                .setParameter("date", search.date());
-        if (search.orgUnitId() != null) {
-            query.setParameter("orgUnitId", search.orgUnitId().value());
-        }
-        if (search.jobTitleId() != null) {
-            query.setParameter("jobTitleId", search.jobTitleId().value());
-        }
-        if (search.occupationId() != null) {
-            query.setParameter("occupationId", search.occupationId().value());
-        }
-        if (search.kindId() != null) {
-            query.setParameter("kindId", search.kindId().value());
-        }
-        if (afterId != null) {
-            query.setParameter("afterId", afterId);
-        }
-        return query;
-    }
-
     @Override
-    public List<Assignment> searchOn(AssignmentStore.AssignmentFilter search, String afterAssignmentId, int first,
+    public List<Assignment> searchOn(OrgUnitId orgUnitId, MemberFilter filter, String afterAssignmentId, int first,
             int max) {
-        return AssignmentReads.ofRows(em, searchQuery(search, afterAssignmentId, false, AssignmentEntity.class)
-                .setFirstResult(first).setMaxResults(max)
-                .getResultList());
+        var query = em.createQuery(MemberQueries
+                .realmQueryText(orgUnitId != null, filter, afterAssignmentId != null, false).toQueryString(),
+                AssignmentEntity.class);
+        MemberQueries.bindRealmParameters(query, realmId, orgUnitId, filter, afterAssignmentId);
+        bindLegalEntityTypes(query, orgUnitId, filter);
+        return AssignmentReads.ofRows(em, query.setFirstResult(first).setMaxResults(max).getResultList());
     }
 
     @Override
-    public long countSearchOn(AssignmentStore.AssignmentFilter search) {
-        return searchQuery(search, null, true, Long.class).getSingleResult();
+    public long countSearchOn(OrgUnitId orgUnitId, MemberFilter filter) {
+        var query = em.createQuery(
+                MemberQueries.realmQueryText(orgUnitId != null, filter, false, true).toQueryString(), Long.class);
+        MemberQueries.bindRealmParameters(query, realmId, orgUnitId, filter, null);
+        bindLegalEntityTypes(query, orgUnitId, filter);
+        return query.getSingleResult();
+    }
+
+    private void bindLegalEntityTypes(TypedQuery<?> query, OrgUnitId orgUnitId, MemberFilter filter) {
+        if (MemberQueries.startsAtLegalEntities(orgUnitId != null, filter)) {
+            query.setParameter("legalEntityTypes", JpaOrgUnitTreeStore.legalEntityTypesOf(em, realmId));
+        }
     }
 
     @Override

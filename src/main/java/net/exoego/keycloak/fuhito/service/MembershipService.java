@@ -16,19 +16,17 @@ import java.util.stream.Stream;
 
 import net.exoego.keycloak.fuhito.domain.Assignment;
 import net.exoego.keycloak.fuhito.domain.AssignmentId;
-import net.exoego.keycloak.fuhito.domain.AssignmentKindCode;
 import net.exoego.keycloak.fuhito.domain.Checks;
 import net.exoego.keycloak.fuhito.domain.CodeKind;
 import net.exoego.keycloak.fuhito.domain.ExtensionId;
 import net.exoego.keycloak.fuhito.domain.HierarchyId;
-import net.exoego.keycloak.fuhito.domain.JobTitleCode;
-import net.exoego.keycloak.fuhito.domain.OccupationCode;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.EmploymentTerms;
 import net.exoego.keycloak.fuhito.domain.FuhitoException;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.MemberUnits;
 import net.exoego.keycloak.fuhito.domain.NumberText;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
@@ -106,28 +104,28 @@ public class MembershipService {
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
     public List<Member> listMembers(OrgUnitId orgUnitId, MemberQuery query) {
-        MemberFilter filter = toFilter(orgUnitId, query);
-        LocalDate date = filter.date();
-        HierarchyId hierarchy = filter.hierarchyId();
+        LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId) : query.asOf();
+        MemberUnits units = requireUnitsOn(date, orgUnitId, query);
+        MemberFilter filter = toFilter(query.criteria(), date);
         Cursor.requireAlone(query.after(), query.first());
         Page page = Page.ofRequest(query.first(), query.max());
         MemberCursor after = parseCursor(query.after());
-        requireInTree(filter, after);
-        List<Assignment> rows = assignments.membersOn(filter, after, page.first(), page.max());
+        requireInTree(units, date, after);
+        List<Assignment> rows = assignments.membersOn(units, filter, after, page.first(), page.max());
 
-        return toMembers(rows, date, unitsOn(hierarchy, rows, date)::get, null);
+        return toMembers(rows, date, unitsOn(units.hierarchyId(), rows, date)::get, null);
     }
 
     // With descendants, the next page starts after the place of the unit of the cursor in the tree.
-    private void requireInTree(MemberFilter filter, MemberCursor after) {
-        if (after == null || !filter.includeDescendants()) {
+    private void requireInTree(MemberUnits units, LocalDate date, MemberCursor after) {
+        if (after == null || !units.includeDescendants()) {
             return;
         }
         OrgUnitId id = after.orgUnitId();
-        if (!orgUnits.treeStore().ancestorsOn(filter.hierarchyId(), List.of(id), filter.date())
-                .getOrDefault(id, Set.of()).contains(filter.orgUnitId())) {
+        if (!orgUnits.treeStore().ancestorsOn(units.hierarchyId(), List.of(id), date)
+                .getOrDefault(id, Set.of()).contains(units.orgUnitId())) {
             throw FuhitoException.invalidValue("invalid.cursor_unit",
-                    Map.of("field", "after", "id", id, "date", filter.date().toString()));
+                    Map.of("field", "after", "id", id, "date", date.toString()));
         }
     }
 
@@ -140,11 +138,12 @@ public class MembershipService {
      * @throws FuhitoException when the unit does not exist on the date or a filter is bad
      */
     public long countMembers(OrgUnitId orgUnitId, MemberQuery query) {
-        return assignments.countMembersOn(toFilter(orgUnitId, query));
+        LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId) : query.asOf();
+        MemberUnits units = requireUnitsOn(date, orgUnitId, query);
+        return assignments.countMembersOn(units, toFilter(query.criteria(), date));
     }
 
-    private MemberFilter toFilter(OrgUnitId orgUnitId, MemberQuery query) {
-        LocalDate date = query.asOf() == null ? today.ofUnit(orgUnitId) : query.asOf();
+    private MemberUnits requireUnitsOn(LocalDate date, OrgUnitId orgUnitId, MemberQuery query) {
         if (orgUnits.findUnit(orgUnitId).isEmpty()) {
             throw FuhitoException.notFound("org_unit.not_found", Map.of("id", orgUnitId));
         }
@@ -153,13 +152,17 @@ public class MembershipService {
             throw FuhitoException.notFound("org_unit.not_valid_on",
                     Map.of("id", orgUnitId, "date", date.toString()));
         }
-        RefItemId workLocationId = filterId(query.workLocation());
-        RefItemId costCenterId = filterId(query.costCenter());
-        return new MemberFilter(hierarchy, orgUnitId, query.includeDescendants(), date,
-                filterId(query.occupation()), filterId(query.jobTitle()),
-                query.status(),
-                query.seconded() == null ? null
-                        : new MemberFilter.Seconded(query.seconded(), orgUnits.defaultHierarchyId()),
+        return new MemberUnits(hierarchy, orgUnitId, query.includeDescendants());
+    }
+
+    // A filter may name an item that is no longer active, because old rows may still use it.
+    private MemberFilter toFilter(MemberCriteria criteria, LocalDate date) {
+        RefItemId workLocationId = filterId(criteria.workLocation());
+        RefItemId costCenterId = filterId(criteria.costCenter());
+        return new MemberFilter(date, filterId(criteria.occupation()), filterId(criteria.jobTitle()),
+                filterId(criteria.kind()), criteria.status(),
+                criteria.seconded() == null ? null
+                        : new MemberFilter.Seconded(criteria.seconded(), orgUnits.defaultHierarchyId()),
                 workLocationId == null && costCenterId == null ? null
                         : new MemberFilter.Places(workLocationId, costCenterId, orgUnits.defaultHierarchyId()));
     }
@@ -346,20 +349,14 @@ public class MembershipService {
                 Map.of("field", "after", "format", Cursor.MEMBERS.name()));
     }
 
-    // A filter may name an item that is no longer active, because old rows may still use it.
     /**
-     * The values of a list of assignments across the realm. They are not checked yet. A value that is null keeps
-     * everything.
+     * The options of a request to list the assignments across the realm. They are not checked yet.
      *
-     * @param orgUnitId the ID of the org unit
-     * @param jobTitle the code of the job title
-     * @param occupation the code of the occupation
-     * @param kind the code of the assignment kind
+     * @param orgUnitId the ID of an org unit to keep, or null for every unit. The units below do not count.
      * @param asOf the date, or null for today of the realm
+     * @param criteria which assignments to keep
      */
-    public record AssignmentQuery(OrgUnitId orgUnitId, JobTitleCode jobTitle, OccupationCode occupation,
-            AssignmentKindCode kind,
-            LocalDate asOf) {
+    public record AssignmentQuery(OrgUnitId orgUnitId, LocalDate asOf, MemberCriteria criteria) {
     }
 
     /**
@@ -373,9 +370,10 @@ public class MembershipService {
      * @throws FuhitoException when a value is bad or a code is unknown
      */
     public List<Member> searchAssignments(AssignmentQuery search, Page page, String after) {
-        AssignmentStore.AssignmentFilter filter = toFilter(search);
+        MemberFilter filter = toFilter(search.criteria(), search.asOf() == null ? today.ofRealm() : search.asOf());
         String afterId = after == null ? null : Cursor.decodeValues(Cursor.ASSIGNMENTS, after).getFirst();
-        List<Assignment> rows = assignments.searchOn(filter, afterId, page.first(), page.max());
+        List<Assignment> rows = assignments.searchOn(search.orgUnitId(), filter, afterId, page.first(),
+                page.max());
         HierarchyId hierarchy = orgUnits.defaultHierarchyId();
         return toMembers(rows, filter.date(), unitsOn(hierarchy, rows, filter.date())::get, null);
     }
@@ -388,7 +386,8 @@ public class MembershipService {
      * @throws FuhitoException when a value is bad or a code is unknown
      */
     public long countAssignments(AssignmentQuery search) {
-        return assignments.countSearchOn(toFilter(search));
+        return assignments.countSearchOn(search.orgUnitId(),
+                toFilter(search.criteria(), search.asOf() == null ? today.ofRealm() : search.asOf()));
     }
 
     private Map<OrgUnitId, OrgUnitState> unitsOn(HierarchyId hierarchy, List<Assignment> rows, LocalDate date) {
@@ -397,12 +396,6 @@ public class MembershipService {
                 rows.stream().map(Assignment::orgUnitId).distinct().toList(), date), refItems)
                 .forEach(state -> units.put(state.unit().id(), state));
         return units;
-    }
-
-    private AssignmentStore.AssignmentFilter toFilter(AssignmentQuery search) {
-        LocalDate date = search.asOf() == null ? today.ofRealm() : search.asOf();
-        return new AssignmentStore.AssignmentFilter(search.orgUnitId(), filterId(search.jobTitle()),
-                filterId(search.occupation()), filterId(search.kind()), date);
     }
 
     private RefItemId filterId(RefItemCode<?> code) {

@@ -96,10 +96,23 @@ measure 'Members below a division' "/org-units/$(idOf u-1)/members?includeDescen
 measure 'Members of a team, by work location' "/org-units/$(idOf u-4321)/members?workLocation=site-0"
 measure 'Members below the company, by work location' "/org-units/$(idOf u-0)/members?includeDescendants=true&max=100&workLocation=site-0"
 measure 'Members below a division, by cost center' "/org-units/$(idOf u-1)/members?includeDescendants=true&max=1000&costCenter=cc-1"
+measure 'Members below the company, who are not seconded' "/org-units/$(idOf u-0)/members?includeDescendants=true&max=100&seconded=false"
+measure 'Members below the company, who are seconded' "/org-units/$(idOf u-0)/members?includeDescendants=true&max=100&seconded=true"
 measure 'People, first page' '/people?max=100'
 measure 'People, deep page' "/people?first=$((PEOPLE - 1000))&max=100"
 measure 'Assignments, first page' '/assignments?max=100'
 measure 'Assignments, page of 1,000' '/assignments?max=1000'
+# Most people are at the site of the company. Site 1 and cost center 1 are of one division in fifty.
+measure 'Assignments at the site of the company' '/assignments?max=100&workLocation=site-0'
+measure 'Assignments at the site of a division' '/assignments?max=100&workLocation=site-1'
+measure 'Assignments at the site of a division, count' '/assignments/count?workLocation=site-1'
+measure 'Assignments of the cost center of a division' '/assignments?max=1000&costCenter=cc-1'
+measure 'Assignments of active people' '/assignments?max=100&status=ACTIVE'
+measure 'Assignments of people who are not seconded' '/assignments?max=100&seconded=false'
+# Nobody is on leave or seconded, so these two reads look at every assignment of the date.
+measure 'Assignments of people on leave' '/assignments?max=100&status=ON_LEAVE'
+measure 'Assignments of seconded people' '/assignments?max=100&seconded=true'
+measure 'Assignments of seconded people, count' '/assignments/count?seconded=true'
 measure 'Assignments of a person' "/people/$(idOf p-12345)/assignments?includePath=true"
 measure 'History of a person' "/people/$(idOf p-12345)/history"
 # Person n moved in 2024 when n % 10 < 3.

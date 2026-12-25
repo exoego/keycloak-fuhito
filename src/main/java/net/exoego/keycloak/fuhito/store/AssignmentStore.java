@@ -10,9 +10,9 @@ import net.exoego.keycloak.fuhito.domain.AssignmentId;
 import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.MemberUnits;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
-import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
 
 /**
@@ -123,21 +123,23 @@ public interface AssignmentStore {
      * With descendants, the units come in tree order.
      * Inside one unit, the rows follow the display order, then the start of the row, then the assignment ID.
      *
-     * @param filter which assignments to take
+     * @param units the unit, and whether the units below it count
+     * @param filter the date and what to keep
      * @param after the last row of the page before, or null to start at the first row
      * @param first the number of rows to skip
      * @param max the largest number of rows to return
      * @return the rows of the page
      */
-    List<Assignment> membersOn(MemberFilter filter, MemberCursor after, int first, int max);
+    List<Assignment> membersOn(MemberUnits units, MemberFilter filter, MemberCursor after, int first, int max);
 
     /**
-     * Counts the assignments that the same filter as {@link #membersOn} keeps, on all pages.
+     * Counts the assignments that the same units and filter as {@link #membersOn} keep, on all pages.
      *
-     * @param filter the unit, the date, and what to keep
+     * @param units the unit, and whether the units below it count
+     * @param filter the date and what to keep
      * @return the number of assignments
      */
-    long countMembersOn(MemberFilter filter);
+    long countMembersOn(MemberUnits units, MemberFilter filter);
 
     /**
      * Lists the rows with a source that are valid on a date.
@@ -198,34 +200,24 @@ public interface AssignmentStore {
     void deleteAll(Collection<AssignmentRowId> rowIds);
 
     /**
-     * What a list of assignments across the realm keeps. A value that is null keeps everything.
+     * Lists a page of the rows of a date across the realm that a filter keeps, by the ID of the assignment.
      *
-     * @param orgUnitId the ID of the org unit
-     * @param jobTitleId the ID of the job title
-     * @param occupationId the ID of the occupation
-     * @param kindId the ID of the assignment kind
-     * @param date the date on which the rows hold
-     */
-    record AssignmentFilter(OrgUnitId orgUnitId, RefItemId jobTitleId, RefItemId occupationId, RefItemId kindId,
-            LocalDate date) {
-    }
-
-    /**
-     * Lists a page of the rows of a date that match a search, by the ID of the assignment.
-     *
-     * @param search what to keep
+     * @param orgUnitId the ID of an org unit to keep, or null for every unit. The units below do not count.
+     * @param filter the date and what to keep
      * @param afterAssignmentId the ID of the assignment after which the page starts, or null for the start
      * @param first the number of rows to skip
      * @param max the largest number of rows to return
      * @return the rows of the page
      */
-    List<Assignment> searchOn(AssignmentFilter search, String afterAssignmentId, int first, int max);
+    List<Assignment> searchOn(OrgUnitId orgUnitId, MemberFilter filter, String afterAssignmentId, int first,
+            int max);
 
     /**
-     * Counts the rows of a date that match a search.
+     * Counts the rows that the same unit and filter as {@link #searchOn} keep, on all pages.
      *
-     * @param search what to keep
+     * @param orgUnitId the ID of an org unit to keep, or null for every unit
+     * @param filter the date and what to keep
      * @return the number of rows
      */
-    long countSearchOn(AssignmentFilter search);
+    long countSearchOn(OrgUnitId orgUnitId, MemberFilter filter);
 }

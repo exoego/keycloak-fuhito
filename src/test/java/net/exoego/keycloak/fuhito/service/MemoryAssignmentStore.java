@@ -14,6 +14,7 @@ import net.exoego.keycloak.fuhito.domain.AssignmentRowId;
 import net.exoego.keycloak.fuhito.domain.OrgUnitId;
 import net.exoego.keycloak.fuhito.domain.MemberCursor;
 import net.exoego.keycloak.fuhito.domain.MemberFilter;
+import net.exoego.keycloak.fuhito.domain.MemberUnits;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.SourceSystem;
@@ -33,30 +34,25 @@ final class MemoryAssignmentStore implements AssignmentStore {
     MemoryPeriodOfServiceStore periodsOfService;
 
     @Override
-    public long countMembersOn(MemberFilter filter) {
-        return membersOn(filter, null, 0, Integer.MAX_VALUE).size();
+    public long countMembersOn(MemberUnits units, MemberFilter filter) {
+        return membersOn(units, filter, null, 0, Integer.MAX_VALUE).size();
     }
 
     @Override
-    public List<Assignment> membersOn(MemberFilter filter, MemberCursor after, int first, int max) {
-        List<OrgUnitId> unitIds = filter.includeDescendants()
-                ? orgUnits.treeOn(filter.hierarchyId(), filter.orgUnitId(), null, filter.date(), 0,
+    public List<Assignment> membersOn(MemberUnits units, MemberFilter filter, MemberCursor after, int first,
+            int max) {
+        List<OrgUnitId> unitIds = units.includeDescendants()
+                ? orgUnits.treeOn(units.hierarchyId(), units.orgUnitId(), null, filter.date(), 0,
                         Integer.MAX_VALUE)
                         .stream().map(placed -> placed.unit().id()).toList()
-                : List.of(filter.orgUnitId());
+                : List.of(units.orgUnitId());
         Comparator<Assignment> order = Comparator
                 .comparingInt((Assignment row) -> unitIds.indexOf(row.orgUnitId()))
                 .thenComparingInt(Assignment::displayOrder)
                 .thenComparing(row -> row.period().from())
                 .thenComparing(row -> row.assignmentId().value());
         return rowsOn(unitIds, filter.date()).stream()
-                .filter(row -> filter.occupationId() == null || filter.occupationId().equals(row.occupationId()))
-                .filter(row -> filter.jobTitleId() == null || filter.jobTitleId().equals(row.jobTitleId()))
-                .filter(row -> filter.status() == null
-                        || periodsOfService.termsOn(List.of(row.periodOfServiceId()), filter.date()).stream()
-                                .anyMatch(terms -> terms.status() == filter.status()))
-                .filter(row -> filter.seconded() == null || filter.seconded().wanted() == isSeconded(row, filter))
-                .filter(row -> filter.places() == null || isPlaced(row, filter))
+                .filter(row -> isKept(row, filter))
                 .sorted(order)
                 .filter(row -> after == null || order.compare(row, new Assignment(null, after.assignmentId(), null,
                         after.orgUnitId(), ValidPeriod.startingAt(after.validFrom()), null, null, null, null, null,
@@ -64,6 +60,17 @@ final class MemoryAssignmentStore implements AssignmentStore {
                 .skip(first)
                 .limit(max)
                 .toList();
+    }
+
+    private boolean isKept(Assignment row, MemberFilter filter) {
+        return (filter.occupationId() == null || filter.occupationId().equals(row.occupationId()))
+                && (filter.jobTitleId() == null || filter.jobTitleId().equals(row.jobTitleId()))
+                && (filter.kindId() == null || filter.kindId().equals(row.kindId()))
+                && (filter.status() == null
+                        || periodsOfService.termsOn(List.of(row.periodOfServiceId()), filter.date()).stream()
+                                .anyMatch(terms -> terms.status() == filter.status()))
+                && (filter.seconded() == null || filter.seconded().wanted() == isSeconded(row, filter))
+                && (filter.places() == null || isPlaced(row, filter));
     }
 
     private boolean isSeconded(Assignment row, MemberFilter filter) {
@@ -209,20 +216,19 @@ final class MemoryAssignmentStore implements AssignmentStore {
     }
 
     @Override
-    public List<Assignment> searchOn(AssignmentFilter search, String afterAssignmentId, int first, int max) {
+    public List<Assignment> searchOn(OrgUnitId orgUnitId, MemberFilter filter, String afterAssignmentId, int first,
+            int max) {
         return rows.stream()
-                .filter(row -> row.period().containsDate(search.date()))
-                .filter(row -> search.orgUnitId() == null || search.orgUnitId().equals(row.orgUnitId()))
-                .filter(row -> search.jobTitleId() == null || search.jobTitleId().equals(row.jobTitleId()))
-                .filter(row -> search.occupationId() == null || search.occupationId().equals(row.occupationId()))
-                .filter(row -> search.kindId() == null || search.kindId().equals(row.kindId()))
+                .filter(row -> row.period().containsDate(filter.date()))
+                .filter(row -> orgUnitId == null || orgUnitId.equals(row.orgUnitId()))
+                .filter(row -> isKept(row, filter))
                 .filter(row -> afterAssignmentId == null || row.assignmentId().value().compareTo(afterAssignmentId) > 0)
                 .sorted(Comparator.comparing(row -> row.assignmentId().value()))
                 .skip(first).limit(max).toList();
     }
 
     @Override
-    public long countSearchOn(AssignmentFilter search) {
-        return searchOn(search, null, 0, Integer.MAX_VALUE).size();
+    public long countSearchOn(OrgUnitId orgUnitId, MemberFilter filter) {
+        return searchOn(orgUnitId, filter, null, 0, Integer.MAX_VALUE).size();
     }
 }
