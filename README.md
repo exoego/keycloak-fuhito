@@ -24,16 +24,29 @@ This project has no release yet, and its API can still change.
 What works today:
 
 - Org units with a tree, dated changes, moves, and ends.
+- Several hierarchies of the same org units, such as the line organization and a regional one.
+- Lateral units outside the line organization, such as committees and project teams.
+- Rollup units that gather org units of other trees in a hierarchy of their own.
+- Mergers and splits of org units, with the units that follow them.
+- Reorganizations of many org units in one transaction.
 - People with or without a Keycloak user, with a name and a phonetic name.
 - Employments, each a person at an employer with a staff number, and their periods of service with terms that change over time, such as employment type, grade, leave, and work percentage.
+- External employers, such as a staffing agency, for people that no legal entity of the realm employs.
 - Assignments of a person to any number of org units at once, with job title, occupation, and a primary flag.
 - A work location and a cost center on each org unit, which its members take unless their assignment has its own.
 - Reporting lines, and managers derived from the heads of org units.
+- Roles over org units that are not membership, such as an approver.
 - Qualifications of people, such as licenses and certificates.
+- One call for a promotion, a move to another org unit, a transfer to another employer, a leave, and a return.
 - Reads of the state on any date, and of the full history.
+- A list of the changes that take effect in a range of dates.
 - Change orders with an approver, and a change log of every write.
-- Reorganizations of many org units in one transaction.
+- Reference data that the realm defines, such as unit types and job titles, and kinds of its own.
+- Free attributes with a name and a type that the realm defines.
+- The IDs that other systems have for each record, and a read that finds a record by one.
 - Bulk import by JSON and CSV with a dry run.
+- An export of every stored row of a realm, and a restore of it.
+- A mask and an erase of the personal data of a person who left.
 - Protocol mappers that add current assignments and roles over org units to tokens.
 - An optional link from an org unit to a Keycloak organization.
 - A sync from user attributes that an identity provider fills over SCIM.
