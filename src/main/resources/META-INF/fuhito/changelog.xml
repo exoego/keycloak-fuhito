@@ -3,28 +3,68 @@
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
 
-    <!-- From the first release on, a change of the schema is a new change set at the end, and a change set that a
-         database ran never changes. -->
+    <!-- Before the first release, this one change set creates the whole schema, and a change of the schema changes
+         it. From the first release on, a change of the schema is a new change set at the end, and a change set that
+         a database ran never changes. -->
     <changeSet id="0.1.0-schema" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_HIERARCHY">
+        <!-- PostgreSQL checks the keys and the exclusion constraints of a table in the order of this file, and then
+             its foreign keys in the order of this file. A write that breaks two rules fails with the first one, and
+             the error names it. -->
+
+        <!-- The exclusion constraints need it. A database that is not PostgreSQL fails here, so Keycloak does not
+             start on one. -->
+        <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
+
+        <createTable tableName="FUHITO_REF_KIND">
             <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_HIERARCHY" nullable="false"/>
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REF_KIND" nullable="false"/>
             </column>
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
-            <column name="CODE" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAME" type="VARCHAR(255)">
+            <column name="CODE" type="VARCHAR(32)">
                 <constraints nullable="false"/>
             </column>
             <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="FUHITO_HIERARCHY" columnNames="REALM_ID, CODE"
-                             constraintName="UK_FUHITO_HIERARCHY_CODE"/>
+        <addUniqueConstraint tableName="FUHITO_REF_KIND" columnNames="REALM_ID, CODE"
+                             constraintName="UK_FUHITO_REF_KIND_CODE"/>
+        <!-- A page of a list of an export reads the rows of the realm in the order of the ID. While the statistics
+             did not know a new realm, PostgreSQL took an index that starts with the realm for each page, and read
+             and sorted every row of the realm. The indexes named EXPORT give the rows of one realm in that order,
+             so a page stops at its end. They are on REALM_ID || '', which only the pages compare. With an index on
+             the plain realm, a read by the realm and another column, such as the user of a person, took it while
+             the statistics were old, and read every row of the realm. The erasures have UK_FUHITO_ERASURE_PERSON
+             already. -->
+        <sql>CREATE INDEX IDX_FUHITO_REF_KIND_EXPORT ON FUHITO_REF_KIND ((REALM_ID || ''), ID)</sql>
+
+        <!-- The names of a kind of reference data have one row for each language, and one row of each kind is the
+             primary one. -->
+        <createTable tableName="FUHITO_REF_KIND_NAME">
+            <column name="KIND_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LANGUAGE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="FUHITO_REF_KIND_NAME" columnNames="KIND_ID, LANGUAGE"
+                       constraintName="PK_FUHITO_REF_KIND_NAME"/>
+        <sql>
+            CREATE UNIQUE INDEX UK_FUHITO_REF_KIND_NAME_PRIMARY ON FUHITO_REF_KIND_NAME (KIND_ID)
+            WHERE IS_PRIMARY
+        </sql>
 
         <createTable tableName="FUHITO_REF_ITEM">
             <column name="ID" type="VARCHAR(36)">
@@ -39,12 +79,6 @@
             <column name="CODE" type="VARCHAR(64)">
                 <constraints nullable="false"/>
             </column>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
             <column name="DISPLAY_ORDER" type="INT" defaultValueNumeric="0">
                 <constraints nullable="false"/>
             </column>
@@ -54,44 +88,69 @@
             <column name="ACTIVE" type="BOOLEAN" defaultValueBoolean="true">
                 <constraints nullable="false"/>
             </column>
-            <column name="LEGAL_ENTITY" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
             <column name="ACTING_HEAD" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-            <column name="LATERAL_UNIT" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
             <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
                 <constraints nullable="false"/>
             </column>
+            <!-- Only a unit type has a category. -->
+            <column name="UNIT_CATEGORY" type="VARCHAR(16)"/>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_REF_ITEM" columnNames="REALM_ID, KIND, CODE"
                              constraintName="UK_FUHITO_REF_ITEM_CODE"/>
+        <sql>CREATE INDEX IDX_FUHITO_REF_ITEM_EXPORT ON FUHITO_REF_ITEM ((REALM_ID || ''), ID)</sql>
 
-        <createTable tableName="FUHITO_REF_KIND">
-            <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REF_KIND" nullable="false"/>
+        <!-- The names of a reference item have valid periods. They have one row for each language of a period with
+             the dates on each row, and one row of each period is the primary one. A missing VALID_FROM means that
+             the names hold from the start. -->
+        <createTable tableName="FUHITO_REF_ITEM_NAME">
+            <column name="PERIOD_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LANGUAGE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
             </column>
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
-            <column name="CODE" type="VARCHAR(32)">
+            <column name="REF_ITEM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VALID_FROM" type="DATE"/>
+            <column name="VALID_TO" type="DATE"/>
+            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
             <column name="NAME" type="VARCHAR(255)">
                 <constraints nullable="false"/>
             </column>
-            <column name="NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
-            <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
-                <constraints nullable="false"/>
-            </column>
         </createTable>
-        <addUniqueConstraint tableName="FUHITO_REF_KIND" columnNames="REALM_ID, CODE"
-                             constraintName="UK_FUHITO_REF_KIND_CODE"/>
+        <addPrimaryKey tableName="FUHITO_REF_ITEM_NAME" columnNames="PERIOD_ID, LANGUAGE"
+                       constraintName="PK_FUHITO_REF_ITEM_NAME"/>
+        <addUniqueConstraint tableName="FUHITO_REF_ITEM_NAME" columnNames="REF_ITEM_ID, VALID_FROM, LANGUAGE"
+                             constraintName="UK_FUHITO_REF_ITEM_NAME_FROM"/>
+        <sql>
+            CREATE UNIQUE INDEX UK_FUHITO_REF_ITEM_NAME_PRIMARY ON FUHITO_REF_ITEM_NAME (PERIOD_ID)
+            WHERE IS_PRIMARY
+        </sql>
+        <!-- Every period has one primary row, so the constraint compares those. -->
+        <sql>
+            ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
+            EXCLUDE USING gist (REF_ITEM_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (IS_PRIMARY)
+        </sql>
+        <!-- The read of what takes effect on a date finds the names of reference items by the realm and the date.
+             Without these indexes, it read the names of every realm. No other read names a start or an end of names
+             with no open one, so no other read can take them. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_FROM ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_FROM)
+            WHERE VALID_FROM IS NOT NULL
+        </sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_TO ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
 
         <createTable tableName="FUHITO_ATTRIBUTE_DEFINITION">
             <column name="ID" type="VARCHAR(36)">
@@ -122,6 +181,30 @@
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ATTRIBUTE_DEFINITION" columnNames="REALM_ID, TARGET, NAME"
                              constraintName="UK_FUHITO_ATTRIBUTE_DEFINITION_NAME"/>
+        <sql>
+            CREATE INDEX IDX_FUHITO_ATTRIBUTE_DEFINITION_EXPORT ON FUHITO_ATTRIBUTE_DEFINITION ((REALM_ID || ''), ID)
+        </sql>
+
+        <createTable tableName="FUHITO_HIERARCHY">
+            <column name="ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_HIERARCHY" nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CODE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="FUHITO_HIERARCHY" columnNames="REALM_ID, CODE"
+                             constraintName="UK_FUHITO_HIERARCHY_CODE"/>
+        <sql>CREATE INDEX IDX_FUHITO_HIERARCHY_EXPORT ON FUHITO_HIERARCHY ((REALM_ID || ''), ID)</sql>
 
         <createTable tableName="FUHITO_ORG_UNIT">
             <column name="ID" type="VARCHAR(36)">
@@ -131,7 +214,9 @@
                 <constraints nullable="false"/>
             </column>
             <column name="SOURCE" type="VARCHAR(64)"/>
-            <column name="KC_ORG_ID" type="VARCHAR(36)"/>
+            <!-- Keycloak keeps the ID of an organization in VARCHAR(255). The admin API gives a new organization a
+                 UUID, but a realm import keeps the ID that its JSON gives. -->
+            <column name="KC_ORG_ID" type="VARCHAR(255)"/>
             <column name="TIME_ZONE" type="VARCHAR(64)"/>
             <column name="DAY_START" type="VARCHAR(5)"/>
             <!-- A change of a period or of a parent of the unit counts it up too. -->
@@ -139,8 +224,14 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
+        <!-- Almost every read asks whether a unit sets its own time. Most realms have no such unit. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_ORG_UNIT_OWN_TIME ON FUHITO_ORG_UNIT (REALM_ID)
+            WHERE TIME_ZONE IS NOT NULL OR DAY_START IS NOT NULL
+        </sql>
         <addUniqueConstraint tableName="FUHITO_ORG_UNIT" columnNames="REALM_ID, KC_ORG_ID"
                              constraintName="UK_FUHITO_ORG_UNIT_KC_ORG"/>
+        <sql>CREATE INDEX IDX_FUHITO_ORG_UNIT_EXPORT ON FUHITO_ORG_UNIT ((REALM_ID || ''), ID)</sql>
 
         <createTable tableName="FUHITO_ORG_UNIT_VERSION">
             <column name="ID" type="VARCHAR(36)">
@@ -156,17 +247,6 @@
                 <constraints nullable="false"/>
             </column>
             <column name="VALID_TO" type="DATE"/>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
-            <column name="SHORT_NAME" type="VARCHAR(255)"/>
-            <column name="SHORT_NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
-            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
             <column name="UNIT_TYPE_ID" type="VARCHAR(36)"/>
             <column name="WORK_LOCATION_ID" type="VARCHAR(36)"/>
             <column name="COST_CENTER_ID" type="VARCHAR(36)"/>
@@ -177,22 +257,9 @@
                 <constraints nullable="false"/>
             </column>
             <column name="CODE" type="VARCHAR(64)"/>
-            <column name="SEARCH_NAMES" type="CLOB"/>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ORG_UNIT_VERSION" columnNames="ORG_UNIT_ID, VALID_FROM"
                              constraintName="UK_FUHITO_ORG_UNIT_VERSION_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="ORG_UNIT_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_UNIT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="UNIT_TYPE_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_TYPE"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="WORK_LOCATION_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_LOCATION"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="COST_CENTER_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_COST"/>
         <createIndex tableName="FUHITO_ORG_UNIT_VERSION" indexName="IDX_FUHITO_ORG_UNIT_VERSION_REALM">
             <column name="REALM_ID"/>
             <column name="VALID_FROM"/>
@@ -201,6 +268,65 @@
             <column name="REALM_ID"/>
             <column name="CODE"/>
         </createIndex>
+        <sql>
+            ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_CODE
+            EXCLUDE USING gist (REALM_ID WITH =, CODE WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (CODE IS NOT NULL)
+        </sql>
+        <!-- The index of the exclusion constraint on the versions of org units serves only the constraint.
+             PostgreSQL takes an index with a condition only for a read whose own conditions make it true, and no
+             read names the range of the period. A range is never null, so the constraint still covers every row.
+             Without the condition, a lookup of the versions of an org unit often took this index, and was two to
+             five times slower than in UK_FUHITO_ORG_UNIT_VERSION_FROM. The condition is not on the ID, because a
+             join by the ID makes ID IS NOT NULL true, and the names join the versions by the ID. -->
+        <sql>
+            ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
+            EXCLUDE USING gist (ORG_UNIT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
+        </sql>
+        <!-- The search for the legal entities finds their versions by the unit types that mark one. A read of every
+             version of the realm on the date took a nested loop over the versions of the realm while the statistics
+             did not know a new realm, and read every org unit for each one. -->
+        <createIndex tableName="FUHITO_ORG_UNIT_VERSION" indexName="IDX_FUHITO_ORG_UNIT_VERSION_TYPE">
+            <column name="UNIT_TYPE_ID"/>
+        </createIndex>
+        <!-- The read of what takes effect on a date finds the rows by the realm and the date. Without the indexes
+             of the dates, it read the versions of the realm for every date, and the links and the unit roles of
+             every realm. No other read names an end with no open end, so no other read can take an index of
+             VALID_TO with that condition. Many reads name a start, so the indexes of VALID_FROM of the links and
+             the unit roles are on REALM_ID || '' for the reason of the EXPORT indexes. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_ORG_UNIT_VERSION_TO ON FUHITO_ORG_UNIT_VERSION (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
+
+        <!-- The names of an org unit have one row for each language, and one row of each version is the primary
+             one. -->
+        <createTable tableName="FUHITO_ORG_UNIT_VERSION_NAME">
+            <column name="VERSION_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LANGUAGE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="SHORT_NAME" type="VARCHAR(255)"/>
+            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
+        </createTable>
+        <addPrimaryKey tableName="FUHITO_ORG_UNIT_VERSION_NAME" columnNames="VERSION_ID, LANGUAGE"
+                       constraintName="PK_FUHITO_ORG_UNIT_VERSION_NAME"/>
+        <sql>
+            CREATE UNIQUE INDEX UK_FUHITO_ORG_UNIT_VERSION_NAME_PRIMARY ON FUHITO_ORG_UNIT_VERSION_NAME (VERSION_ID)
+            WHERE IS_PRIMARY
+        </sql>
 
         <createTable tableName="FUHITO_ORG_UNIT_LINK">
             <column name="ID" type="VARCHAR(36)">
@@ -225,19 +351,28 @@
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ORG_UNIT_LINK" columnNames="HIERARCHY_ID, CHILD_ID, VALID_FROM"
                              constraintName="UK_FUHITO_ORG_UNIT_LINK_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="HIERARCHY_ID"
-                                 referencedTableName="FUHITO_HIERARCHY" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_HIERARCHY"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="CHILD_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_CHILD"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="PARENT_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_PARENT"/>
+        <!-- The index of the children of a parent starts with the parent. The default hierarchy of a new realm is
+             new too. While the statistics did not know it, a lookup of the parent of one child took an index that
+             started with the hierarchy, and read every link of the hierarchy. -->
         <createIndex tableName="FUHITO_ORG_UNIT_LINK" indexName="IDX_FUHITO_ORG_UNIT_LINK_PARENT">
-            <column name="HIERARCHY_ID"/>
             <column name="PARENT_ID"/>
+            <column name="HIERARCHY_ID"/>
         </createIndex>
+        <!-- The index of this exclusion constraint serves only the constraint too. With fresh statistics, every
+             lookup of the parent of a unit took it without the condition, and the reads were two to nine times
+             slower than with UK_FUHITO_ORG_UNIT_LINK_FROM. A read by the child alone takes the unique key with a
+             skip scan, or reads the table. -->
+        <sql>
+            ALTER TABLE FUHITO_ORG_UNIT_LINK ADD CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD
+            EXCLUDE USING gist (HIERARCHY_ID WITH =, CHILD_ID WITH =,
+            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
+        </sql>
+        <sql>CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_FROM ON FUHITO_ORG_UNIT_LINK ((REALM_ID || ''), VALID_FROM)</sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_TO ON FUHITO_ORG_UNIT_LINK (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
 
         <createTable tableName="FUHITO_ORG_UNIT_SUCCESSION">
             <column name="ID" type="VARCHAR(36)">
@@ -258,12 +393,6 @@
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ORG_UNIT_SUCCESSION" columnNames="PREDECESSOR_ID, SUCCESSOR_ID"
                              constraintName="UK_FUHITO_ORG_UNIT_SUCCESSION"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_SUCCESSION" baseColumnNames="PREDECESSOR_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_SUCCESSION_PREDECESSOR"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_SUCCESSION" baseColumnNames="SUCCESSOR_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_SUCCESSION_SUCCESSOR"/>
         <createIndex tableName="FUHITO_ORG_UNIT_SUCCESSION" indexName="IDX_FUHITO_ORG_UNIT_SUCCESSION_SUCCESSOR">
             <column name="SUCCESSOR_ID"/>
         </createIndex>
@@ -276,26 +405,91 @@
                 <constraints nullable="false"/>
             </column>
             <column name="USER_ID" type="VARCHAR(255)"/>
-            <column name="NAME" type="VARCHAR(255)"/>
-            <column name="NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
-            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
             <column name="ATTRIBUTES" type="CLOB">
                 <constraints nullable="false"/>
             </column>
             <column name="SOURCE" type="VARCHAR(64)"/>
-            <column name="SEARCH_NAMES" type="CLOB"/>
             <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
                 <constraints nullable="false"/>
             </column>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_PERSON" columnNames="REALM_ID, USER_ID"
                              constraintName="UK_FUHITO_PERSON_USER"/>
+        <sql>CREATE INDEX IDX_FUHITO_PERSON_EXPORT ON FUHITO_PERSON ((REALM_ID || ''), ID)</sql>
 
+        <!-- The names of a person have one row for each language, and one row of each person is the primary one. A
+             person with a Keycloak user may have no rows. -->
+        <createTable tableName="FUHITO_PERSON_NAME">
+            <column name="PERSON_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="LANGUAGE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="NAME" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
+        </createTable>
+        <addPrimaryKey tableName="FUHITO_PERSON_NAME" columnNames="PERSON_ID, LANGUAGE"
+                       constraintName="PK_FUHITO_PERSON_NAME"/>
+        <sql>CREATE UNIQUE INDEX UK_FUHITO_PERSON_NAME_PRIMARY ON FUHITO_PERSON_NAME (PERSON_ID) WHERE IS_PRIMARY</sql>
+        <!-- A search of people by a text reads the names of the realm. Without this index, it read the names of
+             every realm. It is on REALM_ID || '' for the reason of the EXPORT indexes. -->
+        <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
+
+        <!-- The employment is the person at an employer with a staff number, and holds its periods of service. A
+             period with a staff number joins the employment of its person, its employer, and its number. A period
+             without one gets an employment of its own. A period keeps the person and the employer of its employment
+             too, so the reads by them need no join. -->
         <createTable tableName="FUHITO_EMPLOYMENT">
             <column name="ID" type="VARCHAR(36)">
                 <constraints primaryKey="true" primaryKeyName="PK_FUHITO_EMPLOYMENT" nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PERSON_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="EMPLOYER_ID" type="VARCHAR(36)"/>
+            <column name="EXTERNAL_EMPLOYER_ID" type="VARCHAR(36)"/>
+            <column name="STAFF_NUMBER" type="VARCHAR(64)"/>
+        </createTable>
+        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="UK_FUHITO_EMPLOYMENT_STAFF_NUMBER" unique="true">
+            <column name="EMPLOYER_ID"/>
+            <column name="STAFF_NUMBER"/>
+        </createIndex>
+        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="UK_FUHITO_EMPLOYMENT_EXTERNAL_STAFF_NUMBER" unique="true">
+            <column name="EXTERNAL_EMPLOYER_ID"/>
+            <column name="STAFF_NUMBER"/>
+        </createIndex>
+        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_STAFF_NUMBER">
+            <column name="REALM_ID"/>
+            <column name="STAFF_NUMBER"/>
+        </createIndex>
+        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_PERSON">
+            <column name="PERSON_ID"/>
+        </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_EMPLOYMENT_EXPORT ON FUHITO_EMPLOYMENT ((REALM_ID || ''), ID)</sql>
+        <!-- An employer can be outside the realm, such as a staffing agency. It is a reference item of the kind
+             EXTERNAL_EMPLOYER. Every employment names a legal entity or such an item, never both. So does every
+             period of service. -->
+        <sql>
+            ALTER TABLE FUHITO_EMPLOYMENT ADD CONSTRAINT CK_FUHITO_EMPLOYMENT_EMPLOYER
+            CHECK (EMPLOYER_ID IS NOT NULL AND EXTERNAL_EMPLOYER_ID IS NULL OR EMPLOYER_ID IS NULL AND
+            EXTERNAL_EMPLOYER_ID IS NOT NULL)
+        </sql>
+
+        <createTable tableName="FUHITO_PERIOD_OF_SERVICE">
+            <column name="ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_PERIOD_OF_SERVICE" nullable="false"/>
             </column>
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
@@ -304,62 +498,69 @@
                 <constraints nullable="false"/>
             </column>
             <column name="VALID_TO" type="DATE"/>
-            <column name="STAFF_NUMBER" type="VARCHAR(64)"/>
             <column name="END_REASON_ID" type="VARCHAR(36)"/>
             <column name="SOURCE" type="VARCHAR(64)"/>
             <column name="PERSON_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
             <column name="EMPLOYER_ID" type="VARCHAR(36)"/>
-            <column name="CONTINUES_EMPLOYMENT_ID" type="VARCHAR(36)"/>
-            <!-- A change of the terms of the employment counts it up too. -->
+            <column name="CONTINUES_PERIOD_OF_SERVICE_ID" type="VARCHAR(36)"/>
+            <!-- A change of the terms of the period of service counts it up too. -->
             <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
                 <constraints nullable="false"/>
             </column>
+            <column name="EXTERNAL_EMPLOYER_ID" type="VARCHAR(36)"/>
+            <column name="EMPLOYMENT_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
         </createTable>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="END_REASON_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_END_REASON"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="PERSON_ID"
-                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_PERSON"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="EMPLOYER_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_EMPLOYER"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="CONTINUES_EMPLOYMENT_ID"
-                                 referencedTableName="FUHITO_EMPLOYMENT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_CONTINUES"/>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_STAFF_NUMBER">
-            <column name="REALM_ID"/>
-            <column name="STAFF_NUMBER"/>
-        </createIndex>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_PERSON">
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_PERSON">
             <column name="PERSON_ID"/>
         </createIndex>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_EMPLOYER">
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_EMPLOYER">
             <column name="EMPLOYER_ID"/>
         </createIndex>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_CONTINUES">
-            <column name="CONTINUES_EMPLOYMENT_ID"/>
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_CONTINUES">
+            <column name="CONTINUES_PERIOD_OF_SERVICE_ID"/>
         </createIndex>
-        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. -->
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_FROM">
+        <!-- PostgreSQL takes an index with a condition only for a read that has the same condition or a narrower
+             one. So the indexes of the dates of periods of service serve only a read that names a date. Every row
+             has a VALID_FROM, so that condition leaves out no row. When the staff number was a column of this
+             table, a check of a staff number in a realm that the statistics did not know yet often took one of
+             these indexes, because they start with the realm. Then the check read every row of the realm. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_PERIOD_OF_SERVICE_FROM ON FUHITO_PERIOD_OF_SERVICE (REALM_ID, VALID_FROM)
+            WHERE VALID_FROM IS NOT NULL
+        </sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_PERIOD_OF_SERVICE_TO ON FUHITO_PERIOD_OF_SERVICE (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
+        <!-- A read by the external employer takes the realm from the item in a sub-select, and the index ends with
+             the realm for that condition. Without it, PostgreSQL could add an index that starts with the realm and
+             read every row of the realm. -->
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER">
+            <column name="EXTERNAL_EMPLOYER_ID"/>
             <column name="REALM_ID"/>
-            <column name="VALID_FROM"/>
         </createIndex>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_TO">
-            <column name="REALM_ID"/>
-            <column name="VALID_TO"/>
+        <sql>CREATE INDEX IDX_FUHITO_PERIOD_OF_SERVICE_EXPORT ON FUHITO_PERIOD_OF_SERVICE ((REALM_ID || ''), ID)</sql>
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_EMPLOYMENT">
+            <column name="EMPLOYMENT_ID"/>
         </createIndex>
+        <sql>
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE ADD CONSTRAINT CK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER
+            CHECK (EMPLOYER_ID IS NOT NULL AND EXTERNAL_EMPLOYER_ID IS NULL OR EMPLOYER_ID IS NULL AND
+            EXTERNAL_EMPLOYER_ID IS NOT NULL)
+        </sql>
 
-        <createTable tableName="FUHITO_EMPLOYMENT_TERMS">
+        <createTable tableName="FUHITO_PERIOD_OF_SERVICE_TERMS">
             <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_EMPLOYMENT_TERMS" nullable="false"/>
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_PERIOD_OF_SERVICE_TERMS" nullable="false"/>
             </column>
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
-            <column name="EMPLOYMENT_ID" type="VARCHAR(36)">
+            <column name="PERIOD_OF_SERVICE_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
             <column name="VALID_FROM" type="DATE">
@@ -378,32 +579,47 @@
             <column name="LEAVE_REASON_ID" type="VARCHAR(36)"/>
             <column name="CONTRACT_END_DATE" type="DATE"/>
         </createTable>
-        <addUniqueConstraint tableName="FUHITO_EMPLOYMENT_TERMS" columnNames="EMPLOYMENT_ID, VALID_FROM"
-                             constraintName="UK_FUHITO_EMPLOYMENT_TERMS_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT_TERMS" baseColumnNames="EMPLOYMENT_ID"
-                                 referencedTableName="FUHITO_EMPLOYMENT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_TERMS_EMPLOYMENT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT_TERMS" baseColumnNames="EMPLOYMENT_TYPE_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_TERMS_TYPE"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT_TERMS" baseColumnNames="GRADE_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_TERMS_GRADE"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT_TERMS" baseColumnNames="LEAVE_REASON_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_TERMS_LEAVE_REASON"/>
-        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. -->
-        <createIndex tableName="FUHITO_EMPLOYMENT_TERMS" indexName="IDX_FUHITO_EMPLOYMENT_TERMS_FROM">
+        <addUniqueConstraint tableName="FUHITO_PERIOD_OF_SERVICE_TERMS" columnNames="PERIOD_OF_SERVICE_ID, VALID_FROM"
+                             constraintName="UK_FUHITO_PERIOD_OF_SERVICE_TERMS_FROM"/>
+        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. The
+             assignments, the reporting lines, and the qualifications have the same two indexes for it. -->
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE_TERMS" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_TERMS_FROM">
             <column name="REALM_ID"/>
             <column name="VALID_FROM"/>
         </createIndex>
-        <createIndex tableName="FUHITO_EMPLOYMENT_TERMS" indexName="IDX_FUHITO_EMPLOYMENT_TERMS_TO">
+        <createIndex tableName="FUHITO_PERIOD_OF_SERVICE_TERMS" indexName="IDX_FUHITO_PERIOD_OF_SERVICE_TERMS_TO">
             <column name="REALM_ID"/>
             <column name="VALID_TO"/>
         </createIndex>
+        <!-- The index of this exclusion constraint serves only the constraint too. Its condition is on the ID,
+             because no read names the ID with the period of service. Every row has an ID, so the constraint still
+             covers every row. Without the condition, a lookup of the terms of a period of service often took this
+             index, and was five to ten times slower than in UK_FUHITO_PERIOD_OF_SERVICE_TERMS_FROM. -->
+        <sql>
+            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS ADD CONSTRAINT EX_FUHITO_PERIOD_OF_SERVICE_TERMS_PERIOD
+            EXCLUDE USING gist (PERIOD_OF_SERVICE_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (ID IS NOT NULL)
+        </sql>
 
-        <!-- CONTINUES_ASSIGNMENT_ID has no foreign key. The ID of an assignment is shared by its rows, so it is
-             not a key of the table. -->
+        <!-- An assignment keeps its version in a row of its own, and the rows of its periods have none. A count-up
+             of the versions of many assignments then writes one small row for each, and no row that the exclusion
+             constraints of the periods check. -->
+        <createTable tableName="FUHITO_ASSIGNMENT_VERSION">
+            <column name="ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_ASSIGNMENT_VERSION" nullable="false"/>
+            </column>
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="FUHITO_ASSIGNMENT_VERSION" indexName="IDX_FUHITO_ASSIGNMENT_VERSION_REALM">
+            <column name="REALM_ID"/>
+        </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_VERSION_EXPORT ON FUHITO_ASSIGNMENT_VERSION ((REALM_ID || ''), ID)</sql>
+
         <createTable tableName="FUHITO_ASSIGNMENT">
             <column name="ID" type="VARCHAR(36)">
                 <constraints primaryKey="true" primaryKeyName="PK_FUHITO_ASSIGNMENT" nullable="false"/>
@@ -414,7 +630,7 @@
             <column name="ASSIGNMENT_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
-            <column name="EMPLOYMENT_ID" type="VARCHAR(36)">
+            <column name="PERIOD_OF_SERVICE_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
             <column name="ORG_UNIT_ID" type="VARCHAR(36)">
@@ -443,44 +659,13 @@
                 <constraints nullable="false"/>
             </column>
             <column name="SOURCE" type="VARCHAR(64)"/>
-            <column name="CONTINUES_ASSIGNMENT_ID" type="VARCHAR(36)"/>
-            <!-- The version of the assignment. Every row of one assignment has the same one.
-                 0.1.0-assignment-version moves it to a table of its own. -->
-            <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
-                <constraints nullable="false"/>
-            </column>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ASSIGNMENT" columnNames="ASSIGNMENT_ID, VALID_FROM"
                              constraintName="UK_FUHITO_ASSIGNMENT_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="EMPLOYMENT_ID"
-                                 referencedTableName="FUHITO_EMPLOYMENT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_EMPLOYMENT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="ORG_UNIT_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_ORG_UNIT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="JOB_TITLE_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_JOB_TITLE"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="OCCUPATION_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_OCCUPATION"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="KIND_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_KIND"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="WORK_LOCATION_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_LOCATION"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="COST_CENTER_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_COST"/>
-        <createIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_EMPLOYMENT">
-            <column name="EMPLOYMENT_ID"/>
-        </createIndex>
         <createIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_ORG_UNIT">
             <column name="ORG_UNIT_ID"/>
             <column name="VALID_FROM"/>
         </createIndex>
-        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. -->
         <createIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_FROM">
             <column name="REALM_ID"/>
             <column name="VALID_FROM"/>
@@ -489,6 +674,29 @@
             <column name="REALM_ID"/>
             <column name="VALID_TO"/>
         </createIndex>
+        <sql>
+            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
+            EXCLUDE USING gist (PERIOD_OF_SERVICE_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (IS_PRIMARY)
+        </sql>
+        <!-- A read of an assignment works out the assignments that end on its start. It looks up the assignments of
+             the periods of service of a person that end on a date. The index of the period of service has the end,
+             so the lookup reads only the rows that end on the date. -->
+        <createIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE">
+            <column name="PERIOD_OF_SERVICE_ID"/>
+            <column name="VALID_TO"/>
+        </createIndex>
+        <!-- The index of this exclusion constraint serves only the constraint too. With old and with fresh
+             statistics, every lookup of the rows of an assignment by its ID took it without the condition, and the
+             reads were two to five times slower than with UK_FUHITO_ASSIGNMENT_FROM. -->
+        <sql>
+            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
+            EXCLUDE USING gist (ASSIGNMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
+        </sql>
+        <!-- The list of assignments reads the rows of the realm in the order of the assignment. Without this index,
+             it read the rows of every realm. It is on REALM_ID || '' for the reason of the EXPORT indexes. -->
+        <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_LIST ON FUHITO_ASSIGNMENT ((REALM_ID || ''), ASSIGNMENT_ID)</sql>
 
         <createTable tableName="FUHITO_REPORTING_LINE">
             <column name="ID" type="VARCHAR(36)">
@@ -514,16 +722,12 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addForeignKeyConstraint baseTableName="FUHITO_REPORTING_LINE" baseColumnNames="MANAGER_PERSON_ID"
-                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_REPORTING_LINE_MANAGER"/>
         <createIndex tableName="FUHITO_REPORTING_LINE" indexName="IDX_FUHITO_REPORTING_LINE_ASSIGNMENT">
             <column name="ASSIGNMENT_ID"/>
         </createIndex>
         <createIndex tableName="FUHITO_REPORTING_LINE" indexName="IDX_FUHITO_REPORTING_LINE_MANAGER_PERSON">
             <column name="MANAGER_PERSON_ID"/>
         </createIndex>
-        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. -->
         <createIndex tableName="FUHITO_REPORTING_LINE" indexName="IDX_FUHITO_REPORTING_LINE_FROM">
             <column name="REALM_ID"/>
             <column name="VALID_FROM"/>
@@ -532,6 +736,7 @@
             <column name="REALM_ID"/>
             <column name="VALID_TO"/>
         </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_REPORTING_LINE_EXPORT ON FUHITO_REPORTING_LINE ((REALM_ID || ''), ID)</sql>
 
         <createTable tableName="FUHITO_UNIT_ROLE">
             <column name="ID" type="VARCHAR(36)">
@@ -540,7 +745,7 @@
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
-            <column name="EMPLOYMENT_ID" type="VARCHAR(36)">
+            <column name="PERIOD_OF_SERVICE_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
             </column>
             <column name="ORG_UNIT_ID" type="VARCHAR(36)">
@@ -560,21 +765,36 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="EMPLOYMENT_ID"
-                                 referencedTableName="FUHITO_EMPLOYMENT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_UNIT_ROLE_EMPLOYMENT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="ORG_UNIT_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_UNIT_ROLE_ORG_UNIT"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="ROLE_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_UNIT_ROLE_ROLE"/>
-        <createIndex tableName="FUHITO_UNIT_ROLE" indexName="IDX_FUHITO_UNIT_ROLE_EMPLOYMENT">
-            <column name="EMPLOYMENT_ID"/>
+        <createIndex tableName="FUHITO_UNIT_ROLE" indexName="IDX_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE">
+            <column name="PERIOD_OF_SERVICE_ID"/>
         </createIndex>
         <createIndex tableName="FUHITO_UNIT_ROLE" indexName="IDX_FUHITO_UNIT_ROLE_ORG_UNIT">
             <column name="ORG_UNIT_ID"/>
         </createIndex>
+        <!-- The index of this exclusion constraint serves only the constraint too. With old and with fresh
+             statistics, every read of unit roles by the period of service or by the org unit took it without the
+             condition, and the reads took 1.4 to 3.5 times as long as with IDX_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE
+             or IDX_FUHITO_UNIT_ROLE_ORG_UNIT. -->
+        <sql>
+            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
+            EXCLUDE USING gist (PERIOD_OF_SERVICE_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
+            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
+            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
+        </sql>
+        <!-- A page of the unit roles of one role reads them in the order of the ID. While the statistics did not
+             know a new realm, PostgreSQL found every unit role of the role, looked up the period of service and the
+             person of each one, and sorted them all for the page. This index gives them in that order, so the read
+             stops at the end of the page. A read that also names the org unit finds its rows by the unit. -->
+        <createIndex tableName="FUHITO_UNIT_ROLE" indexName="IDX_FUHITO_UNIT_ROLE_ROLE">
+            <column name="ROLE_ID"/>
+            <column name="ID"/>
+        </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_UNIT_ROLE_EXPORT ON FUHITO_UNIT_ROLE ((REALM_ID || ''), ID)</sql>
+        <sql>CREATE INDEX IDX_FUHITO_UNIT_ROLE_FROM ON FUHITO_UNIT_ROLE ((REALM_ID || ''), VALID_FROM)</sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_UNIT_ROLE_TO ON FUHITO_UNIT_ROLE (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
 
         <createTable tableName="FUHITO_QUALIFICATION">
             <column name="ID" type="VARCHAR(36)">
@@ -602,16 +822,9 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addForeignKeyConstraint baseTableName="FUHITO_QUALIFICATION" baseColumnNames="KIND_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_QUALIFICATION_KIND"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_QUALIFICATION" baseColumnNames="PERSON_ID"
-                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_QUALIFICATION_PERSON"/>
         <createIndex tableName="FUHITO_QUALIFICATION" indexName="IDX_FUHITO_QUALIFICATION_PERSON">
             <column name="PERSON_ID"/>
         </createIndex>
-        <!-- The read of what takes effect in a range of dates looks rows up by the realm and a date. -->
         <createIndex tableName="FUHITO_QUALIFICATION" indexName="IDX_FUHITO_QUALIFICATION_FROM">
             <column name="REALM_ID"/>
             <column name="VALID_FROM"/>
@@ -620,6 +833,7 @@
             <column name="REALM_ID"/>
             <column name="VALID_TO"/>
         </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_QUALIFICATION_EXPORT ON FUHITO_QUALIFICATION ((REALM_ID || ''), ID)</sql>
 
         <createTable tableName="FUHITO_CHANGE_ORDER">
             <column name="ID" type="VARCHAR(36)">
@@ -649,6 +863,8 @@
             <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
                 <constraints nullable="false"/>
             </column>
+            <!-- A change order can be for one org unit. One with no unit is for the whole realm. -->
+            <column name="ORG_UNIT_ID" type="VARCHAR(36)"/>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_CHANGE_ORDER" columnNames="REALM_ID, ORDER_NUMBER"
                              constraintName="UK_FUHITO_CHANGE_ORDER_NUMBER"/>
@@ -656,7 +872,13 @@
             <column name="REALM_ID"/>
             <column name="EFFECTIVE_DATE"/>
         </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_CHANGE_ORDER_EXPORT ON FUHITO_CHANGE_ORDER ((REALM_ID || ''), ID)</sql>
+        <createIndex tableName="FUHITO_CHANGE_ORDER" indexName="IDX_FUHITO_CHANGE_ORDER_ORG_UNIT">
+            <column name="ORG_UNIT_ID"/>
+        </createIndex>
 
+        <!-- An entry is a write or a propagated change. A propagated change is a change of the read of a resource
+             that nobody wrote. It names its cause, and the entry of the write that caused it. -->
         <createTable tableName="FUHITO_CHANGE_LOG">
             <column name="ID" type="VARCHAR(36)">
                 <constraints primaryKey="true" primaryKeyName="PK_FUHITO_CHANGE_LOG" nullable="false"/>
@@ -681,16 +903,17 @@
                 <constraints nullable="false"/>
             </column>
             <column name="CHANGE_ORDER_ID" type="VARCHAR(36)"/>
-            <column name="REPRESENTATION" type="CLOB"/>
             <column name="SEQUENCE_NUMBER" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
+            <column name="KIND" type="VARCHAR(16)" defaultValue="WRITE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CAUSE" type="VARCHAR(64)"/>
+            <column name="CAUSE_SEQUENCE" type="BIGINT"/>
         </createTable>
         <addUniqueConstraint tableName="FUHITO_CHANGE_LOG" columnNames="REALM_ID, SEQUENCE_NUMBER"
                              constraintName="UK_FUHITO_CHANGE_LOG_REALM_SEQUENCE"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_CHANGE_LOG" baseColumnNames="CHANGE_ORDER_ID"
-                                 referencedTableName="FUHITO_CHANGE_ORDER" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_CHANGE_LOG_ORDER"/>
         <createIndex tableName="FUHITO_CHANGE_LOG" indexName="IDX_FUHITO_CHANGE_LOG_RESOURCE">
             <column name="REALM_ID"/>
             <column name="RESOURCE_TYPE"/>
@@ -699,12 +922,24 @@
         <createIndex tableName="FUHITO_CHANGE_LOG" indexName="IDX_FUHITO_CHANGE_LOG_ORDER">
             <column name="CHANGE_ORDER_ID"/>
         </createIndex>
+        <!-- A scheduled task finds the old propagated changes of a realm by their time. The index has no row of a
+             write, which the task never removes. PostgreSQL takes it only for a read with the same condition on the
+             kind. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_CHANGE_LOG_PROPAGATED ON FUHITO_CHANGE_LOG (REALM_ID, RECORDED_AT)
+            WHERE KIND = 'PROPAGATED'
+        </sql>
 
         <createTable tableName="FUHITO_CHANGE_LOG_COUNTER">
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints primaryKey="true" primaryKeyName="PK_FUHITO_CHANGE_LOG_COUNTER" nullable="false"/>
             </column>
             <column name="LAST_SEQUENCE" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <!-- The last number of the propagated changes that the scheduled task removed, so that a read from an
+                 older number fails. -->
+            <column name="EXPIRED_SEQUENCE" type="BIGINT" defaultValueNumeric="0">
                 <constraints nullable="false"/>
             </column>
         </createTable>
@@ -732,41 +967,15 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="REALM_ID, RESOURCE_KIND, SOURCE, EXTERNAL_ID"
+        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="EXTERNAL_ID, SOURCE, RESOURCE_KIND, REALM_ID"
                              constraintName="UK_FUHITO_EXTERNAL_ID_VALUE"/>
-        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="REALM_ID, RESOURCE_KIND, RESOURCE_ID, SOURCE"
+        <!-- Each unique key of the IDs of other systems starts with the column that tells its rows apart. While the
+             statistics of a table are old, as in a long import into a new realm, the realm can look as if it had no
+             rows. Then a key that starts with the realm and the kind looks as good for a lookup by the other key,
+             and such a lookup reads every ID of the kind. -->
+        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="RESOURCE_ID, RESOURCE_KIND, REALM_ID, SOURCE"
                              constraintName="UK_FUHITO_EXTERNAL_ID_SOURCE"/>
-
-        <createTable tableName="FUHITO_IDEMPOTENCY_KEY">
-            <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_IDEMPOTENCY_KEY" nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="KEY_VALUE" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REQUEST_PATH" type="VARCHAR(512)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REQUEST_HASH" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="STATUS" type="INT">
-                <constraints nullable="false"/>
-            </column>
-            <column name="BODY" type="CLOB"/>
-            <column name="CREATED_AT" type="TIMESTAMP">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <addUniqueConstraint tableName="FUHITO_IDEMPOTENCY_KEY" columnNames="REALM_ID, KEY_VALUE, REQUEST_PATH"
-                             constraintName="UK_FUHITO_IDEMPOTENCY_KEY"/>
-        <createIndex tableName="FUHITO_IDEMPOTENCY_KEY" indexName="IDX_FUHITO_IDEMPOTENCY_KEY_CREATED">
-            <column name="REALM_ID"/>
-            <column name="CREATED_AT"/>
-        </createIndex>
+        <sql>CREATE INDEX IDX_FUHITO_EXTERNAL_ID_EXPORT ON FUHITO_EXTERNAL_ID ((REALM_ID || ''), ID)</sql>
 
         <createTable tableName="FUHITO_JOB_RUN">
             <column name="ID" type="VARCHAR(36)">
@@ -791,9 +1000,17 @@
         <addUniqueConstraint tableName="FUHITO_JOB_RUN" columnNames="REALM_ID, JOB"
                              constraintName="UK_FUHITO_JOB_RUN"/>
 
-        <createTable tableName="FUHITO_USER_MASK">
+        <!-- One row for each realm. A bulk write locks it alone, and every other write shares it. The first write
+             of a realm adds it. -->
+        <createTable tableName="FUHITO_REALM_WRITE">
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REALM_WRITE" nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="FUHITO_PERSON_MASK">
             <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_USER_MASK" nullable="false"/>
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_PERSON_MASK" nullable="false"/>
             </column>
             <column name="REALM_ID" type="VARCHAR(36)">
                 <constraints nullable="false"/>
@@ -805,8 +1022,8 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="FUHITO_USER_MASK" columnNames="REALM_ID, PERSON_ID"
-                             constraintName="UK_FUHITO_USER_MASK_PERSON"/>
+        <addUniqueConstraint tableName="FUHITO_PERSON_MASK" columnNames="REALM_ID, PERSON_ID"
+                             constraintName="UK_FUHITO_PERSON_MASK_PERSON"/>
 
         <createTable tableName="FUHITO_ERASURE">
             <column name="ID" type="VARCHAR(36)">
@@ -824,602 +1041,11 @@
         </createTable>
         <addUniqueConstraint tableName="FUHITO_ERASURE" columnNames="REALM_ID, PERSON_ID"
                              constraintName="UK_FUHITO_ERASURE_PERSON"/>
-        <!-- Almost every read asks whether a unit sets its own time. Most realms have no such unit. -->
-        <sql dbms="postgresql">
-            CREATE INDEX IDX_FUHITO_ORG_UNIT_OWN_TIME ON FUHITO_ORG_UNIT (REALM_ID)
-            WHERE TIME_ZONE IS NOT NULL OR DAY_START IS NOT NULL
-        </sql>
-        <!-- A realm gets its default hierarchy when it is created. The realms of before the extension get it here. -->
-        <sql>
-            INSERT INTO FUHITO_HIERARCHY (ID, REALM_ID, CODE, NAME)
-            SELECT r.ID, r.ID, 'default', 'Default' FROM REALM r
-        </sql>
-    </changeSet>
 
-    <changeSet id="0.1.0-btree-gist" author="keycloak-fuhito" dbms="postgresql">
-        <sql>CREATE EXTENSION IF NOT EXISTS btree_gist</sql>
-    </changeSet>
-    <changeSet id="0.1.0-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
-            EXCLUDE USING gist (ORG_UNIT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_CODE
-            EXCLUDE USING gist (REALM_ID WITH =, CODE WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (CODE IS NOT NULL)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_ORG_UNIT_LINK ADD CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD
-            EXCLUDE USING gist (HIERARCHY_ID WITH =, CHILD_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
-            EXCLUDE USING gist (ASSIGNMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PRIMARY
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (IS_PRIMARY)
-        </sql>
-        <sql>
-            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-    </changeSet>
-
-    <!-- The names of a reference item get valid periods. A missing VALID_FROM means that the names hold from the
-         start. -->
-    <changeSet id="0.1.0-ref-item-names" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_REF_ITEM_NAME">
-            <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REF_ITEM_NAME" nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REF_ITEM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="VALID_FROM" type="DATE"/>
-            <column name="VALID_TO" type="DATE"/>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAMES_I18N" type="CLOB">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <addUniqueConstraint tableName="FUHITO_REF_ITEM_NAME" columnNames="REF_ITEM_ID, VALID_FROM"
-                             constraintName="UK_FUHITO_REF_ITEM_NAME_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_REF_ITEM_NAME" baseColumnNames="REF_ITEM_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_REF_ITEM_NAME_ITEM"/>
-        <!-- Each stored item keeps its names for every date. The row of the names takes the ID of the item. -->
-        <sql>
-            INSERT INTO FUHITO_REF_ITEM_NAME (ID, REALM_ID, REF_ITEM_ID, VALID_FROM, VALID_TO, NAME, NAMES_I18N)
-            SELECT ID, REALM_ID, ID, NULL, NULL, NAME, NAMES_I18N FROM FUHITO_REF_ITEM
-        </sql>
-        <dropColumn tableName="FUHITO_REF_ITEM" columnName="NAME"/>
-        <dropColumn tableName="FUHITO_REF_ITEM" columnName="NAMES_I18N"/>
-    </changeSet>
-
-    <!-- The same as 0.1.0-no-overlap, for the names of a reference item. -->
-    <changeSet id="0.1.0-ref-item-names-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
-            EXCLUDE USING gist (REF_ITEM_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-        </sql>
-    </changeSet>
-
-    <!-- The users that the projection added to Keycloak organizations. The projection takes out only these. -->
-    <changeSet id="0.1.0-projected-members" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_PROJECTED_MEMBER">
-            <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_PROJECTED_MEMBER" nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="KC_ORG_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="USER_ID" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <addUniqueConstraint tableName="FUHITO_PROJECTED_MEMBER" columnNames="REALM_ID, KC_ORG_ID, USER_ID"
-                             constraintName="UK_FUHITO_PROJECTED_MEMBER"/>
-        <!-- The removal of a user from Keycloak removes its records. -->
-        <createIndex tableName="FUHITO_PROJECTED_MEMBER" indexName="IDX_FUHITO_PROJECTED_MEMBER_USER">
-            <column name="REALM_ID"/>
-            <column name="USER_ID"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- The change log no longer keeps the state of a resource after a write. -->
-    <changeSet id="0.1.0-change-log-without-state" author="keycloak-fuhito">
-        <dropColumn tableName="FUHITO_CHANGE_LOG" columnName="REPRESENTATION"/>
-    </changeSet>
-
-    <!-- The extension no longer keeps the responses to requests that are sent again. -->
-    <changeSet id="0.1.0-no-idempotency-key" author="keycloak-fuhito">
-        <dropTable tableName="FUHITO_IDEMPOTENCY_KEY"/>
-    </changeSet>
-
-    <!-- The names of an org unit get one row for each language, and one row of each version is the primary one.
-         Nothing was released, so the names of the stored versions do not move. -->
-    <changeSet id="0.1.0-org-unit-names" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_ORG_UNIT_VERSION_NAME">
-            <column name="VERSION_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="LANGUAGE" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="SHORT_NAME" type="VARCHAR(255)"/>
-            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
-        </createTable>
-        <addPrimaryKey tableName="FUHITO_ORG_UNIT_VERSION_NAME" columnNames="VERSION_ID, LANGUAGE"
-                       constraintName="PK_FUHITO_ORG_UNIT_VERSION_NAME"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION_NAME" baseColumnNames="VERSION_ID"
-                                 referencedTableName="FUHITO_ORG_UNIT_VERSION" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_NAME_VERSION"/>
-        <sql dbms="postgresql">
-            CREATE UNIQUE INDEX UK_FUHITO_ORG_UNIT_VERSION_NAME_PRIMARY ON FUHITO_ORG_UNIT_VERSION_NAME (VERSION_ID)
-            WHERE IS_PRIMARY
-        </sql>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="NAME"/>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="NAMES_I18N"/>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="SHORT_NAME"/>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="SHORT_NAMES_I18N"/>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="PHONETIC_NAME"/>
-        <dropColumn tableName="FUHITO_ORG_UNIT_VERSION" columnName="SEARCH_NAMES"/>
-    </changeSet>
-
-    <!-- The names of a person get one row for each language, and one row of each person is the primary one.
-         A person with a Keycloak user may have no rows. Nothing was released, so the stored names do not move. -->
-    <changeSet id="0.1.0-person-names" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_PERSON_NAME">
-            <column name="PERSON_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="LANGUAGE" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="PHONETIC_NAME" type="VARCHAR(255)"/>
-        </createTable>
-        <addPrimaryKey tableName="FUHITO_PERSON_NAME" columnNames="PERSON_ID, LANGUAGE"
-                       constraintName="PK_FUHITO_PERSON_NAME"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_PERSON_NAME" baseColumnNames="PERSON_ID"
-                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_PERSON_NAME_PERSON"/>
-        <sql dbms="postgresql">
-            CREATE UNIQUE INDEX UK_FUHITO_PERSON_NAME_PRIMARY ON FUHITO_PERSON_NAME (PERSON_ID) WHERE IS_PRIMARY
-        </sql>
-        <dropColumn tableName="FUHITO_PERSON" columnName="NAME"/>
-        <dropColumn tableName="FUHITO_PERSON" columnName="NAMES_I18N"/>
-        <dropColumn tableName="FUHITO_PERSON" columnName="PHONETIC_NAME"/>
-        <dropColumn tableName="FUHITO_PERSON" columnName="SEARCH_NAMES"/>
-    </changeSet>
-
-    <!-- The names of a reference item get one row for each language of a period, and one row of each period is
-         the primary one. A row of a period held only the dates once the names left it, so the rows of the
-         languages take its place with the dates on each row. Nothing was released, so the stored names do not
-         move. -->
-    <changeSet id="0.1.0-ref-item-names-by-language" author="keycloak-fuhito">
-        <dropTable tableName="FUHITO_REF_ITEM_NAME"/>
-        <createTable tableName="FUHITO_REF_ITEM_NAME">
-            <column name="PERIOD_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="LANGUAGE" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REF_ITEM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="VALID_FROM" type="DATE"/>
-            <column name="VALID_TO" type="DATE"/>
-            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <addPrimaryKey tableName="FUHITO_REF_ITEM_NAME" columnNames="PERIOD_ID, LANGUAGE"
-                       constraintName="PK_FUHITO_REF_ITEM_NAME"/>
-        <addUniqueConstraint tableName="FUHITO_REF_ITEM_NAME" columnNames="REF_ITEM_ID, VALID_FROM, LANGUAGE"
-                             constraintName="UK_FUHITO_REF_ITEM_NAME_FROM"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_REF_ITEM_NAME" baseColumnNames="REF_ITEM_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_REF_ITEM_NAME_ITEM"/>
-        <sql dbms="postgresql">
-            CREATE UNIQUE INDEX UK_FUHITO_REF_ITEM_NAME_PRIMARY ON FUHITO_REF_ITEM_NAME (PERIOD_ID) WHERE IS_PRIMARY
-        </sql>
-    </changeSet>
-
-    <!-- The same as 0.1.0-no-overlap, for the names of a reference item. Every period has one primary row. -->
-    <changeSet id="0.1.0-ref-item-names-by-language-no-overlap" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            ALTER TABLE FUHITO_REF_ITEM_NAME ADD CONSTRAINT EX_FUHITO_REF_ITEM_NAME_PERIOD
-            EXCLUDE USING gist (REF_ITEM_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;) WHERE (IS_PRIMARY)
-        </sql>
-    </changeSet>
-
-    <!-- The names of a kind of reference data get one row for each language, and one row of each kind is the
-         primary one. Nothing was released, so the stored names do not move. -->
-    <changeSet id="0.1.0-ref-kind-names" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_REF_KIND_NAME">
-            <column name="KIND_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="LANGUAGE" type="VARCHAR(64)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="IS_PRIMARY" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-            <column name="NAME" type="VARCHAR(255)">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <addPrimaryKey tableName="FUHITO_REF_KIND_NAME" columnNames="KIND_ID, LANGUAGE"
-                       constraintName="PK_FUHITO_REF_KIND_NAME"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_REF_KIND_NAME" baseColumnNames="KIND_ID"
-                                 referencedTableName="FUHITO_REF_KIND" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_REF_KIND_NAME_KIND"/>
-        <sql dbms="postgresql">
-            CREATE UNIQUE INDEX UK_FUHITO_REF_KIND_NAME_PRIMARY ON FUHITO_REF_KIND_NAME (KIND_ID) WHERE IS_PRIMARY
-        </sql>
-        <dropColumn tableName="FUHITO_REF_KIND" columnName="NAME"/>
-        <dropColumn tableName="FUHITO_REF_KIND" columnName="NAMES_I18N"/>
-    </changeSet>
-
-    <!-- Each unique key of the IDs of other systems starts with the column that tells its rows apart. While the
-         statistics of a table are old, as in a long import into a new realm, the realm can look as if it had no
-         rows. Then a key that starts with the realm and the kind looked as good for a lookup by the other key, and
-         such a lookup read every ID of the kind. -->
-    <changeSet id="0.1.0-external-id-keys" author="keycloak-fuhito">
-        <dropUniqueConstraint tableName="FUHITO_EXTERNAL_ID" constraintName="UK_FUHITO_EXTERNAL_ID_VALUE"/>
-        <dropUniqueConstraint tableName="FUHITO_EXTERNAL_ID" constraintName="UK_FUHITO_EXTERNAL_ID_SOURCE"/>
-        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="EXTERNAL_ID, SOURCE, RESOURCE_KIND, REALM_ID"
-                             constraintName="UK_FUHITO_EXTERNAL_ID_VALUE"/>
-        <addUniqueConstraint tableName="FUHITO_EXTERNAL_ID" columnNames="RESOURCE_ID, RESOURCE_KIND, REALM_ID, SOURCE"
-                             constraintName="UK_FUHITO_EXTERNAL_ID_SOURCE"/>
-    </changeSet>
-
-    <!-- PostgreSQL takes an index with a condition only for a read that has the same condition or a narrower one.
-         So the indexes of the dates of employments now serve only a read that names a date. Every row has a
-         VALID_FROM, so that condition leaves out no row. Before, a check of a staff number in a realm that the
-         statistics did not know yet often took one of these indexes, because they start with the realm. Then the
-         check read every employment of the realm. -->
-    <changeSet id="0.1.0-employment-date-indexes" author="keycloak-fuhito" dbms="postgresql">
-        <dropIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_FROM"/>
-        <dropIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_TO"/>
-        <sql>
-            CREATE INDEX IDX_FUHITO_EMPLOYMENT_FROM ON FUHITO_EMPLOYMENT (REALM_ID, VALID_FROM)
-            WHERE VALID_FROM IS NOT NULL
-        </sql>
-        <sql>
-            CREATE INDEX IDX_FUHITO_EMPLOYMENT_TO ON FUHITO_EMPLOYMENT (REALM_ID, VALID_TO) WHERE VALID_TO IS NOT NULL
-        </sql>
-    </changeSet>
-
-    <!-- The index of the children of a parent starts with the parent. The default hierarchy of a new realm is new
-         too. While the statistics did not know it, a lookup of the parent of one child took this index with only the
-         hierarchy, and read every link of the hierarchy. -->
-    <changeSet id="0.1.0-org-unit-link-parent-index" author="keycloak-fuhito">
-        <dropIndex tableName="FUHITO_ORG_UNIT_LINK" indexName="IDX_FUHITO_ORG_UNIT_LINK_PARENT"/>
-        <createIndex tableName="FUHITO_ORG_UNIT_LINK" indexName="IDX_FUHITO_ORG_UNIT_LINK_PARENT">
-            <column name="PARENT_ID"/>
-            <column name="HIERARCHY_ID"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- The index of the exclusion constraint on the terms now serves only the constraint. PostgreSQL takes an index
-         with a condition only for a read that has the condition too, and no read names the ID with the employment.
-         Every row has an ID, so the constraint still covers every row. Before, a lookup of the terms of an
-         employment often took this index, and was five to ten times slower than in UK_FUHITO_EMPLOYMENT_TERMS_FROM. -->
-    <changeSet id="0.1.0-employment-terms-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>ALTER TABLE FUHITO_EMPLOYMENT_TERMS DROP CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS ADD CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (ID IS NOT NULL)
-        </sql>
-    </changeSet>
-
-    <!-- The index of the exclusion constraint on the versions of org units now serves only the constraint, as the one
-         of the terms does. PostgreSQL takes an index with a condition only for a read whose own conditions make it
-         true. A join by the ID makes ID IS NOT NULL true, and the names join the versions by the ID. No read names
-         the range of the period, so the condition is on the range. A range is never null, so the constraint still
-         covers every row. Before, a lookup of the versions of an org unit often took this index, and was two to five
-         times slower than in UK_FUHITO_ORG_UNIT_VERSION_FROM. -->
-    <changeSet id="0.1.0-org-unit-version-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>ALTER TABLE FUHITO_ORG_UNIT_VERSION DROP CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_ORG_UNIT_VERSION ADD CONSTRAINT EX_FUHITO_ORG_UNIT_VERSION_PERIOD
-            EXCLUDE USING gist (ORG_UNIT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
-        </sql>
-    </changeSet>
-
-    <!-- The index of the exclusion constraint on the links now serves only the constraint, as the one of the versions
-         does. With fresh statistics, every lookup of the parent of a unit took this index, and the reads were two to
-         nine times slower than with UK_FUHITO_ORG_UNIT_LINK_FROM. A read by the child alone now takes the unique key
-         with a skip scan, or reads the table. -->
-    <changeSet id="0.1.0-org-unit-link-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>ALTER TABLE FUHITO_ORG_UNIT_LINK DROP CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_ORG_UNIT_LINK ADD CONSTRAINT EX_FUHITO_ORG_UNIT_LINK_PERIOD
-            EXCLUDE USING gist (HIERARCHY_ID WITH =, CHILD_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
-        </sql>
-    </changeSet>
-
-    <!-- A unit type can mark rollup units, which gather units in another hierarchy and are not in the default one. -->
-    <changeSet id="0.1.0-ref-item-rollup-unit" author="keycloak-fuhito">
-        <addColumn tableName="FUHITO_REF_ITEM">
-            <column name="ROLLUP_UNIT" type="BOOLEAN" defaultValueBoolean="false">
-                <constraints nullable="false"/>
-            </column>
-        </addColumn>
-    </changeSet>
-
-    <!-- An employment can name an employer outside the realm, such as a staffing agency. It is a reference item of the
-         kind EXTERNAL_EMPLOYER. Every employment names a legal entity or such an item, never both. A read by the
-         item takes the realm from the item in a sub-select, and the index ends with the realm for that condition.
-         Without it, PostgreSQL could add an index that starts with the realm and read every row of the realm. -->
-    <changeSet id="0.1.0-employment-external-employer" author="keycloak-fuhito">
-        <addColumn tableName="FUHITO_EMPLOYMENT">
-            <column name="EXTERNAL_EMPLOYER_ID" type="VARCHAR(36)"/>
-        </addColumn>
-        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="EXTERNAL_EMPLOYER_ID"
-                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER"/>
-        <createIndex tableName="FUHITO_EMPLOYMENT" indexName="IDX_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER">
-            <column name="EXTERNAL_EMPLOYER_ID"/>
-            <column name="REALM_ID"/>
-        </createIndex>
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT ADD CONSTRAINT CK_FUHITO_EMPLOYMENT_EMPLOYER
-            CHECK ((EMPLOYER_ID IS NOT NULL AND EXTERNAL_EMPLOYER_ID IS NULL)
-            OR (EMPLOYER_ID IS NULL AND EXTERNAL_EMPLOYER_ID IS NOT NULL))
-        </sql>
-    </changeSet>
-
-    <!-- One row for each realm. A bulk write locks it alone, and every other write shares it. The first write of a
-         realm adds it. -->
-    <changeSet id="0.1.0-realm-write" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_REALM_WRITE">
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REALM_WRITE" nullable="false"/>
-            </column>
-        </createTable>
-    </changeSet>
-
-    <!-- Keycloak keeps the ID of an organization in VARCHAR(255). The admin API gives a new organization a UUID, but
-         a realm import keeps the ID that its JSON gives. In PostgreSQL a wider VARCHAR rewrites neither the table nor
-         its indexes. -->
-    <changeSet id="0.1.0-kc-org-id-length" author="keycloak-fuhito">
-        <modifyDataType tableName="FUHITO_ORG_UNIT" columnName="KC_ORG_ID" newDataType="VARCHAR(255)"/>
-        <modifyDataType tableName="FUHITO_PROJECTED_MEMBER" columnName="KC_ORG_ID" newDataType="VARCHAR(255)"/>
-    </changeSet>
-
-    <!-- An entry is a write or a propagated change. A propagated change is a change of the read of a resource that
-         nobody wrote. It names its cause, and the entry of the write that caused it. The counter keeps the last number
-         of the propagated changes that a scheduled task removed, so that a read from an older number fails. -->
-    <changeSet id="0.1.0-propagated-changes" author="keycloak-fuhito">
-        <addColumn tableName="FUHITO_CHANGE_LOG">
-            <column name="KIND" type="VARCHAR(16)" defaultValue="WRITE">
-                <constraints nullable="false"/>
-            </column>
-            <column name="CAUSE" type="VARCHAR(64)"/>
-            <column name="CAUSE_SEQUENCE" type="BIGINT"/>
-        </addColumn>
-        <addColumn tableName="FUHITO_CHANGE_LOG_COUNTER">
-            <column name="EXPIRED_SEQUENCE" type="BIGINT" defaultValueNumeric="0">
-                <constraints nullable="false"/>
-            </column>
-        </addColumn>
-    </changeSet>
-
-    <!-- The task finds the old propagated changes of a realm by their time. The index has no row of a write, which
-         the task never removes. PostgreSQL takes it only for a read with the same condition on the kind. -->
-    <changeSet id="0.1.0-propagated-changes-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            CREATE INDEX IDX_FUHITO_CHANGE_LOG_PROPAGATED ON FUHITO_CHANGE_LOG (REALM_ID, RECORDED_AT)
-            WHERE KIND = 'PROPAGATED'
-        </sql>
-    </changeSet>
-
-    <!-- A read of an assignment works out the assignments that end on its start, so no stored link names the one that
-         it continues. Nothing was released, so no link moves. -->
-    <changeSet id="0.1.0-assignment-without-continues" author="keycloak-fuhito">
-        <dropColumn tableName="FUHITO_ASSIGNMENT" columnName="CONTINUES_ASSIGNMENT_ID"/>
-    </changeSet>
-
-    <!-- That read looks up the assignments of the employments of a person that end on a date. The index of the
-         employment gets the end, so the lookup reads only the rows that end on the date. -->
-    <changeSet id="0.1.0-assignment-employment-end-index" author="keycloak-fuhito">
-        <dropIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_EMPLOYMENT"/>
-        <createIndex tableName="FUHITO_ASSIGNMENT" indexName="IDX_FUHITO_ASSIGNMENT_EMPLOYMENT">
-            <column name="EMPLOYMENT_ID"/>
-            <column name="VALID_TO"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- An assignment keeps its version in a row of its own, and the rows of its periods have none. A count-up of the
-         versions of many assignments then writes one small row for each, and no row that the exclusion constraints of
-         the periods check. Each assignment takes the version that its rows have. -->
-    <changeSet id="0.1.0-assignment-version" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_ASSIGNMENT_VERSION">
-            <column name="ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_ASSIGNMENT_VERSION" nullable="false"/>
-            </column>
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints nullable="false"/>
-            </column>
-            <column name="VERSION" type="BIGINT" defaultValueNumeric="1">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
-        <sql>
-            INSERT INTO FUHITO_ASSIGNMENT_VERSION (ID, REALM_ID, VERSION)
-            SELECT ASSIGNMENT_ID, MIN(REALM_ID), MAX(VERSION) FROM FUHITO_ASSIGNMENT GROUP BY ASSIGNMENT_ID
-        </sql>
-        <dropColumn tableName="FUHITO_ASSIGNMENT" columnName="VERSION"/>
-        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="ASSIGNMENT_ID"
-                                 referencedTableName="FUHITO_ASSIGNMENT_VERSION" referencedColumnNames="ID"
-                                 constraintName="FK_FUHITO_ASSIGNMENT_VERSION"/>
-        <createIndex tableName="FUHITO_ASSIGNMENT_VERSION" indexName="IDX_FUHITO_ASSIGNMENT_VERSION_REALM">
-            <column name="REALM_ID"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- The index of the exclusion constraint on the rows of assignments now serves only the constraint, as the one of
-         the links does. With old and with fresh statistics, every lookup of the rows of an assignment by its ID took
-         this index, and the reads were two to five times slower than with UK_FUHITO_ASSIGNMENT_FROM. -->
-    <changeSet id="0.1.0-assignment-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>ALTER TABLE FUHITO_ASSIGNMENT DROP CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_ASSIGNMENT ADD CONSTRAINT EX_FUHITO_ASSIGNMENT_PERIOD
-            EXCLUDE USING gist (ASSIGNMENT_ID WITH =, daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
-        </sql>
-    </changeSet>
-
-    <!-- The search for the legal entities finds their versions by the unit types that mark one. Before, it found every
-         version of the realm on the date and kept those with such a type. While the statistics did not know a new
-         realm, that read took a nested loop over the versions of the realm, and read every org unit for each one. -->
-    <changeSet id="0.1.0-org-unit-version-type-index" author="keycloak-fuhito">
-        <createIndex tableName="FUHITO_ORG_UNIT_VERSION" indexName="IDX_FUHITO_ORG_UNIT_VERSION_TYPE">
-            <column name="UNIT_TYPE_ID"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- The index of the exclusion constraint on unit roles now serves only the constraint, as the one of the rows of
-         assignments does. With old and with fresh statistics, every read of unit roles by the employment or by the
-         org unit took this index, and the reads took 1.4 to 3.5 times as long as with
-         IDX_FUHITO_UNIT_ROLE_EMPLOYMENT or IDX_FUHITO_UNIT_ROLE_ORG_UNIT. A read by the role alone took it with old
-         statistics, and now reads the table in no more time. -->
-    <changeSet id="0.1.0-unit-role-period-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>ALTER TABLE FUHITO_UNIT_ROLE DROP CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD</sql>
-        <sql>
-            ALTER TABLE FUHITO_UNIT_ROLE ADD CONSTRAINT EX_FUHITO_UNIT_ROLE_PERIOD
-            EXCLUDE USING gist (EMPLOYMENT_ID WITH =, ORG_UNIT_ID WITH =, ROLE_ID WITH =,
-            daterange(VALID_FROM, VALID_TO) WITH &amp;&amp;)
-            WHERE (daterange(VALID_FROM, VALID_TO) IS NOT NULL)
-        </sql>
-    </changeSet>
-
-    <!-- A page of the unit roles of one role reads them in the order of the ID. While the statistics did not know a
-         new realm, PostgreSQL found every unit role of the role, looked up the employment and the person of each one,
-         and sorted them all for the page. This index gives them in that order, so the read stops at the end of the
-         page. A read that also names the org unit finds its rows by the unit. -->
-    <changeSet id="0.1.0-unit-role-role-index" author="keycloak-fuhito">
-        <createIndex tableName="FUHITO_UNIT_ROLE" indexName="IDX_FUHITO_UNIT_ROLE_ROLE">
-            <column name="ROLE_ID"/>
-            <column name="ID"/>
-        </createIndex>
-    </changeSet>
-
-    <!-- A page of a list of an export reads the rows of the realm in the order of the ID. While the statistics did not
-         know a new realm, PostgreSQL took an index that starts with the realm for each page, and read and sorted every
-         row of the realm. These indexes give the rows of one realm in that order, so a page stops at its end. They are
-         on REALM_ID || '', which only the pages compare. With an index on the plain realm, a read by the realm and
-         another column, such as the user of a person, took it while the statistics were old, and read every row of
-         the realm. The erasures have UK_FUHITO_ERASURE_PERSON already. -->
-    <changeSet id="0.1.0-export-page-indexes" author="keycloak-fuhito" dbms="postgresql">
-        <sql>CREATE INDEX IDX_FUHITO_REF_KIND_EXPORT ON FUHITO_REF_KIND ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_REF_ITEM_EXPORT ON FUHITO_REF_ITEM ((REALM_ID || ''), ID)</sql>
-        <sql>
-            CREATE INDEX IDX_FUHITO_ATTRIBUTE_DEFINITION_EXPORT ON FUHITO_ATTRIBUTE_DEFINITION ((REALM_ID || ''), ID)
-        </sql>
-        <sql>CREATE INDEX IDX_FUHITO_HIERARCHY_EXPORT ON FUHITO_HIERARCHY ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_ORG_UNIT_EXPORT ON FUHITO_ORG_UNIT ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_PERSON_EXPORT ON FUHITO_PERSON ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_EMPLOYMENT_EXPORT ON FUHITO_EMPLOYMENT ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_VERSION_EXPORT ON FUHITO_ASSIGNMENT_VERSION ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_REPORTING_LINE_EXPORT ON FUHITO_REPORTING_LINE ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_UNIT_ROLE_EXPORT ON FUHITO_UNIT_ROLE ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_QUALIFICATION_EXPORT ON FUHITO_QUALIFICATION ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_EXTERNAL_ID_EXPORT ON FUHITO_EXTERNAL_ID ((REALM_ID || ''), ID)</sql>
-        <sql>CREATE INDEX IDX_FUHITO_CHANGE_ORDER_EXPORT ON FUHITO_CHANGE_ORDER ((REALM_ID || ''), ID)</sql>
-    </changeSet>
-
-    <!-- The extension no longer writes to Keycloak organizations, so it records no members that it added. -->
-    <changeSet id="0.1.0-without-projected-members" author="keycloak-fuhito">
-        <dropTable tableName="FUHITO_PROJECTED_MEMBER"/>
-    </changeSet>
-
-    <!-- The default hierarchy gets an ID of its own, as every other resource has. Before, it had the ID of its realm,
-         and Keycloak lets an administrator choose that ID. In a realm with the ID "count", the path of the hierarchy
-         was the path of the count. PostgreSQL checks the foreign key of the links when the statement ends, so one
-         statement changes the ID and every row that names it. -->
-    <changeSet id="0.1.0-default-hierarchy-id" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            WITH moved AS MATERIALIZED (
-                SELECT ID AS OLD_ID, CAST(gen_random_uuid() AS VARCHAR(36)) AS NEW_ID
-                FROM FUHITO_HIERARCHY WHERE ID = REALM_ID
-            ), hierarchies AS (
-                UPDATE FUHITO_HIERARCHY h SET ID = m.NEW_ID FROM moved m WHERE h.ID = m.OLD_ID
-            ), external_ids AS (
-                UPDATE FUHITO_EXTERNAL_ID x SET RESOURCE_ID = m.NEW_ID FROM moved m
-                WHERE x.RESOURCE_KIND = 'HIERARCHY' AND x.RESOURCE_ID = m.OLD_ID
-            ), entries AS (
-                UPDATE FUHITO_CHANGE_LOG c
-                SET RESOURCE_ID = m.NEW_ID, RESOURCE_PATH = 'fuhito/hierarchies/' || m.NEW_ID FROM moved m
-                WHERE c.RESOURCE_TYPE = 'FUHITO_HIERARCHY' AND c.RESOURCE_ID = m.OLD_ID
-            )
-            UPDATE FUHITO_ORG_UNIT_LINK l SET HIERARCHY_ID = m.NEW_ID FROM moved m WHERE l.HIERARCHY_ID = m.OLD_ID
-        </sql>
-    </changeSet>
-
-    <!-- A file of another system often still has a person that a mask or an erase cleared. So the realm keeps what
-         tells that an ID was removed, and nothing else. A row has no person and no time, because the change log has
-         the time of each mask and each erase. The hash is taken with a key of the realm, so the same ID gives
-         another hash in another realm. -->
-    <changeSet id="0.1.0-removed-ids" author="keycloak-fuhito">
-        <createTable tableName="FUHITO_REMOVED_ID_KEY">
-            <column name="REALM_ID" type="VARCHAR(36)">
-                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REMOVED_ID_KEY" nullable="false"/>
-            </column>
-            <column name="SECRET" type="VARCHAR(44)">
-                <constraints nullable="false"/>
-            </column>
-        </createTable>
+        <!-- A file of another system often still has a person that a mask or an erase cleared. So the realm keeps
+             what tells that an ID was removed, and nothing else. A row has no person and no time, because the
+             change log has the time of each mask and each erase. The hash is taken with a key of the realm, so the
+             same ID gives another hash in another realm. -->
         <createTable tableName="FUHITO_REMOVED_ID">
             <column name="ID" type="VARCHAR(36)">
                 <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REMOVED_ID" nullable="false"/>
@@ -1433,198 +1059,150 @@
         </createTable>
         <addUniqueConstraint tableName="FUHITO_REMOVED_ID" columnNames="REALM_ID, HASH"
                              constraintName="UK_FUHITO_REMOVED_ID_HASH"/>
-    </changeSet>
 
-    <!-- The read of what takes effect on a date finds the rows by the realm and the date. Without these indexes, it
-         read the versions of the realm for every date, and the links and the unit roles of every realm. No other read
-         names an end with no open end, so no other read can take an index of VALID_TO. Many reads name a start, so
-         the indexes of VALID_FROM are on REALM_ID || '' for the reason in 0.1.0-export-page-indexes. -->
-    <changeSet id="0.1.0-effective-change-indexes" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            CREATE INDEX IDX_FUHITO_ORG_UNIT_VERSION_TO ON FUHITO_ORG_UNIT_VERSION (REALM_ID, VALID_TO)
-            WHERE VALID_TO IS NOT NULL
-        </sql>
-        <sql>CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_FROM ON FUHITO_ORG_UNIT_LINK ((REALM_ID || ''), VALID_FROM)</sql>
-        <sql>
-            CREATE INDEX IDX_FUHITO_ORG_UNIT_LINK_TO ON FUHITO_ORG_UNIT_LINK (REALM_ID, VALID_TO)
-            WHERE VALID_TO IS NOT NULL
-        </sql>
-        <sql>CREATE INDEX IDX_FUHITO_UNIT_ROLE_FROM ON FUHITO_UNIT_ROLE ((REALM_ID || ''), VALID_FROM)</sql>
-        <sql>
-            CREATE INDEX IDX_FUHITO_UNIT_ROLE_TO ON FUHITO_UNIT_ROLE (REALM_ID, VALID_TO) WHERE VALID_TO IS NOT NULL
-        </sql>
-    </changeSet>
+        <createTable tableName="FUHITO_REMOVED_ID_KEY">
+            <column name="REALM_ID" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="PK_FUHITO_REMOVED_ID_KEY" nullable="false"/>
+            </column>
+            <column name="SECRET" type="VARCHAR(44)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
 
-    <!-- A search of people by a text reads the names of the realm. Without this index, it read the names of every
-         realm. It is on REALM_ID || '' for the reason in 0.1.0-export-page-indexes. -->
-    <changeSet id="0.1.0-person-name-realm-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
-    </changeSet>
-
-    <!-- The list of assignments reads the rows of the realm in the order of the assignment. Without this index, it read
-         the rows of every realm. The other lists in the order of the ID take the indexes of
-         0.1.0-export-page-indexes, and this one is on REALM_ID || '' for the same reason. -->
-    <changeSet id="0.1.0-assignment-list-index" author="keycloak-fuhito" dbms="postgresql">
-        <sql>CREATE INDEX IDX_FUHITO_ASSIGNMENT_LIST ON FUHITO_ASSIGNMENT ((REALM_ID || ''), ASSIGNMENT_ID)</sql>
-    </changeSet>
-
-    <!-- An employment of before is a period of service now. -->
-    <changeSet id="0.1.0-period-of-service" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT RENAME TO FUHITO_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME COLUMN CONTINUES_EMPLOYMENT_ID
-                TO CONTINUES_PERIOD_OF_SERVICE_ID;
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
-            ALTER TABLE FUHITO_ASSIGNMENT RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
-            ALTER TABLE FUHITO_UNIT_ROLE RENAME COLUMN EMPLOYMENT_ID TO PERIOD_OF_SERVICE_ID;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT PK_FUHITO_EMPLOYMENT TO PK_FUHITO_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_END_REASON
-                TO FK_FUHITO_PERIOD_OF_SERVICE_END_REASON;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_PERSON
-                TO FK_FUHITO_PERIOD_OF_SERVICE_PERSON;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_EMPLOYER
-                TO FK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_CONTINUES
-                TO FK_FUHITO_PERIOD_OF_SERVICE_CONTINUES;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER
-                TO FK_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE RENAME CONSTRAINT CK_FUHITO_EMPLOYMENT_EMPLOYER
-                TO CK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_EMPLOYMENT
-                TO FK_FUHITO_EMPLOYMENT_TERMS_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_ASSIGNMENT RENAME CONSTRAINT FK_FUHITO_ASSIGNMENT_EMPLOYMENT
-                TO FK_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_UNIT_ROLE RENAME CONSTRAINT FK_FUHITO_UNIT_ROLE_EMPLOYMENT
-                TO FK_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_STAFF_NUMBER RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_STAFF_NUMBER;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_PERSON RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_PERSON;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EMPLOYER RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_EMPLOYER;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_CONTINUES RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_CONTINUES;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_FROM RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_FROM;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_TO RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_TO;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER RENAME
-                TO IDX_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_EXPORT RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_EXPORT;
-            ALTER INDEX IDX_FUHITO_ASSIGNMENT_EMPLOYMENT RENAME TO IDX_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE;
-            ALTER INDEX IDX_FUHITO_UNIT_ROLE_EMPLOYMENT RENAME TO IDX_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE;
-            UPDATE FUHITO_EXTERNAL_ID SET RESOURCE_KIND = 'PERIOD_OF_SERVICE' WHERE RESOURCE_KIND = 'EMPLOYMENT';
-            UPDATE FUHITO_CHANGE_LOG SET RESOURCE_TYPE = 'FUHITO_PERIOD_OF_SERVICE'
-                WHERE RESOURCE_TYPE = 'FUHITO_EMPLOYMENT';
-            UPDATE FUHITO_CHANGE_LOG SET RESOURCE_PATH = 'fuhito/periods-of-service/' || SUBSTR(RESOURCE_PATH, 20)
-                WHERE RESOURCE_PATH LIKE 'fuhito/employments/%';
-        </sql>
-    </changeSet>
-
-    <!-- The employment is the person at an employer with a staff number, and holds its periods of service. A period
-         with a staff number joins the employment of its person, its employer, and its number. A period without one
-         gets an employment of its own. A period keeps the person and the employer of its employment too, so the
-         reads by them need no join. -->
-    <changeSet id="0.1.0-employment" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            CREATE TABLE FUHITO_EMPLOYMENT (
-                ID VARCHAR(36) NOT NULL CONSTRAINT PK_FUHITO_EMPLOYMENT PRIMARY KEY,
-                REALM_ID VARCHAR(36) NOT NULL,
-                PERSON_ID VARCHAR(36) NOT NULL
-                    CONSTRAINT FK_FUHITO_EMPLOYMENT_PERSON REFERENCES FUHITO_PERSON (ID),
-                EMPLOYER_ID VARCHAR(36) CONSTRAINT FK_FUHITO_EMPLOYMENT_EMPLOYER REFERENCES FUHITO_ORG_UNIT (ID),
-                EXTERNAL_EMPLOYER_ID VARCHAR(36)
-                    CONSTRAINT FK_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER REFERENCES FUHITO_REF_ITEM (ID),
-                STAFF_NUMBER VARCHAR(64),
-                CONSTRAINT CK_FUHITO_EMPLOYMENT_EMPLOYER CHECK (EMPLOYER_ID IS NOT NULL AND EXTERNAL_EMPLOYER_ID IS NULL
-                    OR EMPLOYER_ID IS NULL AND EXTERNAL_EMPLOYER_ID IS NOT NULL));
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE ADD COLUMN EMPLOYMENT_ID VARCHAR(36);
-            UPDATE FUHITO_PERIOD_OF_SERVICE p SET EMPLOYMENT_ID = n.ID
-                FROM (SELECT gen_random_uuid()::text ID, PERSON_ID, EMPLOYER_ID, EXTERNAL_EMPLOYER_ID, STAFF_NUMBER
-                    FROM FUHITO_PERIOD_OF_SERVICE WHERE STAFF_NUMBER IS NOT NULL
-                    GROUP BY PERSON_ID, EMPLOYER_ID, EXTERNAL_EMPLOYER_ID, STAFF_NUMBER) n
-                WHERE p.PERSON_ID = n.PERSON_ID AND p.STAFF_NUMBER = n.STAFF_NUMBER
-                AND p.EMPLOYER_ID IS NOT DISTINCT FROM n.EMPLOYER_ID
-                AND p.EXTERNAL_EMPLOYER_ID IS NOT DISTINCT FROM n.EXTERNAL_EMPLOYER_ID;
-            UPDATE FUHITO_PERIOD_OF_SERVICE SET EMPLOYMENT_ID = gen_random_uuid()::text WHERE EMPLOYMENT_ID IS NULL;
-            INSERT INTO FUHITO_EMPLOYMENT (ID, REALM_ID, PERSON_ID, EMPLOYER_ID, EXTERNAL_EMPLOYER_ID, STAFF_NUMBER)
-                SELECT DISTINCT EMPLOYMENT_ID, REALM_ID, PERSON_ID, EMPLOYER_ID, EXTERNAL_EMPLOYER_ID, STAFF_NUMBER
-                FROM FUHITO_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE ALTER COLUMN EMPLOYMENT_ID SET NOT NULL;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE ADD CONSTRAINT FK_FUHITO_PERIOD_OF_SERVICE_EMPLOYMENT
-                FOREIGN KEY (EMPLOYMENT_ID) REFERENCES FUHITO_EMPLOYMENT (ID);
-            CREATE INDEX IDX_FUHITO_PERIOD_OF_SERVICE_EMPLOYMENT ON FUHITO_PERIOD_OF_SERVICE (EMPLOYMENT_ID);
-            DROP INDEX IDX_FUHITO_PERIOD_OF_SERVICE_STAFF_NUMBER;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE DROP COLUMN STAFF_NUMBER;
-            CREATE UNIQUE INDEX UK_FUHITO_EMPLOYMENT_STAFF_NUMBER ON FUHITO_EMPLOYMENT (EMPLOYER_ID, STAFF_NUMBER);
-            CREATE UNIQUE INDEX UK_FUHITO_EMPLOYMENT_EXTERNAL_STAFF_NUMBER
-                ON FUHITO_EMPLOYMENT (EXTERNAL_EMPLOYER_ID, STAFF_NUMBER);
-            CREATE INDEX IDX_FUHITO_EMPLOYMENT_STAFF_NUMBER ON FUHITO_EMPLOYMENT (REALM_ID, STAFF_NUMBER);
-            CREATE INDEX IDX_FUHITO_EMPLOYMENT_PERSON ON FUHITO_EMPLOYMENT (PERSON_ID);
-            CREATE INDEX IDX_FUHITO_EMPLOYMENT_EXPORT ON FUHITO_EMPLOYMENT ((REALM_ID || ''), ID);
-        </sql>
-    </changeSet>
-
-    <!-- A unit type has one category in place of three marks that exclude each other. Only a unit type has one. -->
-    <changeSet id="0.1.0-ref-item-unit-category" author="keycloak-fuhito">
-        <addColumn tableName="FUHITO_REF_ITEM">
-            <column name="UNIT_CATEGORY" type="VARCHAR(16)"/>
-        </addColumn>
-        <sql>
-            UPDATE FUHITO_REF_ITEM SET UNIT_CATEGORY = CASE WHEN LEGAL_ENTITY THEN 'LEGAL_ENTITY'
-                WHEN LATERAL_UNIT THEN 'LATERAL_UNIT' WHEN ROLLUP_UNIT THEN 'ROLLUP_UNIT' ELSE 'ORDINARY_UNIT' END
-                WHERE KIND = 'UNIT_TYPE'
-        </sql>
-        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LEGAL_ENTITY"/>
-        <dropColumn tableName="FUHITO_REF_ITEM" columnName="LATERAL_UNIT"/>
-        <dropColumn tableName="FUHITO_REF_ITEM" columnName="ROLLUP_UNIT"/>
-    </changeSet>
-
-    <!-- A change order can be for one org unit. One with no unit is for the whole realm. -->
-    <changeSet id="0.1.0-change-order-org-unit" author="keycloak-fuhito">
-        <addColumn tableName="FUHITO_CHANGE_ORDER">
-            <column name="ORG_UNIT_ID" type="VARCHAR(36)"/>
-        </addColumn>
+        <!-- The foreign keys, in the order in which PostgreSQL checks them. -->
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="ORG_UNIT_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_UNIT"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="UNIT_TYPE_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_TYPE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="WORK_LOCATION_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_LOCATION"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION" baseColumnNames="COST_CENTER_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_COST"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="HIERARCHY_ID"
+                                 referencedTableName="FUHITO_HIERARCHY" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_HIERARCHY"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="CHILD_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_CHILD"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_LINK" baseColumnNames="PARENT_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_LINK_PARENT"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_SUCCESSION" baseColumnNames="PREDECESSOR_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_SUCCESSION_PREDECESSOR"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_SUCCESSION" baseColumnNames="SUCCESSOR_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_SUCCESSION_SUCCESSOR"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE" baseColumnNames="END_REASON_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_END_REASON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE" baseColumnNames="PERSON_ID"
+                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_PERSON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE" baseColumnNames="EMPLOYER_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_EMPLOYER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE"
+                                 baseColumnNames="CONTINUES_PERIOD_OF_SERVICE_ID"
+                                 referencedTableName="FUHITO_PERIOD_OF_SERVICE" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_CONTINUES"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE_TERMS" baseColumnNames="PERIOD_OF_SERVICE_ID"
+                                 referencedTableName="FUHITO_PERIOD_OF_SERVICE" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_TERMS_PERIOD_OF_SERVICE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE_TERMS" baseColumnNames="EMPLOYMENT_TYPE_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_TERMS_TYPE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE_TERMS" baseColumnNames="GRADE_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_TERMS_GRADE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE_TERMS" baseColumnNames="LEAVE_REASON_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_TERMS_LEAVE_REASON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="PERIOD_OF_SERVICE_ID"
+                                 referencedTableName="FUHITO_PERIOD_OF_SERVICE" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_PERIOD_OF_SERVICE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="ORG_UNIT_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_ORG_UNIT"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="JOB_TITLE_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_JOB_TITLE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="OCCUPATION_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_OCCUPATION"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="KIND_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_KIND"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="WORK_LOCATION_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_LOCATION"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="COST_CENTER_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_COST"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_REPORTING_LINE" baseColumnNames="MANAGER_PERSON_ID"
+                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_REPORTING_LINE_MANAGER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="PERIOD_OF_SERVICE_ID"
+                                 referencedTableName="FUHITO_PERIOD_OF_SERVICE" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_UNIT_ROLE_PERIOD_OF_SERVICE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="ORG_UNIT_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_UNIT_ROLE_ORG_UNIT"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_UNIT_ROLE" baseColumnNames="ROLE_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_UNIT_ROLE_ROLE"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_QUALIFICATION" baseColumnNames="KIND_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_QUALIFICATION_KIND"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_QUALIFICATION" baseColumnNames="PERSON_ID"
+                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_QUALIFICATION_PERSON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_CHANGE_LOG" baseColumnNames="CHANGE_ORDER_ID"
+                                 referencedTableName="FUHITO_CHANGE_ORDER" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_CHANGE_LOG_ORDER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ORG_UNIT_VERSION_NAME" baseColumnNames="VERSION_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT_VERSION" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ORG_UNIT_VERSION_NAME_VERSION"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERSON_NAME" baseColumnNames="PERSON_ID"
+                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERSON_NAME_PERSON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_REF_ITEM_NAME" baseColumnNames="REF_ITEM_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_REF_ITEM_NAME_ITEM"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_REF_KIND_NAME" baseColumnNames="KIND_ID"
+                                 referencedTableName="FUHITO_REF_KIND" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_REF_KIND_NAME_KIND"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE" baseColumnNames="EXTERNAL_EMPLOYER_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_EXTERNAL_EMPLOYER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_ASSIGNMENT" baseColumnNames="ASSIGNMENT_ID"
+                                 referencedTableName="FUHITO_ASSIGNMENT_VERSION" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_ASSIGNMENT_VERSION"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="PERSON_ID"
+                                 referencedTableName="FUHITO_PERSON" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_EMPLOYMENT_PERSON"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="EMPLOYER_ID"
+                                 referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_EMPLOYMENT_EMPLOYER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_EMPLOYMENT" baseColumnNames="EXTERNAL_EMPLOYER_ID"
+                                 referencedTableName="FUHITO_REF_ITEM" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_EMPLOYMENT_EXTERNAL_EMPLOYER"/>
+        <addForeignKeyConstraint baseTableName="FUHITO_PERIOD_OF_SERVICE" baseColumnNames="EMPLOYMENT_ID"
+                                 referencedTableName="FUHITO_EMPLOYMENT" referencedColumnNames="ID"
+                                 constraintName="FK_FUHITO_PERIOD_OF_SERVICE_EMPLOYMENT"/>
         <addForeignKeyConstraint baseTableName="FUHITO_CHANGE_ORDER" baseColumnNames="ORG_UNIT_ID"
                                  referencedTableName="FUHITO_ORG_UNIT" referencedColumnNames="ID"
                                  constraintName="FK_FUHITO_CHANGE_ORDER_ORG_UNIT"/>
-        <createIndex tableName="FUHITO_CHANGE_ORDER" indexName="IDX_FUHITO_CHANGE_ORDER_ORG_UNIT">
-            <column name="ORG_UNIT_ID"/>
-        </createIndex>
-    </changeSet>
 
-    <!-- The read of what takes effect on a date also finds the names of reference items by the realm and the date.
-         Without these indexes, it read the names of every realm. No other read names a start or an end of names
-         with no open one, so no other read can take them. -->
-    <changeSet id="0.1.0-effective-change-ref-item-name-indexes" author="keycloak-fuhito" dbms="postgresql">
+        <!-- A realm gets its default hierarchy when it is created. The realms of before the extension get it here.
+             Its ID is not the ID of the realm, which an administrator of Keycloak can choose. -->
         <sql>
-            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_FROM ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_FROM)
-            WHERE VALID_FROM IS NOT NULL
-        </sql>
-        <sql>
-            CREATE INDEX IDX_FUHITO_REF_ITEM_NAME_TO ON FUHITO_REF_ITEM_NAME (REALM_ID, VALID_TO)
-            WHERE VALID_TO IS NOT NULL
-        </sql>
-    </changeSet>
-    <!-- The terms are of a period of service, and the mask is of a person. -->
-    <changeSet id="0.1.0-period-of-service-terms-and-person-mask" author="keycloak-fuhito" dbms="postgresql">
-        <sql>
-            ALTER TABLE FUHITO_EMPLOYMENT_TERMS RENAME TO FUHITO_PERIOD_OF_SERVICE_TERMS;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT PK_FUHITO_EMPLOYMENT_TERMS
-                TO PK_FUHITO_PERIOD_OF_SERVICE_TERMS;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT UK_FUHITO_EMPLOYMENT_TERMS_FROM
-                TO UK_FUHITO_PERIOD_OF_SERVICE_TERMS_FROM;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT EX_FUHITO_EMPLOYMENT_TERMS_PERIOD
-                TO EX_FUHITO_PERIOD_OF_SERVICE_TERMS_PERIOD;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_PERIOD_OF_SERVICE
-                TO FK_FUHITO_PERIOD_OF_SERVICE_TERMS_PERIOD_OF_SERVICE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_TYPE
-                TO FK_FUHITO_PERIOD_OF_SERVICE_TERMS_TYPE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_GRADE
-                TO FK_FUHITO_PERIOD_OF_SERVICE_TERMS_GRADE;
-            ALTER TABLE FUHITO_PERIOD_OF_SERVICE_TERMS RENAME CONSTRAINT FK_FUHITO_EMPLOYMENT_TERMS_LEAVE_REASON
-                TO FK_FUHITO_PERIOD_OF_SERVICE_TERMS_LEAVE_REASON;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_TERMS_FROM RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_TERMS_FROM;
-            ALTER INDEX IDX_FUHITO_EMPLOYMENT_TERMS_TO RENAME TO IDX_FUHITO_PERIOD_OF_SERVICE_TERMS_TO;
-            ALTER TABLE FUHITO_USER_MASK RENAME TO FUHITO_PERSON_MASK;
-            ALTER TABLE FUHITO_PERSON_MASK RENAME CONSTRAINT PK_FUHITO_USER_MASK TO PK_FUHITO_PERSON_MASK;
-            ALTER TABLE FUHITO_PERSON_MASK RENAME CONSTRAINT UK_FUHITO_USER_MASK_PERSON TO UK_FUHITO_PERSON_MASK_PERSON;
-            UPDATE FUHITO_ATTRIBUTE_DEFINITION SET TARGET = 'PERIOD_OF_SERVICE_TERMS'
-                WHERE TARGET = 'EMPLOYMENT_TERMS';
+            INSERT INTO FUHITO_HIERARCHY (ID, REALM_ID, CODE, NAME)
+            SELECT CAST(gen_random_uuid() AS VARCHAR(36)), r.ID, 'default', 'Default' FROM REALM r
         </sql>
     </changeSet>
 
