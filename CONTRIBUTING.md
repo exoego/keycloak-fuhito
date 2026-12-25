@@ -37,6 +37,10 @@ Write a comment only for something the code cannot say, such as a reason.
 | `feature` | New feature |
 | `bug` | Something does not work |
 | `chore` | Build, CI, docs, and other upkeep |
+| `level:critical` | Hard to change after the first release, or a risk for personal data |
+| `level:recommended` | Worth doing, and can be added later without a break |
+| `level:trivial` | Small gap with an easy workaround |
+| `decision` | A comparison of options and the choice that was made |
 
 ## Build and test
 

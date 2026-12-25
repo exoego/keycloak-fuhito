@@ -29,7 +29,7 @@ What works today:
 - Assignments of a person to any number of org units at once, with job title, occupation, and a primary flag.
 - A work location and a cost center on each org unit, which its members take unless their assignment has its own.
 - Reporting lines, and managers derived from the heads of org units.
-- Qualifications of users.
+- Qualifications of people, such as licenses and certificates.
 - Reads of the state on any date, and of the full history.
 - Change orders with an approver, and a change log of every write.
 - Reorganizations of many org units in one transaction.
@@ -39,7 +39,7 @@ What works today:
 - A sync from user attributes that an identity provider fills over SCIM.
 - Messages in English and Japanese.
 
-The [open issues](https://github.com/exoego/keycloak-fuhito/issues) show what is planned next.
+The [issues with the label `decision`](https://github.com/exoego/keycloak-fuhito/issues?q=label%3Adecision) say why the design is as it is.
 
 ## Scope
 
@@ -57,6 +57,7 @@ Access control is out of scope. The caller decides who may do what with the data
 [docs/personal-data.md](docs/personal-data.md) explains what is stored about a person, and how to keep, mask, or erase it.
 [docs/keycloak-integration.md](docs/keycloak-integration.md) explains how the extension plugs into Keycloak.
 [docs/schema.md](docs/schema.md) draws the tables and their foreign keys.
+[docs/performance.md](docs/performance.md) has the numbers of a run with a large realm, and says how to repeat it.
 [docs/openapi.yaml](docs/openapi.yaml) lists every endpoint with its request and its response, as OpenAPI 3.2.
 
 ## Compatibility
@@ -79,7 +80,7 @@ A client with no such realm attribute writes for no system.
 
 A client also needs the realm to say which org units it may read and write.
 Set the realm attribute `fuhito.allowedOrgUnits.{clientId}` to `*` for the whole realm, or to IDs of org units with a space between them.
-A client with no such realm attribute writes nothing.
+A client with no such realm attribute reads and writes nothing.
 See [docs/keycloak-integration.md](docs/keycloak-integration.md).
 
 Before a realm holds data of real people, read [What an operator must know](docs/keycloak-integration.md#what-an-operator-must-know).

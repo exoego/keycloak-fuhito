@@ -113,7 +113,7 @@ The rules differ by resource, because the right answer to "what about the stored
 | Resource | Stored changes on or after the end date | Things that depend on it |
 |---|---|---|
 | Org unit | The end is rejected | The end is rejected while child units, assignments, or roles over it hold on or after the date |
-| Assignment | The end is rejected | Nothing depends on an assignment yet |
+| Assignment | The end is rejected | Its reporting lines end on the date. Those that would start on it or later are removed |
 | Period of service | They are removed | Its terms, its assignments, and its roles over org units end on the date. Those that would start later are removed |
 | Reporting line | A line has no changes | It ends when its assignment or its period of service ends |
 | Role over an org unit | A role has no changes | It ends when its period of service ends |

@@ -20,7 +20,7 @@ tags:
 - name: periods-of-service
   summary: Periods of service
   kind: nav
-  description: "Periods of service of users, with their terms over time."
+  description: "Periods of service of people, with their terms over time."
 - name: assignments
   summary: Assignments
   kind: nav
@@ -36,7 +36,7 @@ tags:
 - name: qualifications
   summary: Qualifications
   kind: nav
-  description: Licenses and certificates of users.
+  description: Licenses and certificates of people.
 - name: people
   summary: People
   kind: nav
