@@ -69,13 +69,14 @@ The link to a Keycloak user, the attributes, and the IDs of other systems have n
 - A `PUT` with no names removes the names of every period of a person with a Keycloak user. `validFrom` with no names fails with 400 and `person.valid_from_needs_names`. A person with no user still needs names.
 - A person with no names shows the name of its Keycloak user on every date. Keycloak keeps no old names.
 - `GET /people/{id}/history` and `GET /users/{userId}/history` list the names of every period in `versions`, oldest first. A person with no names has none.
+- `GET /effective-changes` lists a person on each date that its names start or change. See [Learning when a dated change takes effect](#learning-when-a-dated-change-takes-effect).
 - A write of names counts up the version of the person, and adds an entry to the change log. The change log has no name.
 - A mask and an erase remove the names of every period.
 - The reason of a change of names is not stored.
 - An import row takes `validFrom`. A new person without it gets names for every date, and a stored person without it gets the names from the effective date of the import. See [import.md](import.md#people). The CSV file of `GET /imports/csv/people` has the names of its date.
 - The export has the names of every period. A restore rejects names that overlap, names with a gap, and last names with an end.
 
-Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.theHistoryOfAPersonListsTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, `PersonNamePeriodsIT.theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
+Checked by `PersonNamePeriodsIT.aRenameFromADateKeepsTheOldNameForEarlierDates`, `PersonNamePeriodsIT.namesFromADateStartThereAndAnEarlierDateGetsThem`, `PersonNamePeriodsIT.aWriteWithNoNamesRemovesEveryPeriodOfAPersonWithAUser`, `PersonNamePeriodsIT.aWriteGivesTheEndOfTheNamesThatItChangesOrNone`, `PersonNamePeriodsIT.aMaskRemovesTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.theHistoryOfAPersonListsTheNamesOfEveryPeriod`, `PersonNamePeriodsIT.anImportRowGivesNamesFromItsDateOrFromTheEffectiveDate`, `PersonNamePeriodsIT.theCsvFileOfPeopleHasTheNamesOfItsDateAndLoadsAgainOnThatDateWithNoChange`, `EffectiveChangesIT.thePersonComesOnceOnEachDateThatItsNamesStartOrChange`, and `RealmExportIT.aRestoreKeepsEveryPeriodOfTheNamesOfAPerson`.
 
 ## Reading
 
@@ -440,7 +441,7 @@ An entry has the date, the type of the resource, its ID, and its path. It says t
 Read the resource with `asOf` to see what.
 
 - `from` is today by default, in the time zone of the realm. `to` is the day after `from` by default. The range does not include `to`.
-- The resources are org units, periods of service, assignments, reporting lines, roles over org units, qualifications, and reference items. A new parent of an org unit counts as a change of the org unit. A reference item is listed on the date that its names change.
+- The resources are org units, periods of service, assignments, reporting lines, roles over org units, qualifications, reference items, and people. A new parent of an org unit counts as a change of the org unit. A reference item and a person are listed on the date that their names start or change.
 - The entries come from the rows as they are now. A change that was removed before its date is not listed, and a change that was moved is listed on its new date.
 - A resource comes once for each date, also when several of its details change on that date.
 - The list is read in pages with `first` and `max`.

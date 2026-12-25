@@ -29,6 +29,8 @@ public record EffectiveChange(LocalDate date, DatedResource kind, String resourc
         /** A role over an org unit. */
         UNIT_ROLE,
         /** The names of a reference item. */
-        REF_ITEM
+        REF_ITEM,
+        /** The names of a person. */
+        PERSON
     }
 }

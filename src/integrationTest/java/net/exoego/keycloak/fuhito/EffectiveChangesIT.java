@@ -103,6 +103,27 @@ class EffectiveChangesIT {
     }
 
     @Test
+    void thePersonComesOnceOnEachDateThatItsNamesStartOrChange() throws Exception {
+        String names = "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": {\"name\": \"%s\"}, "
+                + "\"en\": {\"name\": \"%s\"}}, \"validFrom\": \"%s\"}";
+        String person = createdId(api.postJson("/people", names.formatted("山田 花子", "Hanako Yamada", "2041-01-01")));
+        assertEquals(200, api.putWithVersion("/people/" + person,
+                names.formatted("佐藤 花子", "Hanako Sato", "2041-04-01")).statusCode());
+
+        HttpResponse<String> response = api.sendGet("/effective-changes?from=2041-01-01&to=2042-01-01");
+
+        // The names of two languages start on each date, and the names of before end on the second.
+        assertEquals(List.of("2041-01-01 FUHITO_PERSON " + person, "2041-04-01 FUHITO_PERSON " + person),
+                entriesOf(response));
+        assertEquals("fuhito/people/" + person, Api.jsonBody(response).get(0).get("resourcePath").asText());
+        assertEquals(2, api.readCount("/effective-changes/count?from=2041-01-01&to=2042-01-01"));
+        assertEquals("佐藤 花子", Api.jsonBody(api.sendGet("/people/" + person + "?asOf=2041-04-01")).get("name")
+                .asText());
+        assertEquals("山田 花子", Api.jsonBody(api.sendGet("/people/" + person + "?asOf=2041-03-31")).get("name")
+                .asText());
+    }
+
+    @Test
     void pagesTheEntries() throws Exception {
         List<String> all = entriesOf(api.sendGet("/effective-changes?from=2030-01-01&to=2040-01-01"));
 

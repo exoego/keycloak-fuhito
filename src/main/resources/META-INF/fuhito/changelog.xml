@@ -458,6 +458,17 @@
         <!-- A search of people by a text reads the names of the realm. Without this index, it read the names of
              every realm. It is on REALM_ID || '' for the reason of the EXPORT indexes. -->
         <sql>CREATE INDEX IDX_FUHITO_PERSON_NAME_REALM ON FUHITO_PERSON_NAME ((REALM_ID || ''), PERSON_ID)</sql>
+        <!-- The read of what takes effect on a date finds the names of people by the realm and the date. Without
+             these indexes, it read the names of every realm. No other read names a start or an end of names with no
+             open one, so no other read can take them. -->
+        <sql>
+            CREATE INDEX IDX_FUHITO_PERSON_NAME_FROM ON FUHITO_PERSON_NAME (REALM_ID, VALID_FROM)
+            WHERE VALID_FROM IS NOT NULL
+        </sql>
+        <sql>
+            CREATE INDEX IDX_FUHITO_PERSON_NAME_TO ON FUHITO_PERSON_NAME (REALM_ID, VALID_TO)
+            WHERE VALID_TO IS NOT NULL
+        </sql>
 
         <!-- The employment is the person at an employer with a staff number, and holds its periods of service. A
              period with a staff number joins the employment of its person, its employer, and its number. A period
