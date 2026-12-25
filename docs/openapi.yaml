@@ -6755,6 +6755,44 @@ paths:
           $ref: "#/components/responses/Conflict"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /employments/count:
+    get:
+      summary: Counts the employments that `GET /employments` lists with the same
+        filters.
+      operationId: countEmployments
+      tags:
+      - employments
+      parameters:
+      - description: "The ID of the person, to keep."
+        name: personId
+        in: query
+        schema:
+          $ref: "#/components/schemas/PersonId"
+      - description: "A staff number to keep. With `employerId` or `externalEmployer`,\
+          \ it finds one employment at most."
+        name: staffNumber
+        in: query
+        schema:
+          $ref: "#/components/schemas/StaffNumber"
+      - $ref: "#/components/parameters/employerId"
+      - $ref: "#/components/parameters/externalEmployer"
+      responses:
+        "200":
+          description: The number of employments on all pages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Count"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /employments/{id}:
     get:
       summary: Returns an employment with its periods of service.

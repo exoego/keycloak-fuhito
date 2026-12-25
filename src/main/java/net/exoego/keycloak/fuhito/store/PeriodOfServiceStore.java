@@ -67,6 +67,14 @@ public interface PeriodOfServiceStore {
     List<Employment> searchEmployments(EmploymentSearch search, String afterId, int first, int max);
 
     /**
+     * Counts the employments that match every filter that is set.
+     *
+     * @param search the filters
+     * @return the number of employments
+     */
+    long countEmployments(EmploymentSearch search);
+
+    /**
      * Lists the periods of service of several employments, oldest first.
      *
      * @param employmentIds the IDs of the employments

@@ -723,7 +723,7 @@ A list that grows with the realm is read in pages. These lists take `first` and 
 
 - `GET /org-units`, and the children, the subtree, the members, and the role holders of an org unit.
 - `GET /people`, and the reports and the unit roles of a person. The same reads by the ID of a Keycloak user under `/users/{userId}` are paged too.
-- `GET /periods-of-service`, `GET /assignments`, `GET /qualifications`, and `GET /unit-roles`.
+- `GET /employments`, `GET /periods-of-service`, `GET /assignments`, `GET /qualifications`, and `GET /unit-roles`.
 - `GET /hierarchies` and `GET /ref-items`.
 - `GET /change-orders`, the writes of a change order, `GET /change-log`, and `GET /effective-changes`.
 
@@ -731,7 +731,7 @@ A list that grows with the realm is read in pages. These lists take `first` and 
 `max` is 100 by default, and takes a number from 0 to 1000. `first` takes a number from 0. A number outside these limits fails with 400 and `invalid.out_of_range`, which names the parameter and the limits. It is not read as another number.
 A read with fewer entries than `max` has reached the end.
 
-A list that has a cursor is better read with it. These are the lists of org units, people, periods of service, assignments, qualifications, and unit roles, and the members of an org unit.
+A list that has a cursor is better read with it. These are the lists of org units, people, employments, periods of service, assignments, qualifications, and unit roles, and the members of an org unit.
 
 - A response with a full page has the header `Link` with the URL of the next page and `rel="next"`. Follow it until a response has no such header.
 - The URL has the parameter `after` with a cursor. The cursor says where the next page starts, so a late page costs as much as the first one. With `first`, the database counts past every skipped row.
