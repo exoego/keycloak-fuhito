@@ -896,7 +896,7 @@ The database applies the filters, the order, and the page.
 | `/staff` | A shortcut that starts a period of service and adds its first assignment in one call |
 | `/org-units/{id}/members` | Who works in an org unit on a date, with or without the units below. This list and the list of `/assignments` have the same shape and take the same seven filters. These are `jobTitle`, `occupation`, `kind`, `status`, `seconded`, `workLocation`, and `costCenter` |
 | `/people/{id}/assignments` | Where a person works on a date |
-| `/people/{id}/history` | Every period of service and assignment of a person |
+| `/people/{id}/history` | Every period of the names, every period of service, and every assignment of a person |
 | `/people/{id}/mask` | Clears what identifies a person who left, and keeps the records. A `DELETE` takes the mask away |
 | `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
 | `/qualifications` | Licenses and certificates of people. The list finds them by kind and date |
