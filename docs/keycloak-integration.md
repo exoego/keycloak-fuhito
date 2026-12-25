@@ -897,7 +897,7 @@ The database applies the filters, the order, and the page.
 | `/people/{id}/data` | Erases everything about one person, for a request to delete personal data. It needs `fuhito-erase` |
 | `/qualifications` | Licenses and certificates of people. The list finds them by kind and date |
 | `/reporting-lines` | Links from an assignment to a manager |
-| `/unit-roles` | Roles of periods of service over org units that are not membership. The list has the roles of a date across the realm, by role and org unit |
+| `/unit-roles` | Roles of periods of service over org units that are not membership. The list has the roles of a date across the realm, by role and org unit. An entry of this list and of the two lists below has the names of the org unit and of the role on the date. `GET /unit-roles/{id}` has the role with the IDs that other systems have for it |
 | `/org-units/{id}/role-holders` | Who has a role over an org unit on a date, also from a unit above. `nearest=true` keeps only the nearest holders of each role |
 | `/people/{id}/unit-roles` | The roles over org units of a person on a date |
 | `/attribute-definitions` | The names and types of the free attributes of each kind of resource |

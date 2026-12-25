@@ -268,15 +268,15 @@ public class PeopleResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> listPersonUnitRoles(
+    public List<RoleHolderRepresentation> listPersonUnitRoles(
             @Parameter(ref = "id") @PathParam("id") PersonId id,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
             @Parameter(ref = "max") @QueryParam("max") Integer max) {
         context.requireRead();
-        return Calls.runOperation(context, () -> UnitRolesResource.toRepresentations(reads.unitRoles()
+        return Calls.runOperation(context, () -> RoleHolderRepresentation.ofHolders(reads.unitRoles()
                 .ofPerson(service.getPerson(id).person().id(), asOf, Page.ofRequest(first, max)),
-                reads.externalIds()));
+                context.nameLanguage()));
     }
 
     @GET

@@ -279,10 +279,8 @@ class ExternalIdsIT {
         }
 
         // A list reads the IDs of every entry at once.
-        String person = staff.get("periodOfService").get("personId").asText();
         Map<String, String> lists = Map.of("/ref-kinds", "K-1", "/ref-items?kind=site", "I-1",
-                "/attribute-definitions", "D-1", "/hierarchies", "H-1", "/change-orders", "O-1",
-                "/people/" + person + "/unit-roles", "R-1", "/org-units/" + unit + "/role-holders", "R-1");
+                "/attribute-definitions", "D-1", "/hierarchies", "H-1", "/change-orders", "O-1");
         for (Map.Entry<String, String> list : lists.entrySet()) {
             List<String> ids = new ArrayList<>();
             okBody(api.sendGet(list.getKey())).forEach(entry -> entry.path("externalIds")

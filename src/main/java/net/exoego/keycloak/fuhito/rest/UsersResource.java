@@ -340,7 +340,7 @@ public class UsersResource {
     @BadRequest
     @NotFound
     @ApiErrors
-    public List<UnitRoleRepresentation> listUserUnitRoles(
+    public List<RoleHolderRepresentation> listUserUnitRoles(
             @Parameter(ref = "userId") @PathParam("userId") String userText,
             @Parameter(ref = "asOf") @QueryParam("asOf") LocalDate asOf,
             @Parameter(ref = "first") @QueryParam("first") Integer first,
@@ -350,8 +350,9 @@ public class UsersResource {
         return Calls.runOperation(context, () -> {
             requireKnown(userId);
             return people.ofUser(userId)
-                    .map(person -> UnitRolesResource.toRepresentations(
-                            unitRoles.ofPerson(person.id(), asOf, Page.ofRequest(first, max)), externalIds))
+                    .map(person -> RoleHolderRepresentation.ofHolders(
+                            unitRoles.ofPerson(person.id(), asOf, Page.ofRequest(first, max)),
+                            context.nameLanguage()))
                     .orElse(List.of());
         });
     }

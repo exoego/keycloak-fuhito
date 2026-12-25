@@ -325,8 +325,8 @@ public class UnitRoleService {
     }
 
     /**
-     * Lists a page of the roles over an org unit on a date. These are the roles over the unit, and the roles over a
-     * unit above in the default hierarchy that cover the units below. The nearest unit comes first.
+     * Lists a page of the roles over an org unit on a date, with their names. These are the roles over the unit, and
+     * the roles over a unit above in the default hierarchy that cover the units below. The nearest unit comes first.
      *
      * @param orgUnitId the ID of the org unit
      * @param role the code of the role to keep, or null for every role
@@ -336,11 +336,11 @@ public class UnitRoleService {
      * @return the roles of the page
      * @throws FuhitoException when the org unit does not exist or the role is unknown
      */
-    public List<View> listHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf,
+    public List<Holder> listHolders(OrgUnitId orgUnitId, UnitRoleCode role, boolean nearest, LocalDate asOf,
             Page page) {
         OverUnit read = overUnit(orgUnitId, role, asOf);
-        return toViews(store.holdersOn(new HolderFilter(sources.orgUnits().defaultHierarchyId(), orgUnitId,
-                read.roleId(), nearest, read.date()), page.first(), page.max()));
+        return withNames(store.holdersOn(new HolderFilter(sources.orgUnits().defaultHierarchyId(), orgUnitId,
+                read.roleId(), nearest, read.date()), page.first(), page.max()), read.date());
     }
 
     /**
@@ -371,15 +371,16 @@ public class UnitRoleService {
     }
 
     /**
-     * Lists a page of the roles of a person on a date.
+     * Lists a page of the roles of a person on a date, with their names.
      *
      * @param personId the ID of the person
      * @param asOf the date, or null for today of the realm
      * @param page the part of the list to return
      * @return the roles of the page, in the order of their start
      */
-    public List<View> ofPerson(PersonId personId, LocalDate asOf, Page page) {
-        return toViews(store.ofPersonOn(personId, dateOfRealm(asOf), page.first(), page.max()));
+    public List<Holder> ofPerson(PersonId personId, LocalDate asOf, Page page) {
+        LocalDate date = dateOfRealm(asOf);
+        return withNames(store.ofPersonOn(personId, date, page.first(), page.max()), date);
     }
 
     /**
