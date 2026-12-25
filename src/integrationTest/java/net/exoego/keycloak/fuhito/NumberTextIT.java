@@ -37,7 +37,8 @@ class NumberTextIT {
             "/attribute-definitions/x", "/change-orders/x", "/periods-of-service/x/end", "/periods-of-service/x",
             "/external-ids",
             "/hierarchies/x", "/org-units/x/end", "/org-units/x/organization", "/org-units/x", "/people/x/data",
-            "/people/x", "/qualifications/x", "/ref-items/x", "/ref-kinds/x", "/reporting-lines/x", "/unit-roles/x");
+            "/people/x", "/qualifications/x", "/ref-items/x", "/ref-kinds/x", "/reporting-lines/x/end",
+            "/reporting-lines/x", "/unit-roles/x/end", "/unit-roles/x");
 
     private static final String SETUP = """
             {"effectiveDate": "2026-04-01",

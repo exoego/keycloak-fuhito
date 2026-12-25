@@ -334,10 +334,8 @@ class ReportingLineServiceTest {
                 LocalDate.parse("2027-04-01")).period().to());
         assertEquals(LocalDate.of(2027, 1, 1), service.endReportingLine(line.id(),
                 LocalDate.parse("2027-01-01")).period().to());
-        for (LocalDate date : List.of(LocalDate.parse("2026-10-01"), LocalDate.parse("2027-01-02"))) {
-            assertEquals("invalid.period",
-                    assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(), date)).errorCode());
-        }
+        assertEquals("invalid.period", assertThrows(FuhitoException.class,
+                () -> service.endReportingLine(line.id(), LocalDate.parse("2026-10-01"))).errorCode());
         assertEquals("invalid.required",
                 assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(), null)).errorCode());
 
@@ -351,6 +349,38 @@ class ReportingLineServiceTest {
                 assertThrows(FuhitoException.class, () -> service.endReportingLine(line.id(),
                 LocalDate.parse("2027-01-01")))
                         .errorCode());
+    }
+
+    @Test
+    void anEndMovesLaterAndGoesAwayUnderTheRulesOfANewLine() {
+        assignments.endAssignment(nurseA, LocalDate.parse("2028-04-01"));
+        ReportingLine first = service.addReportingLine(nurseA, DIRECTOR, LineKind.SOLID, LocalDate.parse("2026-10-01"),
+                LocalDate.parse("2027-01-01"));
+
+        assertEquals(LocalDate.of(2027, 4, 1), service.endReportingLine(first.id(),
+                LocalDate.parse("2027-04-01")).period().to());
+        assertEquals("reporting_line.outside_assignment", assertThrows(FuhitoException.class,
+                () -> service.endReportingLine(first.id(), LocalDate.parse("2028-04-02"))).errorCode());
+        // With no end of its own, the line lasts as long as its assignment.
+        assertEquals(LocalDate.of(2028, 4, 1), service.removeEnd(first.id()).period().to());
+
+        service.endReportingLine(first.id(), LocalDate.parse("2027-04-01"));
+        ReportingLine next = service.addReportingLine(nurseA, PROJECT_LEAD, LineKind.SOLID,
+                LocalDate.parse("2027-07-01"), null);
+        FuhitoException shared = assertThrows(FuhitoException.class,
+                () -> service.endReportingLine(first.id(), LocalDate.parse("2027-07-02")));
+        assertEquals("reporting_line.solid_exists", shared.errorCode());
+        assertEquals(next.id().value(), shared.messageParams().get("lineId"));
+        assertEquals("reporting_line.solid_exists", assertThrows(FuhitoException.class,
+                () -> service.removeEnd(first.id())).errorCode());
+        assertEquals(LocalDate.of(2027, 7, 1), service.endReportingLine(first.id(),
+                LocalDate.parse("2027-07-01")).period().to());
+        // A dotted line can share its dates with a solid line.
+        ReportingLine dotted = service.addReportingLine(nurseA, PROJECT_LEAD, LineKind.DOTTED,
+                LocalDate.parse("2026-10-01"), LocalDate.parse("2027-01-01"));
+        assertEquals(LocalDate.of(2028, 4, 1), service.removeEnd(dotted.id()).period().to());
+        assertEquals("reporting_line.not_found", assertThrows(FuhitoException.class,
+                () -> service.removeEnd(TestIds.lineId("nope"))).errorCode());
     }
 
     @Test

@@ -10471,8 +10471,49 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /reporting-lines/{id}/end:
+    delete:
+      summary: Removes the end of a reporting line.
+      description: The line then lasts as long as its assignment. A solid line that
+        would then share a date with another solid line of the assignment fails with
+        409 and `reporting_line.solid_exists`.
+      operationId: removeReportingLineEnd
+      tags:
+      - reporting-lines
+      parameters:
+      - description: The version of the line that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: The changed line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportingLine"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     put:
-      summary: Ends a reporting line earlier.
+      summary: Sets the end of a reporting line.
+      description: The end can move earlier or later. A later end that takes the line
+        out of its assignment fails with 409 and `reporting_line.outside_assignment`.
+        A later end of a solid line that would then share a date with another solid
+        line of the assignment fails with 409 and `reporting_line.solid_exists`.
       operationId: endReportingLine
       tags:
       - reporting-lines
@@ -10821,8 +10862,52 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /unit-roles/{id}/end:
+    delete:
+      summary: Removes the end of a role over an org unit.
+      description: The role then lasts as long as its period of service. A role that
+        would then last longer than its org unit fails with 409 and `unit_role.org_unit_not_valid`.
+        A role that would then share a date with the same role of the period of service
+        over the unit fails with 409 and `unit_role.overlap`.
+      operationId: removeUnitRoleEnd
+      tags:
+      - unit-roles
+      parameters:
+      - description: The version of the role that the caller read.
+        required: true
+        name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: "#/components/parameters/changeOrder"
+      - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: The role with no end of its own.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitRole"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     put:
-      summary: Ends a role over an org unit earlier.
+      summary: Sets the end of a role over an org unit.
+      description: "The end can move earlier or later. A later end that takes the\
+        \ role out of its period of service fails with 409 and `unit_role.outside_period_of_service`,\
+        \ and one that takes it out of the life of its org unit fails with 409 and\
+        \ `unit_role.org_unit_not_valid`. A later end that would then share a date\
+        \ with the same role of the period of service over the unit fails with 409\
+        \ and `unit_role.overlap`."
       operationId: endUnitRole
       tags:
       - unit-roles

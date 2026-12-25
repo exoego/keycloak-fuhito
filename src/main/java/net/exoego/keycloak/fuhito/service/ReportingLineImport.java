@@ -102,14 +102,16 @@ final class ReportingLineImport {
         return new Line(row, source, assignmentId, managerId, kind, stored);
     }
 
-    // With no end of its own, a line ends with its assignment. A line can only end earlier.
+    // With no end of its own, a line ends with its assignment.
     private Outcome changeStored(ReportingLine line, ImportReportingLineRow row) {
         LocalDate end = line.period().to();
         LocalDate validTo = row.givenOr("validTo", row.validTo(), end);
         if (validTo == null) {
-            ImportMatch.clearedEnd(line.id(), end,
-                    people.assignments().rowsOf(line.assignmentId()).getLast().period().to());
-            return Outcome.UNCHANGED;
+            if (Objects.equals(end, people.assignments().rowsOf(line.assignmentId()).getLast().period().to())) {
+                return Outcome.UNCHANGED;
+            }
+            report.addWrite(new ReportingLineWrite(false, "/end", lines.removeEnd(line.id())));
+            return Outcome.CHANGED;
         }
         if (validTo.equals(end)) {
             return Outcome.UNCHANGED;
