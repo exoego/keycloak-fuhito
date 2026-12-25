@@ -63,6 +63,8 @@ final class RestoreKeys {
                 idsOf("org-unit-successions", "id", flatRows(units, RealmExport.Unit::successors),
                         RealmExport.Succession::id),
                 idsOf("people", "id", document.people(), RealmExport.PersonRow::id),
+                idsOf("person-names", "id", flatRows(document.people(), RealmExport.PersonRow::versions),
+                        RealmExport.PersonRowNames::id),
                 idsOf("periods-of-service", "id", document.periodsOfService(), RealmExport.PeriodOfServiceRow::id),
                 // Several periods of service share an employment, so its ID counts once.
                 new Ids("periods-of-service", "employmentId", orEmpty(document.periodsOfService()).stream()
@@ -120,6 +122,9 @@ final class RestoreKeys {
     private static void requireApart(RealmExport document) {
         checkApart("ref-item-names", "validFrom", childrenOf(document.refItems(), RealmExport.Item::id,
                 RealmExport.Item::versions).stream()
+                .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
+        checkApart("person-names", "validFrom", childrenOf(document.people(), RealmExport.PersonRow::id,
+                RealmExport.PersonRow::versions).stream()
                 .map(c -> toDated(c.row().id(), c.parentId(), c.row().validFrom(), c.row().validTo())));
         List<Child<RealmExport.Version>> versions = childrenOf(document.orgUnits(), RealmExport.Unit::id,
                 RealmExport.Unit::versions);

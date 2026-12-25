@@ -45,8 +45,9 @@ class RestoreKeyCasesTest {
     @Test
     void twoRowsWithTheSameKeyFailTheRestoreAndNothingIsWritten() {
         assertEachFails("restore.duplicate", List.of(
-                new Case("/people", "{\"id\": \"p-1\", " + NAMES + ", \"attributes\": {}}",
-                        "people", "p-1", "id", "p-1"),
+                new Case("/people", "{\"id\": \"p-1\", \"attributes\": {}}", "people", "p-1", "id", "p-1"),
+                new Case("/people", "{\"id\": \"p-2\", \"attributes\": {}, \"versions\": [{\"id\": \"pn-1\", "
+                        + NAMES + "}]}", "person-names", "pn-1", "id", "pn-1"),
                 new Case("/orgUnits/1/versions", "{\"id\": \"v-1\", \"validFrom\": \"2021-04-01\", " + NAMES
                         + ", \"attributes\": {}}", "org-unit-versions", "v-1", "id", "v-1"),
                 new Case("/hierarchies", "{\"id\": \"h-2\", \"code\": \"project\", \"name\": \"Other\"}",
@@ -93,6 +94,8 @@ class RestoreKeyCasesTest {
                         "unit-roles", "ur-2", "roleId", "ur-1"),
                 // The first names of the item hold from the start.
                 new Case("/refItems/0/versions", "{\"id\": \"n-2\", \"validFrom\": \"2021-04-01\", " + NAMES + "}",
-                        "ref-item-names", "n-2", "validFrom", "n-1")));
+                        "ref-item-names", "n-2", "validFrom", "n-1"),
+                new Case("/people/0/versions", "{\"id\": \"pn-2\", \"validFrom\": \"2021-04-01\", " + NAMES + "}",
+                        "person-names", "pn-2", "validFrom", "pn-1")));
     }
 }

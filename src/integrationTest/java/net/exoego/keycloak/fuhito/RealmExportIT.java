@@ -209,6 +209,59 @@ class RealmExportIT {
     }
 
     @Test
+    void aRestoreKeepsEveryPeriodOfTheNamesOfAPerson() throws Exception {
+        TestRealm source = TestRealm.newRealm("export-person-names");
+        Api api = source.api;
+        String hanako = writtenId(api.postJson("/people", "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+                + "{\"name\": \"山田 花子\", \"phoneticName\": \"やまだ はなこ\"}, "
+                + "\"en\": {\"name\": \"Hanako Yamada\"}}}"));
+        assertOk(api.putWithVersion("/people/" + hanako, "{\"primaryLanguage\": \"ja\", \"names\": {\"ja\": "
+                + "{\"name\": \"佐藤 花子\"}}, \"validFrom\": \"2024-04-01\"}"));
+        String taro = writtenId(api.postJson("/people", "{\"primaryLanguage\": \"en\", \"names\": {\"en\": "
+                + "{\"name\": \"Taro Suzuki\"}}, \"validFrom\": \"2021-04-01\"}"));
+        String linked = writtenId(api.postJson("/people", "{\"userId\": \"" + source.createUser("nameless") + "\"}"));
+        ObjectNode first = exportRealm(api);
+        Map<String, JsonNode> people = new HashMap<>();
+        first.get("people").forEach(row -> people.put(row.get("id").asText(), row));
+        JsonNode versions = people.get(hanako).get("versions");
+        assertEquals(List.of("山田 花子", "佐藤 花子"), List.of(versions.get(0).get("names").get("ja").get("name").asText(),
+                versions.get(1).get("names").get("ja").get("name").asText()));
+        assertEquals("Hanako Yamada", versions.get(0).get("names").get("en").get("name").asText());
+        assertEquals("2024-04-01", versions.get(0).get("validTo").asText());
+        assertEquals("2024-04-01", versions.get(1).get("validFrom").asText());
+        assertEquals(0, people.get(linked).get("versions").size());
+        assertFalse(people.get(hanako).has("names"));
+        TestRealm target = TestRealm.newRealm("export-person-names-target");
+        target.createUser("nameless");
+        source.removeRealm();
+
+        assertOk(target.api.postJson("/restore", JSON.writeValueAsString(first)));
+
+        assertEquals(first, exportRealm(target.api));
+        JsonNode before = Api.jsonBody(target.api.sendGet("/people/" + hanako + "?asOf=2024-03-31"));
+        assertEquals("山田 花子", before.get("name").asText());
+        assertEquals("やまだ はなこ", before.get("phoneticName").asText());
+        assertEquals("2024-04-01", before.get("validTo").asText());
+        assertEquals("佐藤 花子", Api.jsonBody(target.api.sendGet("/people/" + hanako)).get("name").asText());
+        assertEquals("2021-04-01", Api.jsonBody(target.api.sendGet("/people/" + taro)).get("validFrom").asText());
+        assertEquals(0, Api.jsonBody(target.api.sendGet("/people/" + linked)).get("names").size());
+
+        // The names of a person have no gap, and the last ones have no end.
+        ObjectNode gap = first.deepCopy();
+        gap.get("people").forEach(row -> {
+            if (row.get("id").asText().equals(hanako)) {
+                ((ObjectNode) row.get("versions").get(1)).put("validFrom", "2025-04-01");
+            }
+        });
+        JsonNode error = Api.jsonBody(target.api.postJson("/restore?replace=true", JSON.writeValueAsString(gap)));
+        assertEquals("restore.bad_value", error.get("error").asText(), error.toString());
+        assertEquals(JSON.valueToTree(Map.of("list", "person-names", "id", versions.get(1).get("id").asText(),
+                "field", "validFrom")), error.get("params"));
+        assertEquals("山田 花子",
+                Api.jsonBody(target.api.sendGet("/people/" + hanako + "?asOf=2024-03-31")).get("name").asText());
+    }
+
+    @Test
     void aRestoreKeepsTheMarkOfRollupUnitsAndKeepsTheirUnitsOutOfTheDefaultHierarchy() throws Exception {
         TestRealm source = TestRealm.newRealm("export-rollup");
         Api api = source.api;
@@ -411,6 +464,12 @@ class RealmExportIT {
     static ObjectNode withNames(ObjectNode row) {
         row.put("primaryLanguage", "ja").putObject("names").putObject("ja").put("name", "X");
         return row;
+    }
+
+    // Gives a person of a document of a restore one period of names.
+    static ObjectNode withNamesOfOnePeriod(ObjectNode person) {
+        withNames(person.putArray("versions").addObject().put("id", uuidOf("names of " + person.get("id").asText())));
+        return person;
     }
 
     private static String errorOf(HttpResponse<String> response) throws Exception {

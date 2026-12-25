@@ -42,6 +42,18 @@ public record PersonName(
         if (primaryLanguage == null && (names == null || names.isEmpty())) {
             return null;
         }
+        return checkedNamesOfPeriod(primaryLanguage, names);
+    }
+
+    /**
+     * Checks the names of a person for one period. A period always has names.
+     *
+     * @param primaryLanguage the tag of the primary language
+     * @param names the names by language tag
+     * @return the checked names
+     * @throws FuhitoException when a name or a tag is missing or bad, or no names have the primary language
+     */
+    public static Localized<PersonName> checkedNamesOfPeriod(Locale primaryLanguage, Map<Locale, PersonName> names) {
         return Localized.checkedValues(primaryLanguage, names, (field, name) -> name.checkedAt(field));
     }
 }

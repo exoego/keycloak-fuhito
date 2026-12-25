@@ -46,8 +46,8 @@ class RestoreKeysIT {
                 "versions": [{"id": "v-9", "validFrom": "2020-04-01", "validTo": "2021-04-01", "primaryLanguage": "ja",
                               "names": {"ja": {"name": "旧病棟"}}, "attributes": {}}],
                 "successors": [{"id": "s-1", "successorId": "u-2", "effectiveDate": "2021-04-01"}]}],
-             "people": [{"id": "p-1", "username": "nurse", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}},
-                         "attributes": {}}],
+             "people": [{"id": "p-1", "username": "nurse", "attributes": {},
+                         "versions": [{"id": "pn-1", "primaryLanguage": "ja", "names": {"ja": {"name": "山田"}}}]}],
              "periodsOfService": [{"id": "e-1", "employmentId": "m-1", "personId": "p-1", "employerId": "u-1",
              "validFrom": "2020-04-01",
                               "terms": [{"id": "t-1", "validFrom": "2020-04-01", "status": "ACTIVE", "attributes": {}}]}],
@@ -142,8 +142,8 @@ class RestoreKeysIT {
     @Test
     void twoRowsWithTheSameUserOrOrganizationFailTheRestoreAndNothingIsWritten() throws Exception {
         assertEachFails("restore-keys", "restore.duplicate", List.of(
-                new Case("/people", "{\"id\": \"p-2\", \"username\": \"NURSE\", " + NAMES + ", \"attributes\": {}}",
-                        "people", "p-2", "username", "p-1"),
+                new Case("/people", "{\"id\": \"p-2\", \"username\": \"NURSE\", \"attributes\": {}, "
+                        + "\"versions\": [{\"id\": \"pn-2\", " + NAMES + "}]}", "people", "p-2", "username", "p-1"),
                 new Case("/orgUnits/1", "{\"organizationAlias\": \"x-hospital\"}",
                         "org-units", "u-2", "organizationAlias", "u-1")));
     }

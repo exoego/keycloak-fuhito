@@ -121,6 +121,7 @@ final class RestoreCheck {
             values.checkRows("org-unit-successions", unit.successors(), "id", "successorId", "effectiveDate");
         }
         values.checkRows("people", document.people(), "id", "attributes");
+        orEmpty(document.people()).forEach(p -> values.checkRows("person-names", p.versions(), "id"));
         values.checkRows("periods-of-service", document.periodsOfService(), "id", "employmentId", "personId",
                 "validFrom");
         orEmpty(document.periodsOfService()).forEach(e -> values.checkRows("period-of-service-terms", e.terms(), "id",
@@ -152,12 +153,14 @@ final class RestoreCheck {
             orEmpty(unit.versions()).forEach(v -> checkNames("org-unit-versions", v.id(), v.names(),
                     () -> Localized.ofDocument(v.primaryLanguage(), v.names(), OrgUnitName::checkedNames)));
         }
-        orEmpty(document.people()).forEach(p -> checkNames("people", p.id(), p.names(),
-                () -> Localized.ofDocument(p.primaryLanguage(), p.names(), PersonName::checkedNames)));
+        for (RealmExport.PersonRow person : orEmpty(document.people())) {
+            orEmpty(person.versions()).forEach(n -> checkNames("person-names", n.id(), n.names(),
+                    () -> Localized.ofDocument(n.primaryLanguage(), n.names(), PersonName::checkedNamesOfPeriod)));
+        }
     }
 
     // Only invalid.primary_language names no field, and it is about primaryLanguage. A write stores the names that
-    // the check gives back. A person may have none.
+    // the check gives back.
     private static <T extends Record> void checkNames(String list, ExtensionId id, Map<String, T> names,
             Supplier<Localized<T>> check) {
         Localized<T> stored;
@@ -166,9 +169,6 @@ final class RestoreCheck {
         } catch (FuhitoException e) {
             throw RestoreRules.brokenRule(list, id, e.messageParams().getOrDefault("field", "primaryLanguage"),
                     e.errorCode()).causedBy(e);
-        }
-        if (stored == null) {
-            return;
         }
         names.forEach((tag, name) -> {
             T same = stored.byLanguage().get(LanguageTags.ofStored(tag));

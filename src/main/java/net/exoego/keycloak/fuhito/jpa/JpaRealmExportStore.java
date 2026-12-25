@@ -37,6 +37,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriod;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmId;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
@@ -175,8 +176,12 @@ public class JpaRealmExportStore implements RealmExportStore {
 
     @Override
     public Page<Person> allPeople() {
-        Page<PersonEntity> rows = pageOf(PersonEntity.class, Function.identity());
-        return (afterId, max) -> JpaPersonStore.withNames(em, realmId, rows.readPage(afterId, max), null);
+        return pageOf(PersonEntity.class, JpaPersonStore::withNoNames);
+    }
+
+    @Override
+    public List<PersonNamePeriod> namesOfPeople(Collection<PersonId> personIds) {
+        return PersonNames.periodsOf(em, realmId, personIds);
     }
 
     @Override
@@ -273,6 +278,7 @@ public class JpaRealmExportStore implements RealmExportStore {
             Map.entry("org-unit-parents", OrgUnitLinkEntity.class),
             Map.entry("org-unit-successions", OrgUnitSuccessionEntity.class),
             Map.entry("people", PersonEntity.class),
+            Map.entry("person-names", PersonNameEntity.class),
             Map.entry("periods-of-service", PeriodOfServiceEntity.class),
             Map.entry("period-of-service-terms", PeriodOfServiceTermsEntity.class),
             Map.entry("assignments", AssignmentEntity.class),
@@ -287,6 +293,7 @@ public class JpaRealmExportStore implements RealmExportStore {
     // the ID of the period.
     private static final Map<String, Map<String, String>> RENAMED = Map.of(
             "ref-item-names", Map.of("id", "periodId"),
+            "person-names", Map.of("id", "periodId"),
             "assignments", Map.of("rowId", "id"),
             "external-ids", Map.of("resourceType", "kind"));
 

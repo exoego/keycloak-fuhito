@@ -31,6 +31,7 @@ import net.exoego.keycloak.fuhito.domain.PeriodOfService;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriod;
 import net.exoego.keycloak.fuhito.domain.RefItem;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemPeriod;
@@ -197,11 +198,17 @@ public final class RealmExportPages {
                 : export.maskedAt(found.stream().map(Person::id).toList());
         Map<UserId, String> usernames = found.isEmpty() ? Map.of()
                 : users.usernamesOf(found.stream().map(Person::userId).filter(Objects::nonNull).toList());
+        Map<PersonId, List<RealmExport.PersonRowNames>> names = found.isEmpty() ? Map.of()
+                : export.namesOfPeople(found.stream().map(Person::id).toList()).stream()
+                        .collect(Collectors.groupingBy(PersonNamePeriod::personId, Collectors.mapping(
+                                n -> new RealmExport.PersonRowNames(n.id(), n.validFrom(), n.validTo(),
+                                        LanguageTags.textOf(n.names().primaryLanguage()),
+                                        LanguageTags.keysAsText(n.names().byLanguage())),
+                                Collectors.toList())));
         return toPage(found, p -> p.id().value(), p -> new PersonRow(p.id(), p.version(),
-                usernames.get(p.userId()), p.names() == null ? null : LanguageTags.textOf(p.names().primaryLanguage()),
-                p.names() == null ? null : LanguageTags.keysAsText(p.names().byLanguage()), p.attributes(),
-                SourceSystem.textOf(p.source()),
-                Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null)));
+                usernames.get(p.userId()), p.attributes(), SourceSystem.textOf(p.source()),
+                Optional.ofNullable(masks.get(p.id())).map(Instant::toString).orElse(null),
+                names.getOrDefault(p.id(), List.of())));
     }
 
     private ExportPage periodsOfService(List<PeriodOfService> found) {

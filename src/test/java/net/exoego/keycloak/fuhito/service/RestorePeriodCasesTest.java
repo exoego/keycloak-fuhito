@@ -30,6 +30,7 @@ class RestorePeriodCasesTest {
 
     private static final List<Row> ROWS = List.of(
             new Row("/refItems/0/versions/0", "ref-item-names", "n-1"),
+            new Row("/people/0/versions/0", "person-names", "pn-1"),
             new Row("/orgUnits/0/versions/0", "org-unit-versions", "v-1"),
             new Row("/orgUnits/1/parents/0", "org-unit-parents", "l-1"),
             new Row("/periodsOfService/0", "periods-of-service", "e-1"),

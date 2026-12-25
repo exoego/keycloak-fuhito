@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.fuhito.RestoreIds.uuidOf;
 import static net.exoego.keycloak.fuhito.RealmExportIT.withNames;
+import static net.exoego.keycloak.fuhito.RealmExportIT.withNamesOfOnePeriod;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,8 +33,8 @@ class RestoreEmptyValuesIT {
     void anEmptyValueInAnyRowFailsTheRestoreAndNothingIsWritten() throws Exception {
         TestRealm target = TestRealm.newRealm("restore-blank");
         ObjectNode emptyText = withPerson();
-        withNames(((ArrayNode) emptyText.get("people")).addObject().put("id", uuidOf("p-2"))).putObject("attributes")
-                .put("note", "");
+        withNamesOfOnePeriod(((ArrayNode) emptyText.get("people")).addObject().put("id", uuidOf("p-2")))
+                .putObject("attributes").put("note", "");
         ObjectNode spaces = withPerson();
         spaces.putArray("hierarchies").addObject().put("id", uuidOf("h-1")).put("code", "project").put("name", " ");
         ObjectNode emptyList = withPerson();
@@ -56,7 +57,7 @@ class RestoreEmptyValuesIT {
 
     private static ObjectNode withPerson() {
         ObjectNode document = JSON.createObjectNode().put("format", "fuhito.export.v1");
-        withNames(document.putArray("people").addObject().put("id", uuidOf("p-1"))).putObject("attributes");
+        withNamesOfOnePeriod(document.putArray("people").addObject().put("id", uuidOf("p-1"))).putObject("attributes");
         return document;
     }
 

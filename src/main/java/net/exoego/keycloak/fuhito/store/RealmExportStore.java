@@ -22,6 +22,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriod;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -144,9 +145,17 @@ public interface RealmExportStore {
     /**
      * Pages through the people.
      *
-     * @return the pages
+     * @return the pages. A person of them has no names, and {@link #namesOfPeople} reads them.
      */
     Page<Person> allPeople();
+
+    /**
+     * Lists every period of the names of some people.
+     *
+     * @param personIds the IDs
+     * @return the periods, oldest first
+     */
+    List<PersonNamePeriod> namesOfPeople(Collection<PersonId> personIds);
 
     /**
      * Returns the times of the masks of some people.

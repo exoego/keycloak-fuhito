@@ -45,6 +45,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersion;
 import net.exoego.keycloak.fuhito.domain.Person;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriod;
 import net.exoego.keycloak.fuhito.domain.Qualification;
 import net.exoego.keycloak.fuhito.domain.RealmKind;
 import net.exoego.keycloak.fuhito.domain.RefItem;
@@ -201,11 +202,12 @@ public class RealmExportService {
         writeList("org-units", () -> restoreOrgUnits(Optional.ofNullable(document.orgUnits()).orElse(List.of()),
                 hierarchyIds, organizations, counts));
         counts.put("people", writeEach("people", document.people(), p -> {
-            Person person = new Person(p.id(), users.get(p.username()),
-                    Localized.ofDocument(p.primaryLanguage(), p.names(), PersonName::checkedNames), p.attributes(),
-                    SourceSystem.ofStored(p.source()),
-                    versionOrFirst(p.version()));
-            stores.people().insertNew(person, PersonService.firstNamesOf(person));
+            Person person = new Person(p.id(), users.get(p.username()), null, p.attributes(),
+                    SourceSystem.ofStored(p.source()), versionOrFirst(p.version()));
+            stores.people().insertNew(person, Optional.ofNullable(p.versions()).orElse(List.of()).stream()
+                    .map(n -> new PersonNamePeriod(n.id(), p.id(), n.validFrom(), n.validTo(),
+                            Localized.ofDocument(n.primaryLanguage(), n.names(), PersonName::checkedNamesOfPeriod)))
+                    .toList());
             if (p.maskedAt() != null) {
                 stores.export().restoreMask(p.id(), Instant.parse(p.maskedAt()));
             }

@@ -317,12 +317,11 @@ public class JpaPersonStore implements PersonStore {
     static List<Person> withNames(EntityManager em, RealmId realmId, List<PersonEntity> entities, LocalDate date) {
         Map<PersonId, PersonNamePeriod> names = PersonNames.readByIds(em, realmId,
                 entities.stream().map(e -> new PersonId(e.id)).toList(), date);
-        return entities.stream()
-                .map(e -> {
-                    PersonId id = new PersonId(e.id);
-                    return new Person(id, StoredIds.userId(e.userId), null, e.attributes,
-                            SourceSystem.ofStored(e.source), e.version).withNames(names.get(id));
-                })
-                .toList();
+        return entities.stream().map(e -> withNoNames(e).withNames(names.get(new PersonId(e.id)))).toList();
+    }
+
+    static Person withNoNames(PersonEntity e) {
+        return new Person(new PersonId(e.id), StoredIds.userId(e.userId), null, e.attributes,
+                SourceSystem.ofStored(e.source), e.version);
     }
 }

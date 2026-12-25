@@ -21,6 +21,7 @@ import net.exoego.keycloak.fuhito.domain.OrgUnitVersionId;
 import net.exoego.keycloak.fuhito.domain.PeriodOfServiceId;
 import net.exoego.keycloak.fuhito.domain.PersonId;
 import net.exoego.keycloak.fuhito.domain.PersonName;
+import net.exoego.keycloak.fuhito.domain.PersonNamePeriodId;
 import net.exoego.keycloak.fuhito.domain.QualificationId;
 import net.exoego.keycloak.fuhito.domain.RefItemId;
 import net.exoego.keycloak.fuhito.domain.RefItemName;
@@ -149,11 +150,19 @@ public record RealmExport(
     public record Erasure(PersonId personId, String erasedAt) {
     }
 
-    @Schema(name = "ExportPerson", description = "A person. It names its Keycloak user by username.")
-    public record PersonRow(PersonId id, Long version, String username, String primaryLanguage,
-            Map<String, PersonName> names, Map<String, Object> attributes, String source,
+    @Schema(name = "ExportPerson", description = "A person with every period of its names. It names its Keycloak "
+            + "user by username.")
+    public record PersonRow(PersonId id, Long version, String username, Map<String, Object> attributes, String source,
             @Schema(description = "The time of the mask, for a person who was masked.")
-            String maskedAt) {
+            String maskedAt,
+            @Schema(description = "The names of each period, oldest first. A person with no names has none.")
+            List<PersonRowNames> versions) {
+    }
+
+    @Schema(name = "ExportPersonNames", description = "The names of a person for a period. A missing `validFrom` "
+            + "means that they hold from the start.")
+    public record PersonRowNames(PersonNamePeriodId id, LocalDate validFrom, LocalDate validTo,
+            String primaryLanguage, Map<String, PersonName> names) {
     }
 
     @Schema(name = "ExportPeriodOfService",

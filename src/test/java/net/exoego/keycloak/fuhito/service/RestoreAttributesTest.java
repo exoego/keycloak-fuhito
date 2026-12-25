@@ -66,8 +66,8 @@ class RestoreAttributesTest {
                 null, null, null, null, null, null, false, true, null, 0, of.get("r-1"), null)));
         return new RealmExport(RealmExport.FORMAT, null, List.of(newItem("g1", "GRADE", "g1", of.get("g1")),
                 newItem("approver", "UNIT_ROLE", "approver", Map.of())), definitions, null, List.of(unit),
-                List.of(new RealmExport.PersonRow(idNamed("p-1", PersonId::new), 1L, null, null, null, of.get("p-1"),
-                        null, null)),
+                List.of(new RealmExport.PersonRow(idNamed("p-1", PersonId::new), 1L, null, of.get("p-1"), null, null,
+                        null)),
                 List.of(periodOfService), List.of(assignment), null, null,
                 List.of(new RealmExport.QualificationRow(idNamed("q-1", QualificationId::new), 1L,
                         idNamed("p-1", PersonId::new), idNamed("lic", RefItemId::new), null,

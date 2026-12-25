@@ -42,7 +42,7 @@ class RestoreValueFormsIT {
             ObjectNode document = RestoreKeysIT.baseDocument();
             RestoreKeysIT.changeAt(document, "/refKinds/0", "{\"primaryLanguage\": \"ja\", \"names\": "
                     + "{\"ja\": {\"name\": \"拠点\"}}}");
-            RestoreKeysIT.changeAt(document, "/people/0", "{\"primaryLanguage\": \"he\", \"names\": "
+            RestoreKeysIT.changeAt(document, "/people/0/versions/0", "{\"primaryLanguage\": \"he\", \"names\": "
                     + "{\"he\": {\"name\": \"ימאדה\"}, \"ja\": {\"name\": \"山田\"}}}");
             RestoreKeysIT.changeAt(document, "/orgUnits/0/versions/0",
                     namesBody("{\"ja\": {\"name\": \"本社\"}, \"en-US\": {\"name\": \"Head office\"}}"));
@@ -52,8 +52,8 @@ class RestoreValueFormsIT {
             ObjectNode export = RealmExportIT.exportRealm(target.api);
             assertEquals("ja", export.at("/refKinds/0/primaryLanguage").asText());
             assertEquals("拠点", export.at("/refKinds/0/names/ja/name").asText());
-            assertEquals("he", export.at("/people/0/primaryLanguage").asText());
-            assertEquals(List.of("he", "ja"), keysOf(export.at("/people/0/names")));
+            assertEquals("he", export.at("/people/0/versions/0/primaryLanguage").asText());
+            assertEquals(List.of("he", "ja"), keysOf(export.at("/people/0/versions/0/names")));
             JsonNode head = null;
             for (JsonNode unit : export.get("orgUnits")) {
                 if (unit.get("id").asText().equals(uuidOf("u-1"))) {

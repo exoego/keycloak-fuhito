@@ -200,6 +200,12 @@ class RestoreRuleCasesTest {
                         changeAt("/refItems/0/versions",
                                 "{\"id\": \"n-2\", \"validFrom\": \"2022-04-01\", " + NAMES + "}")),
                 brokenBy("ref-item-names", "n-1", "validTo", null,
-                        changeAt("/refItems/0/versions/0", "{\"validTo\": \"2021-04-01\"}"))));
+                        changeAt("/refItems/0/versions/0", "{\"validTo\": \"2021-04-01\"}")),
+                brokenBy("person-names", "pn-2", "validFrom", null,
+                        changeAt("/people/0/versions/0", "{\"validTo\": \"2021-04-01\"}"),
+                        changeAt("/people/0/versions",
+                                "{\"id\": \"pn-2\", \"validFrom\": \"2022-04-01\", " + NAMES + "}")),
+                brokenBy("person-names", "pn-1", "validTo", null,
+                        changeAt("/people/0/versions/0", "{\"validTo\": \"2021-04-01\"}"))));
     }
 }
