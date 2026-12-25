@@ -388,7 +388,7 @@ A dispatched worker (派遣社員) or a contractor is employed by an agency outs
 
 ## Out of scope
 
-- Access control. The caller decides who may do what.
+- Which end user of an application may see which person. The application that calls the API decides that. The extension checks the caller itself. These are its role, the systems that its client may write for, the org units that its client may read and write, how far ahead it may read the structure, and the permission of Keycloak for a write that also changes data of Keycloak. See "Admin REST API" in [keycloak-integration.md](keycloak-integration.md).
 - Seats and headcount control. A vacant head post is a unit with no head. A number of posts can go into the attributes of the org unit.
 - Shift plans and daily duty rosters.
 - People who work for legal entities in different realms. Legal entities in one realm are in scope.
